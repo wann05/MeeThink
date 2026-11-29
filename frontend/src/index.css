@@ -1,6 +1,51 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Gilroy", sans-serif;
+  --color-white: #f4f5ff;
+  --color-dark-purple: #2a1f75;
+  --color-deep-purple: #4a37c2;
+  --color-bright-purple: #5a45e0;
+  --color-light-purple: #725dff;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src: url("./assets/fonts/Gilroy-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src: url("./assets/fonts/Gilroy-Medium.ttf") format("truetype");
+  font-weight: 500;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src: url("./assets/fonts/Gilroy-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src: url("./assets/fonts/Gilroy-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src: url("./assets/fonts/Gilroy-ExtraBold.ttf") format("truetype");
+  font-weight: 800;
+}
+
 :root {
+  --white: #f4f5ff;
+  --dark-purple: #2a1f75;
+  --deep-purple: #4a37c2;
+  --bright-purple: #5a45e0;
+  --light-purple: #725dff;
+
   --text: #6b6375;
   --text-h: #08060d;
   --bg: #fff;
@@ -13,8 +58,8 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: "Gilroy", sans-serif;
+  --heading: "Gilroy", sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
@@ -54,10 +99,10 @@
 
 body {
   margin: 0;
+  font-family: "Gilroy", sans-serif;
 }
 
 #root {
-  width: 1126px;
   max-width: 100%;
   margin: 0 auto;
   text-align: center;
@@ -70,8 +115,6 @@ body {
 
 h1,
 h2 {
-  font-family: var(--heading);
-  font-weight: 500;
   color: var(--text-h);
 }
 
@@ -95,19 +138,4 @@ h2 {
 }
 p {
   margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
 }
