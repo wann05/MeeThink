@@ -1,0 +1,62 @@
+import logo from "../../assets/img/logo-meethink.png";
+import authImage from "../../assets/img/auth-image.png";
+import successImage from "../../assets/img/verification-success.png";
+
+export default function VerifikasiSukses() {
+  return (
+    <div className="grid min-h-screen w-full grid-cols-1 font-sans text-black lg:grid-cols-[49%_51%]">
+      <section className="flex min-h-[420px] flex-col overflow-hidden bg-[#F6F6F6] px-6 pt-10 sm:px-[52px] lg:min-h-screen lg:py-12 lg:pb-0">
+        <div className="flex justify-end">
+          <img src={logo} alt="meeThink" className="h-auto w-[130px]" />
+        </div>
+
+        <div className="relative z-10 mt-12">
+          <h1 className="m-0 text-[54px] font-bold leading-[1.12] tracking-tight text-black text-left">
+            Your <span className="text-light-purple">Space</span>,
+            <br />
+            Your <span className="text-light-purple">Ideas</span>.
+          </h1>
+
+          <p className="m-0 mt-4 text-[15px] leading-relaxed text-[#555555] text-left">
+            Tempat untuk fokus, berdiskusi, dan berkembang.
+          </p>
+        </div>
+
+        <div className="mt-auto hidden justify-center md:flex">
+          <img
+            src={authImage}
+            alt="Seseorang sedang belajar menggunakan laptop"
+            className="block w-full max-w-[450px] object-contain object-bottom"
+          />
+        </div>
+      </section>
+
+      {/* VERIFIKASI BERHASIL */}
+      <section className="flex min-h-[560px] items-center justify-center px-6 bg-white py-14 lg:min-h-screen">
+        <div className="w-full max-w-90">
+          <h2 className="m-0 text-center text-4xl font-bold leading-tight text-black">
+            Verifikasi Berhasil
+          </h2>
+
+          <img
+            src={successImage}
+            alt="Ilustrasi verifikasi berhasil"
+            className="mx-auto mb-6 mt-8 block w-[200px] h-auto"
+          />
+
+          <p className="mx-auto m-0 mt-6 w-full text-center font-medium text-sm text-black/50">
+            Email kamu berhasil diverifikasi. Akun meeThink-mu sudah siap
+            digunakan. Yuk, mulai aktivitasmu!
+          </p>
+
+          <a
+            href="/"
+            className="mt-8 flex h-10 w-full items-center justify-center rounded-full bg-[#5A45E0] text-sm font-medium text-white hover:bg-[#4A38C9]"
+          >
+            Kembali ke halaman utama
+          </a>
+        </div>
+      </section>
+    </div>
+  );
+}
