@@ -1,10 +1,19 @@
 import { useState } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
+import PublicLayout from './layouts/PublicLayout'
+import Beranda from './pages/public/Beranda'
+import Kontak from './pages/public/Kontak'
+import Ruangan from './pages/public/Ruangan'
+import TentangKami from './pages/public/TentangKami'
+import Login from './pages/public/Login'
+import NotFound from './pages/NotFound'
 
-function App() {
+// Halaman default Vite (tidak dihapus; hanya dipindah ke route /vite-demo).
+function ViteDemo() {
   const [count, setCount] = useState(0)
 
   return (
@@ -63,11 +72,7 @@ function App() {
           <ul>
             <li>
               <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
+                <svg className="button-icon" role="presentation" aria-hidden="true">
                   <use href="/icons.svg#github-icon"></use>
                 </svg>
                 GitHub
@@ -75,23 +80,15 @@ function App() {
             </li>
             <li>
               <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
+                <svg className="button-icon" role="presentation" aria-hidden="true">
                   <use href="/icons.svg#discord-icon"></use>
                 </svg>
                 Discord
               </a>
             </li>
             <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
+              <a href="https://x.com/vitejs" target="_blank">
+                <svg className="button-icon" role="presentation" aria-hidden="true">
                   <use href="/icons.svg#x-icon"></use>
                 </svg>
                 X.com
@@ -99,11 +96,7 @@ function App() {
             </li>
             <li>
               <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
+                <svg className="button-icon" role="presentation" aria-hidden="true">
                   <use href="/icons.svg#bluesky-icon"></use>
                 </svg>
                 Bluesky
@@ -116,6 +109,26 @@ function App() {
       <div className="ticks"></div>
       <section id="spacer"></section>
     </>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Beranda />} />
+          <Route path="/kontak" element={<Kontak />} />
+          <Route path="/ruangan" element={<Ruangan />} />
+          <Route path="/tentang-kami" element={<TentangKami />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+
+        {/* Vite demo bawaan template, tidak dihapus. */}
+        <Route path="/vite-demo" element={<ViteDemo />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
