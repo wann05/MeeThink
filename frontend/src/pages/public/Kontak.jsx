@@ -5,12 +5,12 @@ const MEETHINK_EMAIL = 'info@meethink.com';
 const MEETHINK_WHATSAPP_DISPLAY = '+62 813 6331 4897';
 const MEETHINK_WHATSAPP_NUMBER = '6281363314897';
 
-const CheckCircleIcon = (props) => <Icon icon="boxicons:bxs-check-circle" {...props} />;
-const ClockIcon = (props) => <Icon icon="boxicons:bxs-time" {...props} />;
-const MailIcon = (props) => <Icon icon="boxicons:bxs-envelope" {...props} />;
-const MapPinIcon = (props) => <Icon icon="boxicons:location-filled" {...props} />;
+const CheckCircleIcon = (props) => <Icon icon="bx:check-circle" {...props} />;
+const ClockIcon = (props) => <Icon icon="bx:time" {...props} />;
+const MailIcon = (props) => <Icon icon="bx:envelope" {...props} />;
+const MapPinIcon = (props) => <Icon icon="bx:map-pin" {...props} />;
 const PhoneIcon = (props) => <Icon icon="basil:phone-solid" {...props} />;
-const SpinnerIcon = (props) => <Icon icon="boxicons:bxs-loader-circle" {...props} />;
+const SpinnerIcon = (props) => <Icon icon="bx:loader-circle" {...props} />;
 
 // ============================================================================
 // HALAMAN KONTAK MEETHINK

@@ -1,6 +1,21 @@
 import { useState } from "react";
-import { Icon } from "@iconify/react";
+import { Icon as IconifyIcon } from "@iconify/react";
 import heroImage from "../../assets/img/tentang-hero.png";
+
+const ICON_NAMES = {
+  image: "bx:image",
+  check: "bx:check-circle",
+  users: "mdi:account-group",
+  calendar: "bx:calendar",
+  comfort: "mdi:sofa",
+  price: "mdi:currency-usd",
+  clock: "bx:time",
+  arrow: "bx:right-arrow-alt",
+};
+
+function Icon({ name, ...props }) {
+  return <IconifyIcon icon={ICON_NAMES[name] ?? name} {...props} />;
+}
 
 const CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 const SECTION = "w-full py-16 sm:py-24";
