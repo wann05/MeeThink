@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon } from "../../components/cummon/Header";
+import { Icon } from "@iconify/react";
 import heroImage from "../../assets/img/tentang-hero.png";
 
 const CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";

@@ -29,9 +29,7 @@ function Header() {
                 <a
                   href={item.href}
                   className={`font-medium text-sm no-underline ${
-                    item.active
-                      ? "text-bright-purple"
-                      : "text"
+                    item.active ? "text-bright-purple" : "text"
                   }`}
                 >
                   {item.label}
