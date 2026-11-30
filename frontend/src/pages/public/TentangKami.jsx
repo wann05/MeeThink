@@ -1,10 +1,6 @@
 import { useState } from "react";
-import Header, { Icon } from "../../components/cummon/Header";
-import Footer from "../../components/cummon/Footer";
-
-// true = tampilkan Header & Footer dari halaman ini (untuk preview).
-// Ubah ke false kalau PublicLayout milik teman sudah memasangnya.
-const SHOW_LAYOUT = true;
+import { Icon } from "../../components/cummon/Header";
+import heroImage from "../../assets/img/tentang-hero.png";
 
 const CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
 const SECTION = "w-full py-16 sm:py-24";
@@ -12,7 +8,7 @@ const SECTION = "w-full py-16 sm:py-24";
 // Foto diletakkan di public/images/. Kalau file belum ada,
 // otomatis tampil kotak placeholder, halaman tidak error.
 const IMG = {
-  hero: "/images/hero-tentang-kami.jpg",
+  hero: heroImage,
   about: "/images/tentang-kami.jpg",
   individual: "/images/ruang-individual.jpg",
   meeting: "/images/ruang-meeting.jpg",
@@ -22,17 +18,49 @@ const IMG = {
 };
 
 const KEUNGGULAN = [
-  { icon: "calendar", title: "Booking Mudah", text: "Pesan ruangan dalam beberapa langkah, kapan saja tanpa repot datang langsung." },
-  { icon: "comfort", title: "Ruang Nyaman", text: "Ruangan bersih dan tertata rapi, nyaman untuk fokus belajar, rapat, atau bekerja." },
-  { icon: "price", title: "Harga Terjangkau", text: "Pilihan harga yang ramah kantong untuk penggunaan harian maupun kelompok." },
-  { icon: "clock", title: "Fleksibel", text: "Tersedia untuk sesi singkat maupun lama, cocok untuk individu sampai tim." },
+  {
+    icon: "calendar",
+    title: "Booking Mudah",
+    text: "Pesan ruangan dalam beberapa langkah, kapan saja tanpa repot datang langsung.",
+  },
+  {
+    icon: "comfort",
+    title: "Ruang Nyaman",
+    text: "Ruangan bersih dan tertata rapi, nyaman untuk fokus belajar, rapat, atau bekerja.",
+  },
+  {
+    icon: "price",
+    title: "Harga Terjangkau",
+    text: "Pilihan harga yang ramah kantong untuk penggunaan harian maupun kelompok.",
+  },
+  {
+    icon: "clock",
+    title: "Fleksibel",
+    text: "Tersedia untuk sesi singkat maupun lama, cocok untuk individu sampai tim.",
+  },
 ];
 
 const RUANGAN = [
-  { name: "Individual Desk", text: "Meja pribadi untuk fokus belajar atau bekerja sendiri.", img: IMG.individual },
-  { name: "Meeting Room", text: "Ruang rapat nyaman untuk diskusi dan kolaborasi tim.", img: IMG.meeting },
-  { name: "Focus Room", text: "Ruang tenang untuk konsentrasi penuh mengerjakan tugas.", img: IMG.focus },
-  { name: "Group Study Room", text: "Ruang belajar kelompok untuk diskusi dan kerja bareng.", img: IMG.group },
+  {
+    name: "Individual Desk",
+    text: "Meja pribadi untuk fokus belajar atau bekerja sendiri.",
+    img: IMG.individual,
+  },
+  {
+    name: "Meeting Room",
+    text: "Ruang rapat nyaman untuk diskusi dan kolaborasi tim.",
+    img: IMG.meeting,
+  },
+  {
+    name: "Focus Room",
+    text: "Ruang tenang untuk konsentrasi penuh mengerjakan tugas.",
+    img: IMG.focus,
+  },
+  {
+    name: "Group Study Room",
+    text: "Ruang belajar kelompok untuk diskusi dan kerja bareng.",
+    img: IMG.group,
+  },
 ];
 // TODO: sesuaikan daftar ruangan dengan data ruangan yang sebenarnya.
 
@@ -75,23 +103,28 @@ function SectionTitle({ title, text }) {
 export default function TentangKami() {
   return (
     <div className="min-h-screen w-full bg-white text-left font-sans text-slate-700">
-      {SHOW_LAYOUT && <Header active="Tentang Kami" />}
-
       <main className="w-full">
         {/* HERO */}
-        <section className="relative w-full overflow-hidden bg-navy">
-          <Photo src={IMG.hero} alt="" className="absolute inset-0 h-full w-full" />
-          <div className="absolute inset-0 bg-gradient-to-b from-navy/70 via-navy/55 to-navy/80" />
+        <section className="relative w-full overflow-hidden">
+          <Photo
+            src={IMG.hero}
+            alt=""
+            className="absolute inset-0 h-full w-full"
+          />
 
-          <div className={`${CONTAINER} relative py-24 text-center sm:py-32 lg:py-40`}>
-            <h1 className="mx-auto max-w-3xl text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Mengenal MeeThink, Ruang yang{" "}
-              <span className="text-purple-300">Tepat</span> untuk Ide Barumu
+          <div
+            className={`${CONTAINER} relative py-24 text-center sm:py-32 lg:py-40`}
+          >
+            <h1 className="mx-auto max-w-3xl text-4xl font-semibold leading-tight tracking-tighter text-black sm:text-5xl lg:text-6xl">
+              Tempat yang <span className="text-light-purple">Tepat </span>untuk
+              Menciptakan <span className="text-light-purple">Ide </span>baru
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
-              Kami membantumu menemukan dan memesan ruang untuk belajar,
-              berdiskusi, dan bekerja dengan nyaman di Surabaya.
-            </p>
+            <div className="flex justify-center">
+              <p className="mt-6 max-w-xl text-center leading-relaxed font-medium text-black/60">
+                Kami membantumu menemukan dan memesan ruang untuk belajar,
+                berdiskusi, dan bekerja dengan nyaman di Surabaya.
+              </p>
+            </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a
                 href="/ruangan"
@@ -101,7 +134,7 @@ export default function TentangKami() {
               </a>
               <a
                 href="#siapa-kami"
-                className="rounded-full border border-white/50 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                className="rounded-full border backdrop-blur-md border-white/50 px-6 py-3 text-sm font-semibold text-light-purple transition-colors hover:bg-white/10"
               >
                 Lihat Selengkapnya
               </a>
@@ -111,7 +144,9 @@ export default function TentangKami() {
 
         {/* SIAPA KAMI */}
         <section id="siapa-kami" className={`${SECTION} scroll-mt-20 bg-white`}>
-          <div className={`${CONTAINER} grid items-center gap-12 lg:grid-cols-2`}>
+          <div
+            className={`${CONTAINER} grid items-center gap-12 lg:grid-cols-2`}
+          >
             <Photo
               src={IMG.about}
               alt="Suasana ruang belajar dan kerja di MeeThink"
@@ -122,10 +157,10 @@ export default function TentangKami() {
                 Ruang untuk Belajar, Bekerja, dan Berkolaborasi
               </h2>
               <p className="mt-4 leading-relaxed text-slate-600">
-                MeeThink adalah platform pemesanan ruang yang menghadirkan
-                ruang belajar, meeting, dan kerja yang nyaman di Surabaya.
-                Kami ingin memudahkan pelajar, profesional, dan tim untuk
-                menemukan ruang yang pas, kapan pun dibutuhkan.
+                MeeThink adalah platform pemesanan ruang yang menghadirkan ruang
+                belajar, meeting, dan kerja yang nyaman di Surabaya. Kami ingin
+                memudahkan pelajar, profesional, dan tim untuk menemukan ruang
+                yang pas, kapan pun dibutuhkan.
               </p>
               <ul className="mt-6 space-y-3">
                 {[
@@ -154,7 +189,9 @@ export default function TentangKami() {
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-white">
                   <Icon name="check" className="h-6 w-6" />
                 </span>
-                <h3 className="mt-5 text-xl font-semibold text-slate-900">Visi</h3>
+                <h3 className="mt-5 text-xl font-semibold text-slate-900">
+                  Visi
+                </h3>
                 <p className="mt-3 leading-relaxed text-slate-600">
                   Menjadi ruang pilihan utama di Surabaya bagi siapa pun yang
                   ingin belajar, bekerja, dan berkolaborasi dalam lingkungan
@@ -166,7 +203,9 @@ export default function TentangKami() {
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-white">
                   <Icon name="users" className="h-6 w-6" />
                 </span>
-                <h3 className="mt-5 text-xl font-semibold text-slate-900">Misi</h3>
+                <h3 className="mt-5 text-xl font-semibold text-slate-900">
+                  Misi
+                </h3>
                 <ul className="mt-3 space-y-3 text-slate-600">
                   {[
                     "Menyediakan ruang belajar, meeting, dan kerja yang nyaman.",
@@ -174,7 +213,10 @@ export default function TentangKami() {
                     "Memberi pilihan yang terjangkau untuk individu dan tim.",
                   ].map((item) => (
                     <li key={item} className="flex gap-3">
-                      <Icon name="check" className="mt-1 h-5 w-5 shrink-0 text-primary" />
+                      <Icon
+                        name="check"
+                        className="mt-1 h-5 w-5 shrink-0 text-primary"
+                      />
                       <span className="leading-relaxed">{item}</span>
                     </li>
                   ))}
@@ -255,7 +297,11 @@ export default function TentangKami() {
         <section className={`${SECTION} bg-white`}>
           <div className={CONTAINER}>
             <div className="relative overflow-hidden rounded-3xl bg-navy">
-              <Photo src={IMG.cta} alt="" className="absolute inset-0 h-full w-full" />
+              <Photo
+                src={IMG.cta}
+                alt=""
+                className="absolute inset-0 h-full w-full"
+              />
               <div className="absolute inset-0 bg-gradient-to-r from-navy/90 via-navy/75 to-navy/60" />
 
               <div className="relative px-6 py-16 text-center sm:px-12 sm:py-20">
@@ -278,7 +324,6 @@ export default function TentangKami() {
           </div>
         </section>
       </main>
-      {SHOW_LAYOUT && <Footer />}
     </div>
   );
 }
