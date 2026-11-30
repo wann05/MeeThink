@@ -1,78 +1,91 @@
-import { Icon, Logo } from "./Header";
+import logo from "../../assets/img/logo-meethink-white.png";
+import { Icon } from "@iconify/react";
 
-const COLUMNS = [
-  {
-    title: "Quick Links",
-    links: [
-      { label: "Beranda", href: "/" },
-      { label: "Tentang Kami", href: "/tentang-kami" },
-      { label: "Ruangan", href: "/ruangan" },
-      { label: "Kontak", href: "/kontak" },
-    ],
-  },
-  {
-    title: "Bantuan",
-    links: [
-      { label: "Cara Booking", href: "#" },
-      { label: "Panduan Pembayaran", href: "#" },
-      { label: "FAQ", href: "#" },
-    ],
-  },
-  {
-    title: "Support",
-    links: [
-      { label: "Hubungi Kami", href: "/kontak" },
-      { label: "Kebijakan Privasi", href: "#" },
-    ],
-  },
+const quickLinks = [
+  { label: "Beranda", href: "/" },
+  { label: "Tentang Kami", href: "/tentang-kami" },
+  { label: "Ruangan", href: "/ruangan" },
+  { label: "Kontak", href: "/kontak" },
 ];
 
-export default function Footer() {
+const helpLinks = [
+  { label: "Cara Booking", href: "#" },
+  { label: "Panduan Pembayaran", href: "#" },
+  { label: "FAQ", href: "#" },
+];
+
+const supportLinks = [
+  { label: "Hubungi Kami", href: "#" },
+  { label: "Kebijakan Privasi", href: "#" },
+];
+
+function Footer() {
   return (
-    <footer className="w-full bg-navy text-white">
-      <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+    <footer className="w-full bg-[var(--dark-purple)] text-[var(--white)]">
+      <div className="mx-auto max-w-6xl px-5 py-12 md:px-8">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-12">
           <div>
-            <Logo light />
-            <p className="mt-6 max-w-xs text-sm leading-relaxed text-white/80">
+            <img
+              src={logo}
+              alt="meeThink"
+              className="h-auto w-40 brightness-0 invert mb-3"
+            />
+            <p className="max-w-xs text-xs leading-relaxed text-[var(--white)]/70 text-left">
               Menyediakan ruang nyaman untuk belajar, bekerja, berdiskusi, dan
               berkolaborasi dalam satu tempat.
             </p>
-            <ul className="mt-6 space-y-3 text-sm">
-              <li className="flex items-center gap-3">
-                <Icon name="pin" className="h-5 w-5" />
+            <div className="mt-5 space-y-3 leading-relaxed text-xs text-white">
+              <p className="flex items-center gap-2 ">
+                <Icon icon="boxicons:location-filled" height="1.7em" />
                 Surabaya, Indonesia
-              </li>
-              <li className="flex items-center gap-3">
-                <Icon name="phone" className="h-5 w-5" />
+              </p>
+              <p className="flex items-center gap-2">
+                <Icon icon="basil:phone-solid" height="1.7em"></Icon>
                 +62 813 6331 4897
-              </li>
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold text-left">Quick Links</h3>
+            <ul className="mt-4 space-y-3 text-xs text-[var(--white)]/70 text-left">
+              {quickLinks.map((link) => (
+                <li key={link.label}>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {COLUMNS.map((col) => (
-            <div key={col.title}>
-              <h3 className="text-base font-semibold">{col.title}</h3>
-              <ul className="mt-5 space-y-3">
-                {col.links.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-sm text-white/80 transition-colors hover:text-white"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div>
+            <h3 className="text-sm font-semibold text-left">Bantuan</h3>
+            <ul className="mt-4 space-y-3 text-xs text-[var(--white)]/70 text-left">
+              {helpLinks.map((link) => (
+                <li key={link.label}>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold text-left">Support</h3>
+            <ul className="mt-4 space-y-3 text-xs text-[var(--white)]/70 text-left">
+              {supportLinks.map((link) => (
+                <li key={link.label}>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        <div className="mt-12 border-t border-white/15 pt-6 text-sm text-white/70">
+        <div className="mt-12 border-t border-white/20 pt-6 text-left text-xs text-[var(--white)]/60">
           © 2026 meeThink. All Rights Reserved.
         </div>
       </div>
     </footer>
   );
 }
+
+export default Footer;
