@@ -1,18 +1,16 @@
-﻿﻿import { useId, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  MEETHINK_EMAIL,
-  MEETHINK_WHATSAPP_DISPLAY,
-  MEETHINK_WHATSAPP_NUMBER,
-} from '../../config/contact';
-import {
-  CheckCircleIcon,
-  ClockIcon,
-  MailIcon,
-  MapPinIcon,
-  PhoneIcon,
-  SpinnerIcon,
-} from '../../components/icons';
+﻿import { useId, useState } from 'react';
+import { Icon } from '@iconify/react';
+
+const MEETHINK_EMAIL = 'info@meethink.com';
+const MEETHINK_WHATSAPP_DISPLAY = '+62 813 6331 4897';
+const MEETHINK_WHATSAPP_NUMBER = '6281363314897';
+
+const CheckCircleIcon = (props) => <Icon icon="boxicons:bxs-check-circle" {...props} />;
+const ClockIcon = (props) => <Icon icon="boxicons:bxs-time" {...props} />;
+const MailIcon = (props) => <Icon icon="boxicons:bxs-envelope" {...props} />;
+const MapPinIcon = (props) => <Icon icon="boxicons:location-filled" {...props} />;
+const PhoneIcon = (props) => <Icon icon="basil:phone-solid" {...props} />;
+const SpinnerIcon = (props) => <Icon icon="boxicons:bxs-loader-circle" {...props} />;
 
 // ============================================================================
 // HALAMAN KONTAK MEETHINK
@@ -27,8 +25,8 @@ import {
 //   D. Formulir "Kirim Pesan"-> kolom kanan (card)
 //   3. Bagian tambahan       -> "Lokasi Kami" + Google Maps Embed
 //
-// Teknologi: React + Tailwind CSS (utility classes), icon reusable dari
-// components/icons.jsx. Warna utama #5A45E0; background #FFFFFF;
+// Teknologi: React + Tailwind CSS (utility classes), icon via @iconify/react.
+// Warna utama #5A45E0; background #FFFFFF;
 // teks #111111 / #888888; border #E5E5E5; radius lembut; shadow sangat halus.
 //
 // Form: validasi field wajib + format email; feedback sukses. Backend belum
@@ -143,12 +141,12 @@ export default function Kontak() {
         <nav aria-label="Breadcrumb" className="mb-5">
           <ol className="m-0 flex list-none flex-wrap items-center gap-2 p-0 text-sm text-[#888888]">
             <li>
-              <Link
-                to="/"
+              <a
+                href="/"
                 className={`rounded font-medium text-[#111111] transition-colors duration-200 hover:text-[#5A45E0] ${FOCUS_RING}`}
               >
                 Beranda
-              </Link>
+              </a>
             </li>
             <li aria-hidden="true" className="text-[#C4C4C4]">
               /
