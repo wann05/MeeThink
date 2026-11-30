@@ -1,585 +1,433 @@
-﻿import { useState } from 'react';
+﻿import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MEETHINK_EMAIL, MEETHINK_WHATSAPP_DISPLAY, MEETHINK_WHATSAPP_NUMBER } from '../../config/contact';
-import ContactForm from '../../components/kontak/ContactForm';
 import {
+  MEETHINK_EMAIL,
+  MEETHINK_WHATSAPP_DISPLAY,
+  MEETHINK_WHATSAPP_NUMBER,
+} from '../../config/contact';
+import {
+  CheckCircleIcon,
   ClockIcon,
-  ChevronDownIcon,
   MailIcon,
   MapPinIcon,
-  WhatsAppIcon,
+  PhoneIcon,
+  SpinnerIcon,
 } from '../../components/icons';
 
 // ============================================================================
-// HALAMAN KONTAK MEETHINK â€” REVISI
-// Pertahankan struktur & fungsi; penyesuaian desain + informasi + warna.
-// Seluruh styling memakai Tailwind CSS (tidak ada CSS biasa / Bootstrap /
-// inline style / gambar background / ilustrasi random; kontak.css TIDAK diimpor).
+// HALAMAN KONTAK MEETHINK
+// ----------------------------------------------------------------------------
+// Hanya konten utama halaman Kontak. TIDAK membuat Header/Navbar maupun
+// Footer (ditangani PublicLayout). Tidak mengubah halaman lain.
 //
-//   Primary (tombol/aksen/aktif) : #5A45E0
-//   Footer                       : #2A1F75
-//   Background                   : #FFFFFF / #F7F7F9
-//   Main Text                    : #111111   Secondary Text : #888888
-//   Border                       : #E5E5E5
+// Struktur:
+//   A. Breadcrumb            -> Beranda / Kontak
+//   B. Judul + subheading    -> Hubungi Kami
+//   C. Informasi kontak      -> kolom kiri (card/list, 2 kolom di desktop)
+//   D. Formulir "Kirim Pesan"-> kolom kanan (card)
+//   3. Bagian tambahan       -> "Lokasi Kami" + Google Maps Embed
 //
-// DATA RESMI (tidak mengarang):
-// - WhatsApp resmi : dari src/config/contact.js (+62 813 6331 4897).
-// - Email          : belum ada email resmi -> "Email segera tersedia" + badge
-//                    "Coming Soon"; TIDAK ada email palsu; TIDAK ada `mailto`;
-//                    tombol "Kirim Email" dinonaktifkan; mudah diperbarui.
-// - Lokasi         : Jl. Ketintang Baru No.89-A, Ketintang, Kec. Gayungan,
-//                    Surabaya, Jawa Timur 60231. Lihat Lokasi -> Google Maps.
-// - Instagram      : MeeThink.official -> instagram.com/meethink.official
-// - TikTok         : MeeThink.official -> tiktok.com/@meethink.official
-// - Jam operasional: tidak ada data di project -> placeholder jelas.
-// Navbar & Footer komponen bersama (PublicLayout); routing tidak diubah.
+// Teknologi: React + Tailwind CSS (utility classes), icon reusable dari
+// components/icons.jsx. Warna utama #5A45E0; background #FFFFFF;
+// teks #111111 / #888888; border #E5E5E5; radius lembut; shadow sangat halus.
+//
+// Form: validasi field wajib + format email; feedback sukses. Backend belum
+// tersedia -> simulasi pengiriman menggunakan state frontend (tidak ada submit
+// palsu ke server). Semua input/label/tombol berfungsi.
 // ============================================================================
 
-// ---- Warna baru (revisi) ----
-// Warna Tombol + aksen + navigasi aktif + interaktif: #5A45E0 ; hover: #4A38C9.
+// ---- Warna ----
+// Primary (tombol + elemen interaktif + aksen): #5A45E0 ; hover: #4A38C9.
 // (Nama class Tailwind ditulis literal agar ter-scan; tidak di-interpolasi.)
 
-// ---- Subject email (dipertahankan) ----
-const EMAIL_SUBJECT = 'Pertanyaan Mengenai MeeThink';
-
-// ---- Pesan WhatsApp otomatis (dipertahankan) ----
-const WHATSAPP_PRESET_MESSAGE =
-  'Halo MeeThink, saya ingin bertanya mengenai layanan MeeThink.';
-
-// ---- Email (PROJECT UAS PBP): belum ada email resmi MeeThink ----
-// TIDAK ada alamat email palsu; tidak ada `mailto`; tombol "Kirim Email" dinonaktifkan.
-// alamat email palsu dihapus. Saat email resmi tersedia, isi `MEETHINK_EMAIL`
-// (env VITE_MEETHINK_EMAIL / src/config/contact.js) atau `MEETHINK_EMAIL_RAW`
-// dengan alamat VALID -> tampilkan + aktifkan `mailto`. (Semua mudah diperbarui.)
-const MEETHINK_EMAIL_RAW = MEETHINK_EMAIL || ''; // kosong sekarang -> tidak ada email resmi
-const EMAIL_SEGERA_TERSEDIA = 'Email segera tersedia'; // teks placeholder
-const EMAIL_COMING_SOON = 'Coming Soon'; // badge kecil
-
-// Validasi email sederhana (alamat yang diawali '@' TIDAK valid).
-function isValidEmail(value) {
-  const v = (value || '').trim();
-  if (!v || v.startsWith('@')) return false;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-}
-const EMAIL_IS_VALID = isValidEmail(MEETHINK_EMAIL_RAW);
-
-// mailto HANYA jika email valid. (Saat ini tidak aktif / tidak ditampilkan.)
-function buildMailto(email) {
-  return `mailto:${email}?subject=${encodeURIComponent(EMAIL_SUBJECT)}`;
-}
-const MAILTO_URL = EMAIL_IS_VALID ? buildMailto(MEETHINK_EMAIL_RAW) : null;
-
-// ---- Lokasi (PROJECT UAS PBP: lokasi simulasi demonstrasi) ----
-const MEETHINK_BUILDING = 'Gedung TI'; // nama bangunan
-const MEETHINK_ADDRESS =
-  'Jl. Ketintang Baru No.89-A, Ketintang, Kec. Gayungan, Surabaya, Jawa Timur 60231';
-const MEETHINK_LOCATION = `${MEETHINK_BUILDING}, ${MEETHINK_ADDRESS}`;
-const MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  MEETHINK_LOCATION,
-)}`;
-
-// ---- Jam operasional: belum ditentukan -> teks netral (tidak mengarang jadwal) ----
-const HOURS_TEXT = 'Informasi jam operasional akan segera diperbarui.';
-
-// ---- Media sosial resmi (revisi) ----
-const MEETHINK_INSTAGRAM_URL = 'https://www.instagram.com/meethink.official/';
-const MEETHINK_INSTAGRAM_HANDLE = 'MeeThink.official';
-const MEETHINK_TIKTOK_URL = 'https://www.tiktok.com/@meethink.official';
-const MEETHINK_TIKTOK_HANDLE = 'MeeThink.official';
-
-// ---- Link WhatsApp resmi dengan pesan otomatis ----
-function buildWhatsApp() {
-  return `https://wa.me/${MEETHINK_WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    WHATSAPP_PRESET_MESSAGE,
-  )}`;
-}
-
-// ----------------------------- Kelas utilitas ------------------------------
+// ---- Fokus aksesibel: ring ungu #5A45E0 ----
 const FOCUS_RING =
-  `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A45E0] focus-visible:ring-offset-2`;
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5A45E0] focus-visible:ring-offset-2';
 
-// Tombol WhatsApp & Email: hover timbul + membesar + shadow + warna, smooth ~300ms,
-// icon ikut bergerak. Warna tombol #5A45E0.
-const CTA_BASE = `group inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold
-  transition-all duration-300 ease-in-out sm:w-auto
-  hover:-translate-y-1 hover:scale-[1.03] hover:shadow-lg ${FOCUS_RING}`;
-
+// ---- Card ----
 const CARD =
-  'flex flex-col rounded-2xl border border-[#E5E5E5] bg-white p-6 shadow-sm transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-[#D9D4F5] hover:shadow-lg';
+  'rounded-2xl border border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(17,17,17,0.04),0_8px_24px_-16px_rgba(90,69,224,0.18)]';
 
-// --------------------------------- Icons -----------------------------------
-function InstagramIcon({ className = '', ...props }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      width={24}
-      height={24}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      <rect x="2" y="2" width="20" height="20" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <path d="M17.5 6.5h.01" />
-    </svg>
-  );
-}
+// ---- Input/textarea ----
+// Border tipis abu-abu, radius ~8px, fokus ungu #5A45E0.
+const INPUT_BASE =
+  'w-full rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-3 text-sm text-[#111111] ' +
+  'placeholder:text-[#888888]/70 transition-colors duration-200 ' +
+  'hover:border-[#CFCFD6] ' +
+  'focus:border-[#5A45E0] focus:outline-none focus:ring-2 focus:ring-[#5A45E0]/20 ' +
+  'aria-invalid:border-[#DC2626] aria-invalid:focus:border-[#DC2626] aria-invalid:focus:ring-[#DC2626]/15';
+const LABEL = 'text-sm font-medium text-[#111111]';
+const ERROR_TEXT = 'm-0 text-[13px] leading-snug text-[#DC2626]';
 
-function TikTokIcon({ className = '', ...props }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      width={24}
-      height={24}
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      <path d="M16.6 2h-3.2v13.1a2.9 2.9 0 1 1-2.3-2.8V9a6.1 6.1 0 1 0 5.5 6.1V8.4a8.3 8.3 0 0 0 5 1.6V6.9a4.8 4.8 0 0 1-4.9-4.9h-.1Z" />
-    </svg>
-  );
-}
+// ---- Data kontak (mengikuti instruksi; tidak mengubah konfigurasi project) ----
+const CONTACT_ADDRESS = 'Surabaya, Indonesia';
+const CONTACT_PHONE_DISPLAY = MEETHINK_WHATSAPP_DISPLAY || '+62 813 6331 4897';
+const CONTACT_PHONE_TEL = `tel:+${(MEETHINK_WHATSAPP_NUMBER || '6281363314897').replace(/\D/g, '')}`;
+// Email: pakai env/config bila ada; sesuai instruksi default info@meethink.com.
+const CONTACT_EMAIL = MEETHINK_EMAIL || 'info@meethink.com';
+const CONTACT_HOURS = 'Senin – Jumat, 08.00 – 17.00 WIB';
 
-// -------------------------------- FAQ data ---------------------------------
-// 10 pertanyaan. Jawaban UMUM & NETRAL; tidak mengarang kebijakan.
-const FAQS = [
+// ---- Subheading (persis) ----
+const SUBHEADING =
+  'Kami siap membantu Anda. Silakan hubungi kami jika memiliki pertanyaan, ' +
+  'membutuhkan informasi, atau ingin bekerja sama dengan MeeThink.';
+
+// ---- Google Maps Embed (lokasi Surabaya, Indonesia; tanpa API key) ----
+const MAP_QUERY = 'Surabaya, Indonesia';
+const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(
+  MAP_QUERY,
+)}&z=12&output=embed`;
+
+// ---- Informasi kontak kolom kiri ----
+const CONTACT_INFO = [
   {
-    id: 'parkir',
-    q: 'Apakah MeeThink menyediakan tempat parkir?',
-    a:
-      'Informasi mengenai ketersediaan parkir belum dicantumkan di halaman ini. ' +
-      'Silakan hubungi Customer Service MeeThink untuk memastikan sebelum berkunjung.',
+    key: 'alamat',
+    icon: MapPinIcon,
+    title: 'Alamat',
+    value: CONTACT_ADDRESS,
+    href: null,
   },
   {
-    id: 'faq-booking',
-    q: 'Bagaimana cara melakukan reservasi ruangan di MeeThink?',
-    a:
-      'Reservasi ruangan dapat dimulai melalui halaman Ruangan. Pilih ruangan yang ' +
-      'tersedia lalu ikuti petunjuk yang ada. Untuk prosedur dan konfirmasi terbaru, ' +
-      'hubungi Customer Service MeeThink melalui WhatsApp.',
+    key: 'telepon',
+    icon: PhoneIcon,
+    title: 'Nomor Telepon',
+    value: CONTACT_PHONE_DISPLAY,
+    href: CONTACT_PHONE_TEL,
   },
   {
-    id: 'ketersediaan',
-    q: 'Bagaimana cara mengetahui ketersediaan ruangan?',
-    a:
-      'Ketersediaan ruangan dapat dicek melalui halaman Ruangan. Jika informasinya ' +
-      'belum tampil atau kamu ingin konfirmasi, hubungi Customer Service MeeThink.',
+    key: 'email',
+    icon: MailIcon,
+    title: 'Email',
+    value: CONTACT_EMAIL,
+    href: `mailto:${CONTACT_EMAIL}`,
   },
   {
-    id: 'faq-payment',
-    q: 'Apa saja metode pembayaran yang tersedia?',
-    a:
-      'Metode pembayaran belum dicantumkan secara lengkap di halaman ini. Hubungi ' +
-      'Customer Service MeeThink untuk mendapatkan informasi metode pembayaran terbaru.',
-  },
-  {
-    id: 'pembatalan',
-    q: 'Apakah reservasi dapat dibatalkan?',
-    a:
-      'Kebijakan pembatalan reservasi belum dicantumkan di halaman ini. Silakan ' +
-      'hubungi Customer Service MeeThink untuk mengetahui ketentuan pembatalan yang berlaku.',
-  },
-  {
-    id: 'kelompok',
-    q: 'Apakah saya bisa melakukan reservasi untuk kelompok?',
-    a:
-      'Untuk reservasi kelompok, hubungi Customer Service MeeThink agar kebutuhan dan ' +
-      'ketersediaan ruangan dapat dikonfirmasi terlebih dahulu.',
-  },
-  {
-    id: 'fasilitas',
-    q: 'Fasilitas apa saja yang tersedia di MeeThink?',
-    a:
-      'MeeThink menyediakan ruang yang nyaman untuk belajar, bekerja, berdiskusi, dan ' +
-      'berkolaborasi. Daftar fasilitas terbaru dapat dicek melalui halaman Ruangan atau ' +
-      'dikonfirmasi ke Customer Service MeeThink.',
-  },
-  {
-    id: 'customer-service',
-    q: 'Bagaimana cara menghubungi customer service MeeThink?',
-    a:
-      `Kamu bisa menghubungi Customer Service melalui WhatsApp ${MEETHINK_WHATSAPP_DISPLAY}` +
-      '. Lihat bagian informasi kontak di halaman ini untuk tautan yang bisa langsung digunakan.',
-  },
-  {
-    id: 'lokasi',
-    q: 'Di mana lokasi MeeThink?',
-    a:
-      `MeeThink berlokasi di ${MEETHINK_LOCATION}. ` +
-      'Gunakan tombol Lihat Lokasi pada kartu Lokasi di halaman ini untuk membuka Google Maps.',
-  },
-  {
-    id: 'kendala',
-    q: 'Bagaimana jika saya mengalami kendala saat melakukan reservasi?',
-    a:
-      'Hubungi Customer Service MeeThink melalui WhatsApp. Sertakan detail ruangan dan ' +
-      'waktu yang kamu pilih agar tim dapat membantu memeriksa kendala tersebut.',
+    key: 'jam',
+    icon: ClockIcon,
+    title: 'Jam Operasional',
+    value: CONTACT_HOURS,
+    href: null,
   },
 ];
 
-// ------------------------------- FAQ Item ----------------------------------
-function FaqItem({ item, open, onToggle, index }) {
-  const panelId = `faq-panel-${item.id}`;
-  const buttonId = `faq-button-${item.id}`;
+// ---- Validasi form ----
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FORM_INITIAL = { namaLengkap: '', email: '', subjek: '', pesan: '' };
 
-  return (
-    <article
-      id={item.id}
-      className={`scroll-mt-24 rounded-2xl border bg-white transition-all duration-300 ease-in-out ${
-        open ? `border-[#5A45E0] shadow-sm` : 'border-[#E5E5E5] hover:border-[#D9D4F5]'
-      }`}
-    >
-      <h3 className="m-0">
-        <button
-          type="button"
-          id={buttonId}
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={onToggle}
-          className={`flex w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left text-base font-semibold text-[#111111] transition-colors duration-200 sm:text-lg ${FOCUS_RING} ${
-            open ? `text-[#5A45E0]` : `hover:text-[#5A45E0]`
-          }`}
-        >
-          <span>
-            <span className={`mr-2 text-[#5A45E0]`}>{index + 1}.</span>
-            {item.q}
-          </span>
-          <ChevronDownIcon
-            className={`h-5 w-5 shrink-0 text-[#5A45E0] transition-transform duration-300 ease-in-out ${
-              open ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
-      </h3>
+function validate(values) {
+  const errors = {};
+  if (!values.namaLengkap.trim()) errors.namaLengkap = 'Nama lengkap wajib diisi.';
+  if (!values.email.trim()) {
+    errors.email = 'Email wajib diisi.';
+  } else if (!EMAIL_RE.test(values.email.trim())) {
+    errors.email = 'Format email tidak valid.';
+  }
+  if (!values.subjek.trim()) errors.subjek = 'Subjek wajib diisi.';
+  if (!values.pesan.trim()) errors.pesan = 'Pesan wajib diisi.';
+  return errors;
+}
 
-      <div
-        id={panelId}
-        role="region"
-        aria-labelledby={buttonId}
-        aria-hidden={!open}
-        className={`grid transition-all duration-300 ease-in-out ${
-          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-        }`}
-      >
-        <div className="overflow-hidden">
-          <p className="px-5 pb-5 pt-1 text-sm leading-relaxed text-[#888888] sm:text-base">
-            {item.a}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
+// Simulasi pengiriman (frontend state) karena backend belum tersedia.
+function simulateSend() {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, 700);
+  });
 }
 
 // ------------------------------- Komponen utama ----------------------------
 export default function Kontak() {
-  const [openFaq, setOpenFaq] = useState(null); // satu accordion terbuka
-
-  const whatsappUrl = buildWhatsApp();
-
   return (
     <div className="w-full max-w-full overflow-x-hidden bg-white text-left font-poppins tracking-normal text-[#111111]">
-      {/* ============================== HERO ============================== */}
-      {/* Latar putih/abu sangat muda; TIDAK ada gambar background / ilustrasi. */}
-      <section
-        className="border-b border-[#E5E5E5] bg-white"
-        aria-labelledby="contact-hero-heading"
-      >
-        <div className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-          {/* Breadcrumb Beranda / Kontak */}
-          <nav aria-label="Breadcrumb" className="mb-6">
-            <ol className="m-0 flex list-none items-center justify-center gap-2 p-0 text-sm text-[#888888]">
-              <li>
-                <Link
-                  to="/"
-                  className={`rounded font-medium text-[#111111] transition-colors duration-200 hover:text-[#5A45E0] ${FOCUS_RING}`}
-                >
-                  Beranda
-                </Link>
-              </li>
-              <li aria-hidden="true" className="text-[#888888]">
-                /
-              </li>
-              <li aria-current="page" className="font-medium text-[#111111]">
-                Kontak
-              </li>
-            </ol>
-          </nav>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
+        {/* ============================ A. Breadcrumb ============================ */}
+        <nav aria-label="Breadcrumb" className="mb-5">
+          <ol className="m-0 flex list-none flex-wrap items-center gap-2 p-0 text-sm text-[#888888]">
+            <li>
+              <Link
+                to="/"
+                className={`rounded font-medium text-[#111111] transition-colors duration-200 hover:text-[#5A45E0] ${FOCUS_RING}`}
+              >
+                Beranda
+              </Link>
+            </li>
+            <li aria-hidden="true" className="text-[#C4C4C4]">
+              /
+            </li>
+            <li aria-current="page" className="font-medium text-[#888888]">
+              Kontak
+            </li>
+          </ol>
+        </nav>
 
-          {/* Judul hitam + aksen ungu */}
-          <h1
-            id="contact-hero-heading"
-            className="m-0 text-4xl font-bold tracking-tight text-[#111111] sm:text-5xl lg:text-6xl"
-          >
-            Hubungi <span className={`text-[#5A45E0]`}>Kami</span>
+        {/* ======================== B. Judul + subheading ======================== */}
+        <header className="max-w-3xl">
+          <h1 className="m-0 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl lg:text-5xl">
+            Hubungi Kami
           </h1>
-
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#888888] sm:text-lg">
-            Punya pertanyaan atau membutuhkan bantuan? Tim MeeThink siap membantu
-            kamu menemukan ruang yang nyaman untuk belajar, bekerja, dan
-            berkolaborasi.
+          <p className="mt-4 text-base leading-relaxed text-[#888888] sm:text-lg">
+            {SUBHEADING}
           </p>
+        </header>
 
-          {/* Aksen ungu kecil */}
-          <span
-            aria-hidden="true"
-            className={`mx-auto mt-5 block h-1.5 w-12 rounded-full bg-[#5A45E0]`}
-          />
-        </div>
-      </section>
-
-      {/* ====================== INFORMASI KONTAK (4 card) ====================== */}
-      <section
-        className="bg-[#F7F7F9] py-12 sm:py-16 lg:py-20"
-        aria-labelledby="contact-info-heading"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto mb-10 max-w-2xl text-center">
-            <h2
-              id="contact-info-heading"
-              className="m-0 text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl"
-            >
-              Kami Siap Membantu Kamu
+        {/* ============== C + D. Informasi kontak (kiri) + Form (kanan) ============== */}
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:gap-10">
+          {/* ------------------------- C. Informasi kontak ------------------------- */}
+          <section aria-labelledby="contact-info-heading" className={`${CARD} p-6 sm:p-8`}>
+            <h2 id="contact-info-heading" className="m-0 text-xl font-bold text-[#111111] sm:text-2xl">
+              Informasi Kontak
             </h2>
-            <p className="mt-3 text-base text-[#888888]">
-              Hubungi tim MeeThink melalui berbagai pilihan kontak yang tersedia.
-            </p>
-          </div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {/* --- 1. Customer Service / WhatsApp --- */}
-            <article className={CARD} aria-labelledby="card-whatsapp-title">
-              <div className="mb-4 flex items-center gap-3">
-                <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5A45E0]/10 text-[#5A45E0]`}>
-                  <WhatsAppIcon className="h-6 w-6" />
-                </span>
-                <h3 id="card-whatsapp-title" className="m-0 text-lg font-bold text-[#111111]">
-                  Customer Service
-                </h3>
-              </div>
-              <p className="mb-3 text-sm leading-relaxed text-[#888888]">
-                Hubungi kami melalui WhatsApp untuk mendapatkan bantuan secara langsung.
-              </p>
-              <p className="mb-5 text-sm font-semibold text-[#111111]">
-                {MEETHINK_WHATSAPP_DISPLAY}
-              </p>
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${CTA_BASE} mt-auto bg-[#5A45E0] text-white hover:bg-[#4A38C9]`}
-              >
-                <WhatsAppIcon className="h-4 w-4 transition-transform duration-300 ease-in-out group-hover:-translate-y-0.5 group-hover:scale-110" />
-                Chat via WhatsApp
-              </a>
-            </article>
-
-            {/* --- 2. Official Email --- */}
-            <article className={CARD} aria-labelledby="card-email-title">
-              <div className="mb-4 flex items-center gap-3">
-                <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5A45E0]/10 text-[#5A45E0]`}>
-                  <MailIcon className="h-6 w-6" />
-                </span>
-                <h3 id="card-email-title" className="m-0 text-lg font-bold text-[#111111]">
-                  Official Email
-                </h3>
-              </div>
-              <p className="mb-3 text-sm leading-relaxed text-[#888888]">
-                Kirim pertanyaan atau kebutuhan informasi melalui email resmi kami.
-              </p>
-              {EMAIL_IS_VALID ? (
-                <p className="mb-4 break-words text-sm font-semibold text-[#111111]">
-                  {MEETHINK_EMAIL_RAW}
-                </p>
-              ) : (
-                <div className="mb-4 flex flex-wrap items-center gap-2">
-                  {/* Email belum ada -> teks netral + badge Coming Soon (tidak ada email palsu) */}
-                  <p className="m-0 text-sm font-semibold text-[#111111]">
-                    {EMAIL_SEGERA_TERSEDIA}
-                  </p>
-                  <span className="inline-flex items-center rounded-full border border-[#5A45E0]/30 bg-[#5A45E0]/10 px-2 py-0.5 text-xs font-semibold text-[#5A45E0]">
-                    {EMAIL_COMING_SOON}
+            <ul className="m-0 mt-6 flex list-none flex-col gap-4 p-0">
+              {CONTACT_INFO.map(({ key, icon: Icon, title, value, href }) => (
+                <li key={key} className="flex items-start gap-4">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5A45E0]/10 text-[#5A45E0]"
+                  >
+                    <Icon className="h-5 w-5" />
                   </span>
-                </div>
-              )}
-              {MAILTO_URL ? (
-                <a
-                  href={MAILTO_URL}
-                  className={`${CTA_BASE} mt-auto bg-[#5A45E0] text-white hover:bg-[#4A38C9]`}
-                >
-                  <MailIcon className="h-4 w-4 transition-transform duration-300 ease-in-out group-hover:-translate-y-0.5 group-hover:scale-110" />
-                  Kirim Email
-                </a>
-              ) : (
-                // mailto TIDAK diaktifkan sebelum alamat email valid dipastikan.
-                <button
-                  type="button"
-                  disabled
-                  title="Email resmi belum tersedia; tombol dinonaktifkan sementara"
-                  className="mt-auto inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#5A45E0] px-5 py-3 text-sm font-semibold text-white opacity-70 sm:w-auto"
-                >
-                  <MailIcon className="h-4 w-4" />
-                  Kirim Email
-                </button>
-              )}
-            </article>
+                  <div className="min-w-0">
+                    <p className="m-0 text-sm font-semibold text-[#111111]">{title}</p>
+                    {href ? (
+                      <a
+                        href={href}
+                        className={`mt-0.5 inline-block break-words text-sm leading-relaxed text-[#5A45E0] transition-colors duration-200 hover:underline ${FOCUS_RING} rounded`}
+                      >
+                        {value}
+                      </a>
+                    ) : (
+                      <p className="m-0 mt-0.5 break-words text-sm leading-relaxed text-[#888888]">
+                        {value}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-            {/* --- 3. Lokasi MeeThink --- */}
-            <article className={CARD} aria-labelledby="card-location-title">
-              <div className="mb-4 flex items-center gap-3">
-                <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5A45E0]/10 text-[#5A45E0]`}>
-                  <MapPinIcon className="h-6 w-6" />
-                </span>
-                <h3 id="card-location-title" className="m-0 text-lg font-bold text-[#111111]">
-                  Lokasi MeeThink
-                </h3>
-              </div>
-              <p className="mb-3 text-sm leading-relaxed text-[#888888]">
-                Kunjungi lokasi kami dan temukan tempat yang nyaman untuk produktif.
-              </p>
-              <address className="mb-5 not-italic">
-                <span className="mb-1 block text-sm font-semibold text-[#111111]">
-                  {MEETHINK_BUILDING}
-                </span>
-                <span className="block break-words text-sm leading-relaxed text-[#888888]">
-                  {MEETHINK_ADDRESS}
-                </span>
-              </address>
-              <a
-                href={MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${CTA_BASE} mt-auto border border-[#E5E5E5] bg-white text-[#111111] hover:bg-[#F7F7F9] hover:text-[#5A45E0]`}
-              >
-                <MapPinIcon className="h-4 w-4 transition-transform duration-300 ease-in-out group-hover:-translate-y-0.5 group-hover:scale-110" />
-                Lihat Lokasi
-              </a>
-            </article>
-
-            {/* --- 4. Jam Operasional --- */}
-            <article className={CARD} aria-labelledby="card-hours-title">
-              <div className="mb-4 flex items-center gap-3">
-                <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5A45E0]/10 text-[#5A45E0]`}>
-                  <ClockIcon className="h-6 w-6" />
-                </span>
-                <h3 id="card-hours-title" className="m-0 text-lg font-bold text-[#111111]">
-                  Jam Operasional
-                </h3>
-              </div>
-              <p className="mb-3 text-sm leading-relaxed text-[#888888]">
-                Ketahui waktu operasional MeeThink sebelum berkunjung.
-              </p>
-              <div className="mb-5">
-                <p className="text-sm font-medium text-[#888888]">{HOURS_TEXT}</p>
-              </div>
-            </article>
-          </div>
+          {/* ------------------------- D. Formulir Kontak ------------------------- */}
+          <section aria-labelledby="contact-form-heading" className={`${CARD} p-6 sm:p-8`}>
+            <ContactForm />
+          </section>
         </div>
-      </section>
 
-      {/* ============================= MEDIA SOSIAL ============================= */}
-      <section className="bg-white py-12 sm:py-16" aria-labelledby="social-heading">
-        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-          <h2
-            id="social-heading"
-            className="m-0 text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl"
-          >
-            Temukan Kami di Media Sosial
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-base text-[#888888]">
-            Ikuti media sosial MeeThink untuk mendapatkan informasi terbaru mengenai
-            layanan, fasilitas, dan aktivitas kami.
-          </p>
-
-          <ul className="mt-8 flex list-none flex-wrap items-center justify-center gap-6 p-0">
-            {/* Instagram */}
-            <li>
-              <a
-                href={MEETHINK_INSTAGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`group flex items-center gap-3 rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:scale-[1.03] hover:border-[#5A45E0] hover:shadow-md ${FOCUS_RING}`}
-              >
-                <span className={`inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#5A45E0]/10 text-[#5A45E0] transition-colors duration-300 group-hover:bg-[#5A45E0] group-hover:text-white`}>
-                  <InstagramIcon className="h-5 w-5" />
-                </span>
-                <span className="text-sm font-semibold text-[#111111]">{MEETHINK_INSTAGRAM_HANDLE}</span>
-              </a>
-            </li>
-
-            {/* TikTok */}
-            <li>
-              <a
-                href={MEETHINK_TIKTOK_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`group flex items-center gap-3 rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:scale-[1.03] hover:border-[#5A45E0] hover:shadow-md ${FOCUS_RING}`}
-              >
-                <span className={`inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#5A45E0]/10 text-[#5A45E0] transition-colors duration-300 group-hover:bg-[#5A45E0] group-hover:text-white`}>
-                  <TikTokIcon className="h-5 w-5" />
-                </span>
-                <span className="text-sm font-semibold text-[#111111]">{MEETHINK_TIKTOK_HANDLE}</span>
-              </a>
-            </li>
-          </ul>
-
-          {/* Transparansi project UAS PBP: data simulasi, tidak mengklaim akun aktif/terverifikasi. */}
-          <p className="mt-4 text-xs text-[#888888]">
-            Project UAS PBP (prototype MeeThink). Akun media sosial bersifat
-            simulasi/demo; tidak mengklaim akun sudah aktif atau terverifikasi.
-          </p>
-        </div>
-      </section>
-
-      {/* ===================== FORMULIR KONTAK (migrasi Tailwind) ===================== */}
-      <section className="bg-white py-12 sm:py-16 lg:py-20" aria-labelledby="contact-form-heading">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <h2 id="contact-form-heading" className="sr-only">Kirim Pesan kepada Kami</h2>
-          <ContactForm />
-        </div>
-      </section>
-
-      {/* ================================= FAQ ================================= */}
-      <section
-        id="faq"
-        className="scroll-mt-24 bg-[#F7F7F9] py-12 sm:py-16 lg:py-20"
-        aria-labelledby="faq-heading"
-      >
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-10 text-center">
-            <h2
-              id="faq-heading"
-              className="m-0 text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl"
-            >
-              Frequently Asked Questions
+        {/* =========================== 3. Lokasi Kami =========================== */}
+        <section aria-labelledby="lokasi-heading" className="mt-12 sm:mt-16">
+          <div className="mb-5">
+            <h2 id="lokasi-heading" className="m-0 text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl">
+              Lokasi Kami
             </h2>
-            <p className="mx-auto mt-3 max-w-2xl text-base text-[#888888]">
-              Temukan jawaban dari pertanyaan yang sering diajukan mengenai layanan dan
-              fasilitas MeeThink.
+            <p className="mt-2 text-sm leading-relaxed text-[#888888] sm:text-base">
+              {CONTACT_ADDRESS}
             </p>
           </div>
 
-          <div className="space-y-4">
-            {FAQS.map((item, index) => (
-              <FaqItem
-                key={item.id}
-                item={item}
-                index={index}
-                open={openFaq === item.id}
-                onToggle={() => setOpenFaq((cur) => (cur === item.id ? null : item.id))}
-              />
-            ))}
+          <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#F7F7F9] shadow-[0_1px_2px_rgba(17,17,17,0.04),0_8px_24px_-16px_rgba(90,69,224,0.18)] sm:aspect-[16/7]">
+            <iframe
+              className="block h-full w-full border-0"
+              title="Peta lokasi MeeThink, Surabaya, Indonesia"
+              src={MAP_EMBED_URL}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
+  );
+}
+
+// ----------------------------- Formulir Kontak -----------------------------
+// Kartu formulir "Kirim Pesan": Nama Lengkap, Email, Subjek, Pesan.
+// Validasi field wajib + format email; feedback sukses; simulasi kirim.
+function ContactForm() {
+  const formId = useId();
+  const [values, setValues] = useState(FORM_INITIAL);
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState(null); // { type: 'success', message }
+
+  function update(field, value) {
+    setValues((v) => ({ ...v, [field]: value }));
+    setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setNotice(null);
+
+    const validationErrors = validate(values);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      const firstField = Object.keys(validationErrors)[0];
+      document.getElementById(`${formId}-${firstField}`)?.focus();
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      // Backend belum tersedia -> simulasi pengiriman dengan state frontend.
+      await simulateSend();
+      setNotice({
+        type: 'success',
+        message:
+          'Pesan Anda berhasil dikirim! Kami akan segera menghubungi Anda.',
+      });
+      setValues(FORM_INITIAL); // reset hanya saat "berhasil"
+    } catch {
+      setNotice({
+        type: 'error',
+        message: 'Terjadi kendala saat mengirim pesan. Silakan coba lagi.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const fieldId = (name) => `${formId}-${name}`;
+  const errorId = (name) => `${fieldId(name)}-error`;
+  const invalidProps = (name) => ({
+    'aria-invalid': errors[name] ? true : undefined,
+    'aria-describedby': errors[name] ? errorId(name) : undefined,
+  });
+
+  return (
+    <>
+      <h2 id="contact-form-heading" className="m-0 text-xl font-bold text-[#111111] sm:text-2xl">
+        Kirim Pesan
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-[#888888]">
+        Isi formulir di bawah ini dan kami akan segera menghubungi Anda.
+      </p>
+
+      <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+        {/* Notifikasi sukses / error */}
+        {notice && (
+          <div
+            role={notice.type === 'error' ? 'alert' : 'status'}
+            aria-live="polite"
+            className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm leading-relaxed ${
+              notice.type === 'success'
+                ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]'
+                : 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
+            }`}
+          >
+            {notice.type === 'success' ? (
+              <CheckCircleIcon className="mt-px h-5 w-5 shrink-0" />
+            ) : null}
+            <span>{notice.message}</span>
+          </div>
+        )}
+
+        {/* Nama Lengkap */}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label className={LABEL} htmlFor={fieldId('namaLengkap')}>
+            Nama Lengkap <span className="text-[#5A45E0]" aria-hidden="true">*</span>
+          </label>
+          <input
+            id={fieldId('namaLengkap')}
+            name="namaLengkap"
+            type="text"
+            className={`${INPUT_BASE} ${errors.namaLengkap ? 'border-[#DC2626]' : ''}`}
+            placeholder="Masukkan nama lengkap Anda"
+            autoComplete="name"
+            required
+            aria-required="true"
+            value={values.namaLengkap}
+            onChange={(e) => update('namaLengkap', e.target.value)}
+            {...invalidProps('namaLengkap')}
+          />
+          {errors.namaLengkap && (
+            <p className={ERROR_TEXT} id={errorId('namaLengkap')}>{errors.namaLengkap}</p>
+          )}
+        </div>
+
+        {/* Email */}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label className={LABEL} htmlFor={fieldId('email')}>
+            Email <span className="text-[#5A45E0]" aria-hidden="true">*</span>
+          </label>
+          <input
+            id={fieldId('email')}
+            name="email"
+            type="email"
+            className={`${INPUT_BASE} ${errors.email ? 'border-[#DC2626]' : ''}`}
+            placeholder="nama@email.com"
+            autoComplete="email"
+            inputMode="email"
+            required
+            aria-required="true"
+            value={values.email}
+            onChange={(e) => update('email', e.target.value)}
+            {...invalidProps('email')}
+          />
+          {errors.email && (
+            <p className={ERROR_TEXT} id={errorId('email')}>{errors.email}</p>
+          )}
+        </div>
+
+        {/* Subjek */}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label className={LABEL} htmlFor={fieldId('subjek')}>
+            Subjek <span className="text-[#5A45E0]" aria-hidden="true">*</span>
+          </label>
+          <input
+            id={fieldId('subjek')}
+            name="subjek"
+            type="text"
+            className={`${INPUT_BASE} ${errors.subjek ? 'border-[#DC2626]' : ''}`}
+            placeholder="Mis. Pertanyaan reservasi ruangan"
+            required
+            aria-required="true"
+            value={values.subjek}
+            onChange={(e) => update('subjek', e.target.value)}
+            {...invalidProps('subjek')}
+          />
+          {errors.subjek && (
+            <p className={ERROR_TEXT} id={errorId('subjek')}>{errors.subjek}</p>
+          )}
+        </div>
+
+        {/* Pesan */}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label className={LABEL} htmlFor={fieldId('pesan')}>
+            Pesan <span className="text-[#5A45E0]" aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id={fieldId('pesan')}
+            name="pesan"
+            rows={5}
+            className={`${INPUT_BASE} min-h-[120px] resize-y leading-normal ${errors.pesan ? 'border-[#DC2626]' : ''}`}
+            placeholder="Tuliskan pertanyaan atau kebutuhan Anda di sini..."
+            required
+            aria-required="true"
+            value={values.pesan}
+            onChange={(e) => update('pesan', e.target.value)}
+            {...invalidProps('pesan')}
+          />
+          {errors.pesan && (
+            <p className={ERROR_TEXT} id={errorId('pesan')}>{errors.pesan}</p>
+          )}
+        </div>
+
+        {/* Submit */}
+        <button
+          type="submit"
+          disabled={submitting}
+          className={`mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#5A45E0] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A38C9] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:bg-[#5A45E0] disabled:hover:shadow-none ${FOCUS_RING}`}
+        >
+          {submitting ? (
+            <>
+              <SpinnerIcon className="h-[18px] w-[18px] animate-spin" />
+              Mengirim...
+            </>
+          ) : (
+            'Kirim Pesan'
+          )}
+        </button>
+      </form>
+    </>
   );
 }
