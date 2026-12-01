@@ -1,9 +1,10 @@
 import logo from "../../assets/img/logo-meethink-white.png";
 import { Icon } from "@iconify/react";
+import { Link } from "react-router-dom";
 
 const quickLinks = [
   { label: "Beranda", href: "/" },
-  { label: "Tentang Kami", href: "/tentang-kami" },
+  { label: "Tentang Kami", href: "/#visi-misi" },
   { label: "Ruangan", href: "/ruangan" },
   { label: "Kontak", href: "/kontak" },
 ];
@@ -51,7 +52,7 @@ function Footer() {
             <ul className="mt-4 space-y-3 text-xs text-[var(--white)]/70 text-left">
               {quickLinks.map((link) => (
                 <li key={link.label}>
-                  <a href={link.href}>{link.label}</a>
+                  <Link to={link.href}>{link.label}</Link>
                 </li>
               ))}
             </ul>

@@ -1,5 +1,6 @@
 ﻿import { useId, useState } from 'react';
 import { Icon } from '@iconify/react';
+import { Link } from 'react-router-dom';
 
 const MEETHINK_EMAIL = 'info@meethink.com';
 const MEETHINK_WHATSAPP_DISPLAY = '+62 813 6331 4897';
@@ -141,12 +142,12 @@ export default function Kontak() {
         <nav aria-label="Breadcrumb" className="mb-5">
           <ol className="m-0 flex list-none flex-wrap items-center gap-2 p-0 text-sm text-[#888888]">
             <li>
-              <a
-                href="/"
+              <Link
+                to="/"
                 className={`rounded font-medium text-[#111111] transition-colors duration-200 hover:text-[#5A45E0] ${FOCUS_RING}`}
               >
                 Beranda
-              </a>
+              </Link>
             </li>
             <li aria-hidden="true" className="text-[#C4C4C4]">
               /

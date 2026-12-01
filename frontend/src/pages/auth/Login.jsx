@@ -1,10 +1,36 @@
 import { useState } from "react";
 import { Icon } from "@iconify/react";
+import { Link, useNavigate } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
 import authImage from "../../assets/img/auth-image.png";
 
+const DUMMY_EMAIL = "user@meethink.com";
+const DUMMY_PASSWORD = "password123";
+
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [role, setRole] = useState("user");
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
+
+  function handleSubmit(event) {
+    event.preventDefault();
+
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+
+    if (email !== DUMMY_EMAIL || password !== DUMMY_PASSWORD) {
+      setError("Email atau kata sandi salah.");
+      return;
+    }
+
+    localStorage.setItem("isLoggedIn", "true");
+    localStorage.setItem("role", role);
+    navigate(role === "admin" ? "/admin" : "/user/dashboard", {
+      replace: true,
+    });
+  }
 
   return (
     <div className="grid min-h-screen w-full grid-cols-1 font-sans text-black lg:grid-cols-[49%_51%]">
@@ -46,8 +72,27 @@ export default function Login() {
 
           <form
             className="mt-8 flex flex-col gap-4"
-            onSubmit={(event) => event.preventDefault()}
+            onSubmit={handleSubmit}
           >
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="login-role"
+                className="text-sm text-left font-medium text-black/70"
+              >
+                Masuk sebagai
+              </label>
+              <select
+                id="login-role"
+                name="role"
+                value={role}
+                onChange={(event) => setRole(event.target.value)}
+                className="h-10 w-full rounded-full border border-[#D9D9D9] bg-white px-4 text-[13px] text-black outline-none focus:border-[#5A45E0]"
+              >
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="login-email"
@@ -100,6 +145,10 @@ export default function Login() {
               </div>
             </div>
 
+            {error && (
+              <p className="m-0 text-left text-[12px] text-red-500">{error}</p>
+            )}
+
             <button
               type="submit"
               className="mt-1 h-10 w-full rounded-full bg-[#5A45E0] text-sm font-medium text-white hover:bg-[#4A38C9]"
@@ -124,12 +173,12 @@ export default function Login() {
 
           <p className="m-0 mt-5 text-left text-[12px] text-[#777777]">
             Belum punya akun?{" "}
-            <a
-              href="/daftar"
+            <Link
+              to="/register"
               className="font-semibold text-[#5A45E0] underline"
             >
               Daftar
-            </a>
+            </Link>
           </p>
         </div>
       </section>

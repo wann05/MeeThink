@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
 import authImage from "../../assets/img/auth-image.png";
 import successImage from "../../assets/img/verification-success.png";
@@ -49,12 +50,12 @@ export default function VerifikasiSukses() {
             digunakan. Yuk, mulai aktivitasmu!
           </p>
 
-          <a
-            href="/"
+          <Link
+            to="/"
             className="mt-8 flex h-10 w-full items-center justify-center rounded-full bg-[#5A45E0] text-sm font-medium text-white hover:bg-[#4A38C9]"
           >
             Kembali ke halaman utama
-          </a>
+          </Link>
         </div>
       </section>
     </div>
