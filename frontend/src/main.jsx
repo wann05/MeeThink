@@ -7,6 +7,7 @@ import UserLayout from "./layouts/UserLayout.jsx";
 import AdminLayout from "./layouts/AdminLayout.jsx";
 import Beranda from "./pages/public/Beranda.jsx";
 import Ruangan from "./pages/public/Ruangan/Ruangan.jsx";
+import PreviewRuangan from "./pages/public/Ruangan/PreviewRuangan.jsx"
 import Kontak from "./pages/public/Kontak.jsx";
 import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
@@ -80,6 +81,7 @@ createRoot(document.getElementById("root")).render(
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Beranda />} />
           <Route path="/ruangan" element={<Ruangan />} />
+           <Route path="/ruangan/preview" element={<PreviewRuangan />} />
           <Route path="/kontak" element={<Kontak />} />
           <Route
             path="/tentang-kami"
