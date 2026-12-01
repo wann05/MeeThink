@@ -1,18 +1,17 @@
 ﻿import { useId, useState } from 'react';
+import { Icon } from '@iconify/react';
 import { Link } from 'react-router-dom';
-import {
-  MEETHINK_EMAIL,
-  MEETHINK_WHATSAPP_DISPLAY,
-  MEETHINK_WHATSAPP_NUMBER,
-} from '../../config/contact';
-import {
-  CheckCircleIcon,
-  ClockIcon,
-  MailIcon,
-  MapPinIcon,
-  PhoneIcon,
-  SpinnerIcon,
-} from '../../components/icons';
+
+const MEETHINK_EMAIL = 'info@meethink.com';
+const MEETHINK_WHATSAPP_DISPLAY = '+62 813 6331 4897';
+const MEETHINK_WHATSAPP_NUMBER = '6281363314897';
+
+const CheckCircleIcon = (props) => <Icon icon="bx:check-circle" {...props} />;
+const ClockIcon = (props) => <Icon icon="bx:time" {...props} />;
+const MailIcon = (props) => <Icon icon="bx:envelope" {...props} />;
+const MapPinIcon = (props) => <Icon icon="bx:map-pin" {...props} />;
+const PhoneIcon = (props) => <Icon icon="basil:phone-solid" {...props} />;
+const SpinnerIcon = (props) => <Icon icon="bx:loader-circle" {...props} />;
 
 // ============================================================================
 // HALAMAN KONTAK MEETHINK
@@ -27,8 +26,8 @@ import {
 //   D. Formulir "Kirim Pesan"-> kolom kanan (card)
 //   3. Bagian tambahan       -> "Lokasi Kami" + Google Maps Embed
 //
-// Teknologi: React + Tailwind CSS (utility classes), icon reusable dari
-// components/icons.jsx. Warna utama #5A45E0; background #FFFFFF;
+// Teknologi: React + Tailwind CSS (utility classes), icon via @iconify/react.
+// Warna utama #5A45E0; background #FFFFFF;
 // teks #111111 / #888888; border #E5E5E5; radius lembut; shadow sangat halus.
 //
 // Form: validasi field wajib + format email; feedback sukses. Backend belum
