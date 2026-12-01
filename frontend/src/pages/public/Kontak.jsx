@@ -144,7 +144,7 @@ export default function Kontak() {
             <li>
               <Link
                 to="/"
-                className={`rounded font-medium text-[#111111] transition-colors duration-200 hover:text-[#5A45E0] ${FOCUS_RING}`}
+                className={`rounded font-medium text-[#111111] transition-colors duration-200 hover:text-bright-purple ${FOCUS_RING}`}
               >
                 Beranda
               </Link>
@@ -370,7 +370,7 @@ function ContactForm() {
         {/* Subjek */}
         <div className="flex min-w-0 flex-col gap-1.5">
           <label className={LABEL} htmlFor={fieldId('subjek')}>
-            Subjek <span className="text-[#5A45E0]" aria-hidden="true">*</span>
+            Subjek <span className="text-bright-purple" aria-hidden="true">*</span>
           </label>
           <input
             id={fieldId('subjek')}

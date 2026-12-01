@@ -13,7 +13,8 @@ import Register from "./pages/auth/Register.jsx";
 import VerifikasiEmail from "./pages/auth/VerifikasiEmail.jsx";
 import VerifikasiSukses from "./pages/auth/VerifikasiSukses.jsx";
 import Dashboard from "./pages/user/Dashboard.jsx";
-import TiketSaya from "./pages/user/TiketSaya.jsx";
+import TiketSaya from "./pages/user/tiket-saya/TiketSaya.jsx";
+import DetailTiket from "./pages/user/tiket-saya/DetailTiket.jsx";
 import MeeFood from "./pages/user/meeFood.jsx";
 import RiwayatTransaksi from "./pages/user/RiwayatTransaksi.jsx";
 import Profil from "./pages/user/Profil.jsx";
@@ -117,6 +118,7 @@ createRoot(document.getElementById("root")).render(
           <Route index element={<Navigate to={USER_HOME} replace />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="tiket-saya" element={<TiketSaya />} />
+          <Route path="tiket-saya/:ticketId" element={<DetailTiket />} />
           <Route path="meefood" element={<MeeFood />} />
           <Route path="riwayat-transaksi" element={<RiwayatTransaksi />} />
           <Route path="profil" element={<Profil />} />

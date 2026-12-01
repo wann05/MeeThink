@@ -176,7 +176,7 @@ export default function TentangKami() {
             <Photo
               src={IMG.about}
               alt="Suasana ruang belajar dan kerja di MeeThink"
-              className="aspect-[4/3] w-full rounded-3xl shadow-lg"
+              className="aspect-4/3 w-full rounded-3xl shadow-lg"
             />
             <div>
               <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
@@ -299,7 +299,7 @@ export default function TentangKami() {
                   <Photo
                     src={room.img}
                     alt={`Ruang ${room.name}`}
-                    className="aspect-[4/3] w-full"
+                    className="aspect-4/3 w-full"
                   />
                   <div className="flex flex-1 flex-col p-5">
                     <h3 className="text-lg font-semibold text-slate-900">
