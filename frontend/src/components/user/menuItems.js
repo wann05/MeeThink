@@ -1,12 +1,12 @@
 export const userMenuItems = [
-  { label: "Dashboard", to: "/user/dashboard", icon: "bx:grid-alt" },
-  { label: "Tiket Saya", to: "/user/tiket-saya", icon: "bx:receipt" },
-  { label: "meeFood", to: "/user/meefood", icon: "bx:food-menu" },
+  { label: "Dashboard", to: "/user/dashboard", icon: "reicon:home-smile-filled" },
+  { label: "Tiket Saya", to: "/user/tiket-saya", icon: "reicon:ticket-sale-filled" },
+  { label: "meeFood", to: "/user/meefood", icon: "eva:shopping-bag-fill" },
   {
     label: "Riwayat Transaksi",
     to: "/user/riwayat-transaksi",
-    icon: "bx:history",
+    icon: "reicon:bill-filled",
   },
-  { label: "Profil", to: "/user/profil", icon: "bx:user" },
-  { label: "Pengaturan", to: "/user/pengaturan", icon: "bx:cog" },
+  { label: "Profil", to: "/user/profil", icon: "reicon:user-filled" },
+  { label: "Pengaturan", to: "/user/pengaturan", icon: "boxicons:cog-filled" },
 ];
