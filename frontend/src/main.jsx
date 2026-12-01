@@ -1,24 +1,139 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./index.css";
-import TentangKami from "./pages/public/TentangKami.jsx";
-import Header from "./components/cummon/Header.jsx";
-import Footer from "./components/cummon/Footer.jsx";
+import PublicLayout from "./layouts/PublicLayout.jsx";
+import UserLayout from "./layouts/UserLayout.jsx";
+import AdminLayout from "./layouts/AdminLayout.jsx";
+import Beranda from "./pages/public/Beranda.jsx";
+import Ruangan from "./pages/public/Ruangan/Ruangan.jsx";
 import Kontak from "./pages/public/Kontak.jsx";
 import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
 import VerifikasiEmail from "./pages/auth/VerifikasiEmail.jsx";
 import VerifikasiSukses from "./pages/auth/VerifikasiSukses.jsx";
+import Dashboard from "./pages/user/Dashboard.jsx";
+import TiketSaya from "./pages/user/TiketSaya.jsx";
+import MeeFood from "./pages/user/meeFood.jsx";
+import RiwayatTransaksi from "./pages/user/RiwayatTransaksi.jsx";
+import Profil from "./pages/user/Profil.jsx";
+import Pengaturan from "./pages/user/Pengaturan.jsx";
+
+const USER_HOME = "/user/dashboard";
+const ADMIN_HOME = "/admin";
+
+function readAuth() {
+  return {
+    loggedIn: localStorage.getItem("isLoggedIn") === "true",
+    role: localStorage.getItem("role"),
+  };
+}
+
+export function ProtectedRoute({ role: expectedRole, children }) {
+  const { loggedIn, role } = readAuth();
+
+  if (!loggedIn) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (role === expectedRole) {
+    return children;
+  }
+
+  if (role === "admin") {
+    return <Navigate to={ADMIN_HOME} replace />;
+  }
+
+  if (role === "user") {
+    return <Navigate to={USER_HOME} replace />;
+  }
+
+  localStorage.removeItem("isLoggedIn");
+  localStorage.removeItem("role");
+  return <Navigate to="/login" replace />;
+}
+
+export function GuestRoute({ children }) {
+  const { loggedIn, role } = readAuth();
+
+  if (!loggedIn) {
+    return children;
+  }
+
+  if (role === "admin") {
+    return <Navigate to={ADMIN_HOME} replace />;
+  }
+
+  if (role === "user") {
+    return <Navigate to={USER_HOME} replace />;
+  }
+
+  localStorage.removeItem("isLoggedIn");
+  localStorage.removeItem("role");
+  return children;
+}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <Header></Header>
-    <TentangKami></TentangKami>
-    <Kontak></Kontak>
-    <Footer></Footer>
-    <Login></Login>
-    <Register></Register>
-    <VerifikasiEmail></VerifikasiEmail>
-    <VerifikasiSukses></VerifikasiSukses>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Beranda />} />
+          <Route path="/ruangan" element={<Ruangan />} />
+          <Route path="/kontak" element={<Kontak />} />
+          <Route
+            path="/tentang-kami"
+            element={<Navigate to="/#visi-misi" replace />}
+          />
+        </Route>
+
+        <Route
+          path="/login"
+          element={
+            <GuestRoute>
+              <Login />
+            </GuestRoute>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <GuestRoute>
+              <Register />
+            </GuestRoute>
+          }
+        />
+        <Route path="/verifikasi-email" element={<VerifikasiEmail />} />
+        <Route path="/verifikasi-sukses" element={<VerifikasiSukses />} />
+
+        <Route
+          path="/user"
+          element={
+            <ProtectedRoute role="user">
+              <UserLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to={USER_HOME} replace />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="tiket-saya" element={<TiketSaya />} />
+          <Route path="meefood" element={<MeeFood />} />
+          <Route path="riwayat-transaksi" element={<RiwayatTransaksi />} />
+          <Route path="profil" element={<Profil />} />
+          <Route path="pengaturan" element={<Pengaturan />} />
+        </Route>
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute role="admin">
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   </StrictMode>,
 );

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "@iconify/react";
+import { Link } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
 import authImage from "../../assets/img/auth-image.png";
 
@@ -141,12 +142,12 @@ export default function Register() {
 
           <p className="m-0 mt-5 text-left text-[12px] text-[#777777]">
             Sudah punya akun?{" "}
-            <a
-              href="/login"
+            <Link
+              to="/login"
               className="font-semibold text-[#5A45E0] underline"
             >
               Masuk
-            </a>
+            </Link>
           </p>
         </div>
       </section>
