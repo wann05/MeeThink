@@ -27,7 +27,7 @@ export default function Login() {
 
     localStorage.setItem("isLoggedIn", "true");
     localStorage.setItem("role", role);
-    navigate(role === "admin" ? "/admin" : "/user/dashboard", {
+    navigate(role === "admin" ? "/admin/dashboard" : "/user/dashboard", {
       replace: true,
     });
   }
