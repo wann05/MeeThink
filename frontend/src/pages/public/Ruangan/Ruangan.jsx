@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
+import { formatPrice, rooms } from "../../../data/rooms.js";
 
 // ============================================================
 // Halaman Ruangan — MeeThink (platform reservasi ruang belajar/kerja)
@@ -13,7 +15,7 @@ import { Icon } from "@iconify/react";
 
 // Warna brand MeeThink
 const PRIMARY_TEXT = "text-[#5B3FD9]";
-const PRIMARY_BG = "bg-[#5B3FD9]";
+const PRIMARY_BG = "bg-bright-purple";
 const PRIMARY_BG_HOVER = "hover:bg-[#4A32B8]";
 const PRIMARY_BORDER = "border-[#5B3FD9]";
 
@@ -42,104 +44,7 @@ const KAPASITAS_MAX = 30;
 const KAPASITAS_DEFAULT_MIN = 5;
 const KAPASITAS_DEFAULT_MAX = 10;
 
-/* ---------------- Data dummy ---------------- */
-
-const rooms = [
-  {
-    id: "room-1",
-    nama: "Individual Desk",
-    deskripsi: "Sendirian aja tapi nyaman!",
-    kategori: "Individu",
-    kapasitasMin: 1,
-    kapasitasMax: 1,
-    fasilitas: ["Partisi Privasi", "Meja Fleksibel"],
-    harga: 10000,
-    imageUrl: "/images/individualroom.jpg",
-  },
-  {
-    id: "room-2",
-    nama: "Study Room",
-    deskripsi: "Belajar bareng, tanpa gangguan!",
-    kategori: "Kelompok",
-    kapasitasMin: 2,
-    kapasitasMax: 4,
-    fasilitas: ["Partisi Privasi", "Ruang Tertutup", "Meja Fleksibel"],
-    harga: 35000,
-    imageUrl: "/images/Studyroom.jpg",
-  },
-  {
-    id: "room-3",
-    nama: "Discussion Room",
-    deskripsi: "Ide mengalir, diskusi makin seru!",
-    kategori: "Kelompok",
-    kapasitasMin: 4,
-    kapasitasMax: 8,
-    fasilitas: ["Whiteboard", "Speaker dan Mikrofon", "Meja Fleksibel"],
-    harga: 60000,
-    imageUrl: "/images/Discusionroom.jpg",
-  },
-  {
-    id: "room-4",
-    nama: "Meeting Room",
-    deskripsi: "Rapat lancar, kesan profesional!",
-    kategori: "Meeting",
-    kapasitasMin: 6,
-    kapasitasMax: 12,
-    fasilitas: [
-      "Partisi Privasi",
-      "Ruang Tertutup",
-      "Whiteboard",
-      "Proyektor / Layar TV",
-      "Meja Fleksibel",
-    ],
-    harga: 100000,
-    imageUrl: "/images/Meetingroom.jpg",
-  },
-  {
-    id: "room-5",
-    nama: "Conference Room",
-    deskripsi: "Panggung besar untuk ide besar!",
-    kategori: "Meeting",
-    kapasitasMin: 12,
-    kapasitasMax: 20,
-    fasilitas: [
-      "Ruang Tertutup",
-      "Whiteboard",
-      "Proyektor / Layar TV",
-      "Speaker dan Mikrofon",
-      "Video Conference",
-      "Meja Fleksibel",
-    ],
-    harga: 200000,
-    imageUrl: "/images/conferenseroom.jpg",
-  },
-  {
-    id: "room-6",
-    nama: "Workshop Room",
-    deskripsi: "Belajar, berlatih, berkarya bersama!",
-    kategori: "Meeting",
-    kapasitasMin: 15,
-    kapasitasMax: 30,
-    fasilitas: [
-      "Partisi Privasi",
-      "Ruang Tertutup",
-      "Whiteboard",
-      "Proyektor / Layar TV",
-      "Speaker dan Mikrofon",
-      "Video Conference",
-      "Meja Fleksibel",
-    ],
-    harga: 250000,
-    imageUrl: "/images/workshoproom.jpg",
-  },
-];
-
 /* ---------------- Helper ---------------- */
-
-// Format harga: 5000 -> "5,000"
-function formatPrice(value) {
-  return Number(value).toLocaleString("en-US");
-}
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -159,12 +64,12 @@ function HeroSection({ onLihatRuangan }) {
 
       <div className="relative flex min-h-[460px] items-center px-6 py-12 md:min-h-[520px] lg:min-h-[640px] lg:px-[4%]">
         <div className="text-left">
-          <h1 className="text-4xl font-medium leading-[1.15] tracking-tight text-black md:whitespace-nowrap md:text-[clamp(2rem,3.4vw,3.5rem)]">
+          <h1 className="text-4xl font-semibold leading-tight tracking-tighter text-black sm:text-5xl lg:text-6xl">
             Temukan Ruang yang <span className={PRIMARY_TEXT}>Tepat</span>
             <br />
             untuk Setiap Aktivitas
           </h1>
-          <p className="mt-4 max-w-[560px] text-sm leading-snug text-gray-800 md:text-base">
+          <p className="mt-4 max-w-150 text-sm font-medium leading-snug text-black/60 md:text-base">
             Pilih ruang sesuai kebutuhanmu, mulai dari belajar mandiri,
             berdiskusi bersama, hingga mengadakan pertemuan dalam suasana yang
             nyaman.
@@ -172,7 +77,7 @@ function HeroSection({ onLihatRuangan }) {
           <button
             type="button"
             onClick={onLihatRuangan}
-            className={`mt-6 inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-medium text-white transition-colors ${PRIMARY_BG} ${PRIMARY_BG_HOVER}`}
+            className={`mt-6 inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-white transition-colors ${PRIMARY_BG} ${PRIMARY_BG_HOVER}`}
           >
             Lihat Ruangan
           </button>
@@ -219,9 +124,7 @@ function RoomFilter({
     if (raw === "") return;
     const value = Number(raw);
     if (Number.isNaN(value)) return;
-    onKapasitasMinChange(
-      clamp(Math.round(value), KAPASITAS_MIN, kapasitasMax)
-    );
+    onKapasitasMinChange(clamp(Math.round(value), KAPASITAS_MIN, kapasitasMax));
   };
 
   const handleMaxNumber = (e) => {
@@ -229,17 +132,14 @@ function RoomFilter({
     if (raw === "") return;
     const value = Number(raw);
     if (Number.isNaN(value)) return;
-    onKapasitasMaxChange(
-      clamp(Math.round(value), kapasitasMin, KAPASITAS_MAX)
-    );
+    onKapasitasMaxChange(clamp(Math.round(value), kapasitasMin, KAPASITAS_MAX));
   };
 
-  const panelClass =
-    "rounded-xl border border-gray-200 bg-white shadow-sm";
+  const panelClass = "flow-root rounded-xl bg-[#F8F8F8]";
   const panelHeaderClass =
-    "flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-semibold text-gray-900";
+    "flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-[#565656]";
 
-    const rangeInputClass = [
+  const rangeInputClass = [
     // tinggi input = tinggi thumb (16px), dipusatkan secara vertikal
     "pointer-events-none absolute left-0 top-1/2 m-0 h-4 w-full -translate-y-1/2 appearance-none bg-transparent",
     // track transparan setinggi thumb supaya thumb pas di tengah bar
@@ -270,100 +170,108 @@ function RoomFilter({
 
   return (
     <aside className="w-full space-y-4 lg:w-[300px]">
-      {/* a. Baris atas: Filter + reset */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="flex flex-1 items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 transition-colors hover:border-[#5B3FD9] hover:text-[#5B3FD9]"
-        >
-          <Icon icon="lucide:sliders-horizontal" className="h-4 w-4" />
-          Filter
-        </button>
-        <button
-          type="button"
-          onClick={onReset}
-          aria-label="Reset filter"
-          title="Reset filter"
-          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white transition-colors hover:border-[#5B3FD9] ${PRIMARY_TEXT}`}
-        >
-          <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
-        </button>
-      </div>
+      <div className="flex flex-col gap-2">
+        {/* a. Baris atas: Filter + reset */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="flex flex-1 items-center gap-2 rounded-xl border border-black/25 px-4 py-2.5 text-sm font-semibold text-gray-800 transition-colors hover:border-[#5B3FD9] hover:text-[#5B3FD9]"
+          >
+            <div className="flex gap-1 justify-center items-center">
+              <Icon
+                icon="coolicons:list-filter-fill-sharp"
+                className="h-auto w-5"
+              />
+              Filter
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={onReset}
+            aria-label="Reset filter"
+            title="Reset filter"
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/25 bg-white transition-colors hover:border-[#5B3FD9] ${PRIMARY_TEXT}`}
+          >
+            <Icon icon="codicon:debug-restart" className="h-4 w-4" />
+          </button>
+        </div>
 
-      {/* b. Input pencarian */}
-      <div className="relative">
-        <Icon
-          icon="lucide:search"
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-        />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Cari ruangan..."
-          aria-label="Cari ruangan"
-          className="w-full rounded-xl border border-gray-300 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#5B3FD9] focus:outline-none focus:ring-2 focus:ring-[#5B3FD9]/20"
-        />
-      </div>
-
-      {/* c. Panel Kategori */}
-      <div className={panelClass}>
-        <button
-          type="button"
-          aria-expanded={kategoriOpen}
-          onClick={() => setKategoriOpen((open) => !open)}
-          className={panelHeaderClass}
-        >
-          <span>Kategori</span>
+        {/* b. Input pencarian */}
+        <div className="relative">
           <Icon
-            icon="lucide:chevron-down"
-            className={`h-4 w-4 text-gray-500 transition-transform ${
-              kategoriOpen ? "rotate-180" : ""
-            }`}
+            icon="akar-icons:search"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/25"
           />
-        </button>
-        {kategoriOpen && (
-          <div className="flex flex-wrap gap-2 px-4 pb-4">
-            {KATEGORI_OPTIONS.map((option) => {
-              const active = kategori === option;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onKategoriChange(option)}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                    active
-                      ? `${PRIMARY_BORDER} ${PRIMARY_BG} text-white`
-                      : "border-gray-300 bg-white text-gray-700 hover:border-gray-400"
-                  }`}
-                >
-                  {option}
-                </button>
-              );
-            })}
-          </div>
-        )}
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Cari ruangan..."
+            aria-label="Cari ruangan"
+            className="w-full rounded-xl border border-black/25 bg-white py-2.5 pl-10 pr-4 text-sm text-[#707070] placeholder:text-[#707070] focus:border-[#5B3FD9] focus:outline-none focus:ring-2 focus:ring-[#5B3FD9]/20"
+          />
+        </div>
       </div>
 
-      {/* d. Panel Kapasitas */}
-      <div className={panelClass}>
-        <button
-          type="button"
-          aria-expanded={kapasitasOpen}
-          onClick={() => setKapasitasOpen((open) => !open)}
-          className={panelHeaderClass}
-        >
-          <span>Kapasitas</span>
-          <Icon
-            icon="lucide:chevron-down"
-            className={`h-4 w-4 text-gray-500 transition-transform ${
-              kapasitasOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
+      <div className="flex flex-col gap-2">
+        {/* c. Panel Kategori */}
+        <div className={panelClass}>
+          <button
+            type="button"
+            aria-expanded={kategoriOpen}
+            onClick={() => setKategoriOpen((open) => !open)}
+            className={panelHeaderClass}
+          >
+            <span>Kategori</span>
+            <Icon
+              icon="lucide:chevron-down"
+              className={`h-4 w-4 text-gray-500 transition-transform ${
+                kategoriOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+          {kategoriOpen && (
+            <div className="flex flex-wrap gap-2 p-4 m-1 mt-0 mb-1 bg-white rounded-xl">
+              {KATEGORI_OPTIONS.map((option) => {
+                const active = kategori === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onKategoriChange(option)}
+                    className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                      active
+                        ? `${PRIMARY_BORDER} ${PRIMARY_BG} text-white`
+                        : "border-black/25 bg-white text-black/60 hover:border-gray-400"
+                    }`}
+                  >
+                    {option}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* d. Panel Kapasitas */}
+        <div className={panelClass}>
+          <button
+            type="button"
+            aria-expanded={kapasitasOpen}
+            onClick={() => setKapasitasOpen((open) => !open)}
+            className={panelHeaderClass}
+          >
+            <span>Kapasitas</span>
+            <Icon
+              icon="lucide:chevron-down"
+              className={`h-4 w-4 text-gray-500 transition-transform ${
+                kapasitasOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
           {kapasitasOpen && (
-            <div className="px-4 pb-4">
+            <div className="p-4 m-1 mt-0 mb-1 bg-white rounded-xl">
               {/* Slider dua handle */}
               <div className="relative mt-3 h-5">
                 {/* Track visual: diinset 8px (setengah lebar thumb) supaya sejajar dengan thumb */}
@@ -439,54 +347,57 @@ function RoomFilter({
               </div>
             </div>
           )}
-      </div>
+        </div>
 
         {/* e. Panel Fasilitas */}
         <div className={panelClass}>
           <button
             type="button"
             aria-expanded={fasilitasOpen}
-          onClick={() => setFasilitasOpen((open) => !open)}
-          className={panelHeaderClass}
-        >
-          <span>Fasilitas</span>
-          <Icon
-            icon="lucide:chevron-down"
-            className={`h-4 w-4 text-gray-500 transition-transform ${
-              fasilitasOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-        {fasilitasOpen && (
-          <div className="space-y-2.5 px-4 pb-4">
-            {FASILITAS_OPTIONS.map((fasilitas) => {
-              const checked = selectedFasilitas.includes(fasilitas);
-              return (
-                <label
-                  key={fasilitas}
-                  className="flex cursor-pointer items-center gap-3 text-sm text-gray-700"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => onFasilitasToggle(fasilitas)}
-                    className="sr-only"
-                  />
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-white transition-colors ${
-                      checked
-                        ? `${PRIMARY_BORDER} ${PRIMARY_BG}`
-                        : "border-gray-300 bg-white"
-                    }`}
+            onClick={() => setFasilitasOpen((open) => !open)}
+            className={panelHeaderClass}
+          >
+            <span>Fasilitas</span>
+            <Icon
+              icon="lucide:chevron-down"
+              className={`h-4 w-4 text-gray-500 transition-transform ${
+                fasilitasOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+          {fasilitasOpen && (
+            <div className="space-y-2.5 p-4 m-1 mt-0 mb-1 bg-white rounded-xl">
+              {FASILITAS_OPTIONS.map((fasilitas) => {
+                const checked = selectedFasilitas.includes(fasilitas);
+                return (
+                  <label
+                    key={fasilitas}
+                    className="flex cursor-pointer items-center gap-3 text-sm text-gray-700"
                   >
-                    {checked && <Icon icon="lucide:check" className="h-3.5 w-3.5" />}
-                  </span>
-                  {fasilitas}
-                </label>
-              );
-            })}
-          </div>
-        )}
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => onFasilitasToggle(fasilitas)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-white transition-colors ${
+                        checked
+                          ? `${PRIMARY_BORDER} ${PRIMARY_BG}`
+                          : "border-gray-300 bg-white"
+                      }`}
+                    >
+                      {checked && (
+                        <Icon icon="lucide:check" className="h-3.5 w-3.5" />
+                      )}
+                    </span>
+                    {fasilitas}
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </aside>
   );
@@ -494,9 +405,23 @@ function RoomFilter({
 
 /* ---------------- Kartu Ruangan ---------------- */
 
-function RoomCard({ room }) {
+function RoomCard({ room, onOpen }) {
+  const handleKeyDown = (event) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onOpen();
+    }
+  };
+
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={handleKeyDown}
+      className="flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40"
+    >
       {/* Gambar 16:9 */}
       <div className="aspect-video w-full overflow-hidden rounded-t-xl bg-gray-100">
         {room.imageUrl ? (
@@ -518,10 +443,7 @@ function RoomCard({ room }) {
 
         {/* Kapasitas */}
         <p className="mt-3 flex items-center gap-2 text-sm text-gray-600">
-          <Icon
-            icon="lucide:users"
-            className={`h-4 w-4 ${PRIMARY_TEXT}`}
-          />
+          <Icon icon="lucide:users" className={`h-4 w-4 ${PRIMARY_TEXT}`} />
           {room.kapasitasMin === room.kapasitasMax
             ? `${room.kapasitasMin} orang`
             : `${room.kapasitasMin}-${room.kapasitasMax} orang`}
@@ -548,13 +470,13 @@ function RoomCard({ room }) {
             <p className="text-base font-bold text-gray-900">
               IDR {formatPrice(room.harga)}
               <span className="ml-1 text-xs font-normal text-gray-500">
-                /jam
+                {room.priceUnit}
               </span>
             </p>
           </div>
           <button
             type="button"
-            className={`inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-semibold text-white transition-colors ${PRIMARY_BG} ${PRIMARY_BG_HOVER}`}
+            className={`inline-flex items-center justify-center rounded-xl px-5 py-2 text-sm font-semibold text-white transition-colors ${PRIMARY_BG} ${PRIMARY_BG_HOVER}`}
           >
             Lihat
           </button>
@@ -567,6 +489,7 @@ function RoomCard({ room }) {
 /* ---------------- Halaman ---------------- */
 
 export default function Ruangan() {
+  const navigate = useNavigate();
   const roomsSectionRef = useRef(null);
 
   // State filter
@@ -589,7 +512,7 @@ export default function Ruangan() {
     setSelectedFasilitas((current) =>
       current.includes(fasilitas)
         ? current.filter((item) => item !== fasilitas)
-        : [...current, fasilitas]
+        : [...current, fasilitas],
     );
   };
 
@@ -610,7 +533,7 @@ export default function Ruangan() {
       const matchKapasitas =
         room.kapasitasMax >= kapasitasMin && room.kapasitasMin <= kapasitasMax;
       const matchFasilitas = selectedFasilitas.every((fasilitas) =>
-        room.fasilitas.includes(fasilitas)
+        room.fasilitas.includes(fasilitas),
       );
       return matchSearch && matchKategori && matchKapasitas && matchFasilitas;
     });
@@ -620,8 +543,12 @@ export default function Ruangan() {
     roomsSectionRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const openRoomDetail = (room) => {
+    navigate(`/ruangan/${room.id}`, { state: { room } });
+  };
+
   return (
-    <div className="w-full bg-white font-[Outfit] text-gray-900">
+    <div className="w-full bg-white font-sans text-gray-900">
       {/* 1. Hero */}
       <HeroSection onLihatRuangan={scrollToRooms} />
 
@@ -632,7 +559,7 @@ export default function Ruangan() {
         className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
       >
         <div className="text-left">
-          <h2 className="text-3xl font-medium tracking-tight text-black sm:text-[32px]">
+          <h2 className="text-3xl font-semibold tracking-tight text-black sm:text-[32px]">
             Ruangan
           </h2>
           <p className="mt-1 text-sm text-gray-700 sm:text-base">
@@ -661,10 +588,7 @@ export default function Ruangan() {
           <div>
             {filteredRooms.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center">
-                <Icon
-                  icon="lucide:search"
-                  className="h-8 w-8 text-gray-400"
-                />
+                <Icon icon="lucide:search" className="h-8 w-8 text-gray-400" />
                 <p className="mt-4 text-lg font-semibold text-gray-900">
                   Ruangan tidak ditemukan
                 </p>
@@ -684,7 +608,11 @@ export default function Ruangan() {
             ) : (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {filteredRooms.map((room) => (
-                  <RoomCard key={room.id} room={room} />
+                  <RoomCard
+                    key={room.id}
+                    room={room}
+                    onOpen={() => openRoomDetail(room)}
+                  />
                 ))}
               </div>
             )}
