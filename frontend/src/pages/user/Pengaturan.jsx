@@ -226,7 +226,7 @@ function PasswordModal({ onClose }) {
     setConfirmPassword("");
   };
 
-  return (
+  return ( 
     <Modal
       title="Ubah Password"
       description="Ganti password akun untuk menjaga keamanan akunmu."
@@ -451,25 +451,25 @@ function SettingRow({ icon, title, description, onClick, danger = false }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-black/[0.02] focus-visible:outline-none focus-visible:bg-black/[0.03]"
+      className="flex w-full items-center gap-4 px-5 py-2 text-left transition-colors hover:bg-black/[0.02] focus-visible:outline-none focus-visible:bg-black/[0.03]"
     >
       <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
-          danger ? "bg-red-50 text-red-600" : "bg-thin-purple text-primary"
+        className={`flex shrink-0 items-center justify-center rounded-lg ${
+          danger ? " text-red-600" : "text-black/60"
         }`}
       >
-        <Icon icon={icon} aria-hidden="true" className="h-5 w-5" />
+        <Icon icon={icon} aria-hidden="true" className="h-auto w-6" />
       </span>
 
       <span className="min-w-0 flex-1">
         <span
-          className={`block text-sm font-semibold leading-[1.4] sm:text-base ${
+          className={`block text-sm font-semibold leading-[1.4] sm:text-sm ${
             danger ? "text-red-600" : "text-black"
           }`}
         >
           {title}
         </span>
-        <span className="mt-0.5 block text-xs font-medium leading-[1.5] text-black/50 sm:text-sm">
+        <span className="mt-0.5 block text-xs font-medium leading-[1.5] text-black/50 sm:text-xs">
           {description}
         </span>
       </span>
@@ -537,39 +537,39 @@ export default function Pengaturan() {
       <div className="max-w-3xl space-y-8">
         <SettingGroup title="Keamanan Akun">
           <SettingRow
-            icon="bx:lock-alt"
+            icon="boxicons:lock-filled"
             title="Ubah Password"
-            description="Ganti password akun untuk menjaga keamanan akunmu."
+            description="Ganti password akun untuk menjaga keamanan akunmu"
             onClick={() => openModal("password")}
           />
           <SettingRow
-            icon="bx:envelope"
+            icon="fluent:mail-16-filled"
             title="Ubah Email"
-            description="Perbarui alamat email yang terhubung dengan akunmu."
+            description="Perbarui alamat email yang terhubung dengan akunmu"
             onClick={() => openModal("email")}
           />
         </SettingGroup>
 
         <SettingGroup title="Bantuan">
           <SettingRow
-            icon="bx:help-circle"
+            icon="coolicons:chat-circle-help-fill"
             title="Pusat Bantuan"
-            description="Temukan bantuan dan informasi mengenai penggunaan meeThink."
+            description="Temukan bantuan dan informasi mengenai penggunaan meeThink"
             onClick={() => openModal("help")}
           />
         </SettingGroup>
 
         <SettingGroup title="Tindakan Akun">
           <SettingRow
-            icon="bx:log-out"
+            icon="fluent:arrow-exit-12-filled"
             title="Logout"
-            description="Keluar dari akun meeThink pada perangkat ini."
+            description="Keluar dari akun meeThink pada perangkat ini"
             onClick={() => openModal("logout")}
           />
           <SettingRow
-            icon="bx:trash"
+            icon="coolicons:trash-full-fill"
             title="Hapus Akun"
-            description="Hapus akun dan seluruh informasi yang terkait secara permanen."
+            description="Hapus akun dan seluruh informasi yang terkait secara permanen"
             onClick={() => openModal("delete")}
             danger
           />
