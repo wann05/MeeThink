@@ -28,6 +28,7 @@ import KelolaBooking from "./pages/admin/KelolaBooking.jsx";
 import KelolaMeeFood from "./pages/admin/KelolaMeeFood.jsx";
 import KelolaTransaksi from "./pages/admin/KelolaTransaksi.jsx";
 import AdminPengaturan from "./pages/admin/Pengaturan.jsx";
+import MetodePembayaran from "./pages/public/Ruangan/MetodePembayaran.jsx";
 
 const USER_HOME = "/user/dashboard";
 const ADMIN_HOME = "/admin/dashboard";
@@ -118,6 +119,7 @@ createRoot(document.getElementById("root")).render(
         />
         <Route path="/verifikasi-email" element={<VerifikasiEmail />} />
         <Route path="/verifikasi-sukses" element={<VerifikasiSukses />} />
+        <Route path="/metode-pembayaran" element={<MetodePembayaran />} />
 
         <Route
           path="/user"
