@@ -8,6 +8,8 @@ import AdminLayout from "./layouts/AdminLayout.jsx";
 import Beranda from "./pages/public/Beranda.jsx";
 import Ruangan from "./pages/public/Ruangan/Ruangan.jsx";
 import DetailRuangan from "./pages/public/Ruangan/DetailRuangan.jsx";
+import DetailPesanan from "./pages/public/Ruangan/DetailPesanan.jsx";
+import TinjauanPesanan from "./pages/public/Ruangan/TinjauanPesanan.jsx";
 import Kontak from "./pages/public/Kontak.jsx";
 import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
@@ -89,6 +91,8 @@ createRoot(document.getElementById("root")).render(
           <Route path="/" element={<Beranda />} />
           <Route path="/ruangan" element={<Ruangan />} />
           <Route path="/ruangan/:id" element={<DetailRuangan />} />
+          <Route path="/ruangan/:id/pesan" element={<DetailPesanan />} />
+          <Route path="/ruangan/:id/tinjauan" element={<TinjauanPesanan />} />
           <Route path="/kontak" element={<Kontak />} />
           <Route
             path="/tentang-kami"
