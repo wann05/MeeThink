@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 
 const INITIAL_USER = {
-  name: "Wandy Jesaya Simanjuntak",
-  email: "wandy@example.com",
+  name: "User Testing Profile",
+  email: "profile@example.com",
   phone: "081234567890",
   profilePicture: null,
   joinedAt: "2026-12-01",

@@ -41,8 +41,8 @@ const CARD_FACILITY_ICONS = [
 
 const KAPASITAS_MIN = 1;
 const KAPASITAS_MAX = 30;
-const KAPASITAS_DEFAULT_MIN = 5;
-const KAPASITAS_DEFAULT_MAX = 10;
+const KAPASITAS_DEFAULT_MIN = 1;
+const KAPASITAS_DEFAULT_MAX = 30;
 
 /* ---------------- Helper ---------------- */
 
