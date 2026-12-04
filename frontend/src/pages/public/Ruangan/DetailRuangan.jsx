@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   RULES_BY_CATEGORY,
   findByRoomId,
@@ -174,6 +174,7 @@ function FacilityIcon({ name, className = "h-[18px] w-[18px]" }) {
 export default function DetailRuangan() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Ruangan yang dipilih dikirim lewat state; fallback ke data by id
   // supaya halaman tetap benar saat di-refresh atau dibuka langsung.
@@ -355,6 +356,7 @@ export default function DetailRuangan() {
               <div className="mt-6 flex justify-end">
                 <button
                   type="button"
+                  onClick={() => navigate(`/ruangan/${id}/pesan`, { state: { room } })}
                   className={`h-10 min-w-[150px] rounded-xl px-5 text-base font-medium text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 lg:text-sm ${BTN}`}
                 >
                   Lanjutkan
