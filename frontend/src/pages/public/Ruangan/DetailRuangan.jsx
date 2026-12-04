@@ -1,9 +1,3 @@
-// ============================================================
-// Detail Ruangan — menampilkan ruangan yang dipilih dari halaman
-// Ruangan. Dirender di dalam PublicLayout yang SUDAH merender
-// <Header /> dan <Footer />, jadi tidak perlu di-import.
-// ============================================================
-
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import {
   RULES_BY_CATEGORY,
@@ -220,10 +214,10 @@ export default function DetailRuangan() {
         </nav>
 
         {/* 2. Judul + deskripsi */}
-        <h1 className="mt-10 text-3xl font-bold leading-tight text-black md:text-4xl lg:mt-14 lg:text-[40px]">
+        <h1 className="text-3xl font-bold leading-tight text-black md:text-4xl lg:mt-14 lg:text-[40px]">
           {room.nama}
         </h1>
-        <p className="mt-2 text-base text-[#666666] lg:text-lg">
+        <p className="text-base text-[#666666] lg:text-base">
           {description}
         </p>
 
@@ -259,20 +253,20 @@ export default function DetailRuangan() {
           <div>
             {/* Info Umum */}
             <section>
-              <h2 className="text-2xl font-bold text-black lg:text-[28px]">
+              <h2 className="text-xl font-bold text-black lg:text-xl">
                 Info Umum
               </h2>
-              <p className="mt-3 text-base text-[#666666] lg:text-lg">
+              <p className="mt-3 text-base text-[#666666] lg:text-base">
                 Jenis ruangan : {room.kategori}
               </p>
-              <p className="mt-4 text-base leading-snug text-[#666666] lg:text-lg">
+              <p className="mt-4 text-base leading-snug text-[#666666] lg:text-base">
                 Deskripsi : {description}
               </p>
             </section>
 
             {/* Fasilitas */}
             <section className="mt-10">
-              <h2 className="text-2xl font-bold text-black lg:text-[28px]">
+              <h2 className="text-xl font-bold text-black lg:text-xl">
                 Fasilitas
               </h2>
               <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-[60%_40%]">
@@ -283,7 +277,7 @@ export default function DetailRuangan() {
                     >
                       <FacilityIcon name={facility.icon} />
                     </span>
-                    <span className="text-base text-black lg:text-lg">
+                    <span className="text-base text-black lg:text-sm">
                       {facility.label}
                     </span>
                   </li>
@@ -294,19 +288,19 @@ export default function DetailRuangan() {
             {/* Kapasitas + Harga per jam (tanpa kotak/border) */}
             <div className="mt-14 grid grid-cols-2 gap-4 sm:grid-cols-[53%_47%]">
               <section>
-                <h2 className="text-2xl font-bold text-black lg:text-[28px]">
+                <h2 className="text-xl font-bold text-black lg:text-xl">
                   Kapasitas
                 </h2>
-                <p className="mt-4 flex items-center gap-3 text-base font-medium text-black lg:text-lg">
+                <p className="mt-4 flex items-center gap-3 text-base font-medium text-black lg:text-sm">
                   <PeopleIcon className={`h-7 w-7 ${ICON_COLOR}`} />
                   {capacity}
                 </p>
               </section>
               <section>
-                <h2 className="text-2xl font-bold text-black lg:text-[28px]">
+                <h2 className="text-2xl font-bold text-black lg:text-xl">
                   Harga per jam
                 </h2>
-                <p className="mt-5 text-base font-semibold text-black lg:text-lg">
+                <p className="mt-5 text-base font-semibold text-black lg:text-base">
                   {price}
                   <span className="ml-1.5 text-xs font-normal text-[#666666] lg:text-sm">
                     {room.priceUnit}
@@ -317,16 +311,16 @@ export default function DetailRuangan() {
 
             {/* Aturan penggunaan ruangan */}
             <section className="mt-14">
-              <h2 className="text-2xl font-bold text-black lg:text-[28px]">
+              <h2 className="text-2xl font-bold text-black lg:text-xl">
                 Aturan penggunaan ruangan
               </h2>
               <ol className="mt-4 space-y-2.5">
                 {rules.map((rule, index) => (
-                  <li key={rule} className="flex items-start gap-4">
+                  <li key={rule} className="flex items-center gap-4">
                     <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F1F1F1] text-xs text-[#666666]">
                       {index + 1}
                     </span>
-                    <span className="text-base leading-snug text-[#666666] lg:text-lg">
+                    <span className="text-base leading-snug text-[#666666] lg:text-sm">
                       {rule}
                     </span>
                   </li>
@@ -344,14 +338,14 @@ export default function DetailRuangan() {
               <div className="my-4 border-t border-gray-300" />
 
               {/* Kotak abu muda: ikon + kapasitas, lalu harga */}
-              <div className="rounded-xl bg-[#F8F8F8] p-5 lg:px-6 lg:py-6">
+              <div className="rounded-xl flex flex-col justify-between bg-[#F8F8F8] p-5 lg:px-6 lg:py-6 ">
                 <p className="flex items-center gap-3 text-base font-medium text-black lg:text-lg">
                   <PeopleIcon className={`h-7 w-7 ${ICON_COLOR}`} />
                   {capacity}
                 </p>
-                <p className="mt-4 text-3xl text-black lg:text-4xl">
+                <p className="mt-4 text-3xl text-black lg:text-lg font-semibold">
                   {price}
-                  <span className="ml-2 text-sm text-[#666666] lg:text-base">
+                  <span className="ml-2 text-sm font-medium text-[#666666] lg:text-base">
                     {room.priceUnit}
                   </span>
                 </p>
@@ -361,7 +355,7 @@ export default function DetailRuangan() {
               <div className="mt-6 flex justify-end">
                 <button
                   type="button"
-                  className={`h-[51px] min-w-[165px] rounded-xl px-8 text-base font-medium text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 lg:text-lg ${BTN}`}
+                  className={`h-10 min-w-[150px] rounded-xl px-5 text-base font-medium text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 lg:text-sm ${BTN}`}
                 >
                   Lanjutkan
                 </button>
