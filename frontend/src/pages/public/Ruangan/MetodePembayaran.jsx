@@ -74,7 +74,7 @@ const EWALLETS = [
     type: "ewallet",
     name: "DANA",
     shortName: "DANA",
-    logo: "public/images/logo-dana",
+    logo: "public/images/logo-dana.png",
     mark: "DANA",
     color: "#108EE9",
     markClass: "text-[11px] font-extrabold tracking-[0.12em]",
