@@ -123,6 +123,10 @@ createRoot(document.getElementById("root")).render(
         <Route path="/verifikasi-email" element={<VerifikasiEmail />} />
         <Route path="/verifikasi-sukses" element={<VerifikasiSukses />} />
         <Route path="/metode-pembayaran" element={<MetodePembayaran />} />
+        <Route
+          path="/ruangan/:id/metode-pembayaran"
+          element={<MetodePembayaran />}
+        />
 
         <Route
           path="/user"
