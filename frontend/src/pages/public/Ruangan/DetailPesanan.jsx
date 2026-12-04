@@ -79,6 +79,10 @@ function formatHourLabel(time) {
   return time.replace(":", " : ");
 }
 
+// Denah ruangan memakai koordinat 100 x 64
+const PLAN_HEIGHT = 64;
+const planPct = (value) => `${(value / PLAN_HEIGHT) * 100}%`;
+
 // 43 meja: id = label, x/y adalah titik tengah dalam persen terhadap frame denah
 const SEATS = [
   // A1 - A7 (x = 8)
@@ -643,6 +647,205 @@ function SeatMap({ selectedSeat, onSelect }) {
   );
 }
 
+/* ---------------- Denah Ruangan (selain Individual Desk) ---------------- */
+
+// Individual Desk tetap memakai SeatMap. Lima kategori lainnya memakai
+// denah area ruangan yang ditentukan oleh id ruangan.
+const ROOM_MAP_TYPE_BY_ROOM_ID = {
+  "room-2": "study",
+  "room-3": "discussion",
+  "room-4": "meeting",
+  "room-5": "conference",
+  "room-6": "workshop",
+};
+
+const ROOM_STATUS_LABEL = {
+  available: "Tersedia",
+  booked: "Sedang Dibooking",
+  unavailable: "Tidak Tersedia",
+};
+
+// TODO: ambil dari backend berdasarkan tanggal dan jam
+const ROOM_STATUS = {
+  SR01: "available",
+  SR02: "booked",
+  SR03: "available",
+  SR04: "unavailable",
+  SR05: "available",
+  DR01: "available",
+  DR02: "available",
+  DR03: "booked",
+  DR04: "available",
+  DR05: "unavailable",
+  DR06: "available",
+  MR01: "booked",
+  MR02: "available",
+  MR03: "available",
+  MR04: "available",
+  CR01: "available",
+  CR02: "booked",
+  WR01: "available",
+  WR02: "available",
+};
+
+// Tata letak tiap kategori. Koordinat x/w dalam persen (0-100),
+// y/h dalam satuan denah 0-64.
+const ROOM_MAP_CONFIG = {
+  study: {
+    capacity: "2-4 Orang",
+    rooms: [
+      { code: "SR01", x: 6, y: 4, w: 28, h: 24, doorSide: "bottom" },
+      { code: "SR02", x: 36, y: 4, w: 28, h: 24, doorSide: "bottom" },
+      { code: "SR03", x: 66, y: 4, w: 28, h: 24, doorSide: "bottom" },
+      { code: "SR04", x: 6, y: 34, w: 28, h: 26, doorSide: "top" },
+      { code: "SR05", x: 36, y: 34, w: 28, h: 26, doorSide: "top" },
+    ],
+    corridors: [{ orientation: "horizontal", at: 31, from: 6, to: 94 }],
+    labels: [
+      { text: "Lorong", x: 50, y: 31 },
+      { text: "Lobby", x: 80, y: 41 },
+    ],
+    entrance: { x: 80, y: 55, side: "bottom" },
+  },
+  discussion: {
+    capacity: "4-8 Orang",
+    rooms: [
+      { code: "DR01", x: 8, y: 4, w: 27, h: 24, doorSide: "bottom" },
+      { code: "DR02", x: 37, y: 4, w: 27, h: 24, doorSide: "bottom" },
+      { code: "DR03", x: 66, y: 4, w: 27, h: 24, doorSide: "bottom" },
+      { code: "DR04", x: 8, y: 36, w: 27, h: 24, doorSide: "top" },
+      { code: "DR05", x: 37, y: 36, w: 27, h: 24, doorSide: "top" },
+      { code: "DR06", x: 66, y: 36, w: 27, h: 24, doorSide: "top" },
+    ],
+    corridors: [{ orientation: "horizontal", at: 32, from: 0, to: 93 }],
+    labels: [{ text: "Lorong", x: 50, y: 32 }],
+    entrance: { x: 12, y: 32, side: "left" },
+  },
+  meeting: {
+    capacity: "6-12 Orang",
+    rooms: [
+      { code: "MR01", x: 6, y: 4, w: 36, h: 22, doorSide: "right" },
+      { code: "MR02", x: 58, y: 4, w: 36, h: 22, doorSide: "left" },
+      { code: "MR03", x: 6, y: 38, w: 36, h: 22, doorSide: "right" },
+      { code: "MR04", x: 58, y: 38, w: 36, h: 22, doorSide: "left" },
+    ],
+    corridors: [
+      { orientation: "vertical", at: 50, from: 0, to: 64 },
+      { orientation: "horizontal", at: 32, from: 6, to: 94 },
+    ],
+    labels: [{ text: "Lorong", x: 50, y: 32 }],
+    entrance: { x: 50, y: 58, side: "bottom" },
+  },
+  conference: {
+    capacity: "12-20 Orang",
+    rooms: [
+      { code: "CR01", x: 6, y: 4, w: 38, h: 48, doorSide: "right" },
+      { code: "CR02", x: 56, y: 4, w: 38, h: 48, doorSide: "left" },
+    ],
+    corridors: [
+      { orientation: "vertical", at: 50, from: 4, to: 64 },
+      { orientation: "horizontal", at: 58, from: 6, to: 94 },
+    ],
+    labels: [{ text: "Lorong", x: 50, y: 38 }],
+    entrance: { x: 50, y: 58, side: "bottom" },
+  },
+  workshop: {
+    capacity: "15-30 Orang",
+    rooms: [
+      { code: "WR01", x: 4, y: 4, w: 44, h: 48, doorSide: "bottom" },
+      { code: "WR02", x: 52, y: 4, w: 44, h: 48, doorSide: "bottom" },
+    ],
+    corridors: [{ orientation: "horizontal", at: 58, from: 4, to: 96 }],
+    labels: [{ text: "Lorong", x: 28, y: 58 }],
+    entrance: { x: 50, y: 58, side: "bottom" },
+  },
+};
+
+function RoomMap({ type, selectedRoom, onSelect }) {
+  const config = ROOM_MAP_CONFIG[type];
+
+  if (!config) return null;
+
+  const entrance = config.entrance;
+  const bottomEntrance = entrance.side === "bottom";
+  const gapFrom = entrance.x - 5;
+  const gapTo = entrance.x + 5;
+
+  return (
+    <div className="mt-6 overflow-x-auto">
+      <div className="relative mx-auto aspect-[100/64] w-full min-w-[480px] max-w-[560px] border-l-[3px] border-r-[3px] border-t-[3px] border-[#D9D9D9] bg-[#F7F7F7]">
+        {/* Dinding bawah dengan celah pintu */}
+        {bottomEntrance ? (
+          <>
+            <div
+              className="pointer-events-none absolute h-[3px] bg-[#D9D9D9]"
+              style={{ left: 0, bottom: 0, width: `${gapFrom}%` }}
+            />
+            <div
+              className="pointer-events-none absolute h-[3px] bg-[#D9D9D9]"
+              style={{ left: `${gapTo}%`, bottom: 0, width: `${100 - gapTo}%` }}
+            />
+          </>
+        ) : (
+          <>
+            <div
+              className="pointer-events-none absolute h-[3px] bg-[#D9D9D9]"
+              style={{ left: 0, bottom: 0, width: "100%" }}
+            />
+            <div
+              className="pointer-events-none absolute -left-[3px] w-[3px] bg-white"
+              style={{ top: planPct(entrance.y - 4), height: planPct(8) }}
+            />
+          </>
+        )}
+
+        <span
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-xs text-gray-500"
+          style={{
+            left: bottomEntrance ? `${entrance.x}%` : "8%",
+            top: bottomEntrance ? "94%" : planPct(entrance.y),
+          }}
+        >
+          Pintu
+        </span>
+
+        {/* Area ruangan */}
+        {config.rooms.map((area) => {
+          const status = ROOM_STATUS[area.code] ?? "available";
+          const selectable = status === "available";
+          const selected = selectedRoom === area.code;
+
+          return (
+            <button
+              key={area.code}
+              type="button"
+              disabled={!selectable}
+              aria-pressed={selected}
+              aria-label={`${area.code} - ${ROOM_STATUS_LABEL[status]}`}
+              onClick={() => onSelect(area.code)}
+              style={{
+                left: `${area.x}%`,
+                top: planPct(area.y),
+                width: `${area.w}%`,
+                height: planPct(area.h),
+              }}
+              className={`absolute flex items-center justify-center rounded-lg border text-[11px] font-medium font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/50 focus-visible:ring-offset-1 md:text-sm ${
+                !selectable
+                  ? "cursor-not-allowed border-[#F3B9B9] bg-[#FDE2E2] text-[#B45454]"
+                  : selected
+                    ? "border-[#5FBF8A] bg-[#DDF7E8] text-[#1F7A4D]"
+                    : "border-gray-300 bg-white text-gray-600 hover:border-[#5B3FD9] hover:text-[#5B3FD9]"
+              }`}
+            >
+              {area.code}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- Summary Card ---------------- */
 
 function SummaryCard({
@@ -654,6 +857,7 @@ function SummaryCard({
   total,
   canContinue,
   onContinue,
+  selectionLabel = "Meja",
 }) {
   return (
     <aside className="self-start lg:sticky lg:top-24">
@@ -679,7 +883,9 @@ function SummaryCard({
 
         {/* Kotak abu-abu 2 */}
         <div className="mt-4 rounded-xl bg-gray-50 p-4">
-          <h3 className="text-sm font-semibold text-gray-900">Waktu dan Meja</h3>
+          <h3 className="text-sm font-semibold text-gray-900">
+            Waktu dan {selectionLabel}
+          </h3>
           <div className="mt-3 space-y-2">
             <div className="rounded-lg bg-white px-3 py-2 text-sm text-gray-800">
               {formatDateDisplay(date) || "-"}
@@ -740,6 +946,8 @@ export default function DetailPesanan() {
     return <Navigate to="/ruangan" replace />;
   }
 
+  const mapType = ROOM_MAP_TYPE_BY_ROOM_ID[room.id];
+
   const startHour = hourOf(startTime);
   const endHour = hourOf(endTime);
   const duration = endHour - startHour;
@@ -763,6 +971,11 @@ export default function DetailPesanan() {
   const handleSeatSelect = (seatId) => {
     if (OCCUPIED_SEATS.includes(seatId)) return;
     setSelectedSeat(seatId);
+  };
+
+  const handleRoomSelect = (roomCode) => {
+    if ((ROOM_STATUS[roomCode] ?? "available") !== "available") return;
+    setSelectedSeat(roomCode);
   };
 
   const handleServiceToggle = (serviceId) => {
@@ -899,11 +1112,19 @@ export default function DetailPesanan() {
                   </div>
                 </div>
 
-                {/* Denah meja */}
-                <SeatMap
-                  selectedSeat={selectedSeat}
-                  onSelect={handleSeatSelect}
-                />
+                {/* Denah meja (Individual Desk) atau denah area ruangan */}
+                {mapType ? (
+                  <RoomMap
+                    type={mapType}
+                    selectedRoom={selectedSeat}
+                    onSelect={handleRoomSelect}
+                  />
+                ) : (
+                  <SeatMap
+                    selectedSeat={selectedSeat}
+                    onSelect={handleSeatSelect}
+                  />
+                )}
               </div>
             </section>
 
@@ -989,6 +1210,7 @@ export default function DetailPesanan() {
             total={total}
             canContinue={canContinue}
             onContinue={handleContinue}
+            selectionLabel={mapType ? "Ruangan" : "Meja"}
           />
         </div>
       </div>
