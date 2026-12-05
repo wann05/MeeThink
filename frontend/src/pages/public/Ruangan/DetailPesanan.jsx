@@ -20,8 +20,8 @@ import {
 const OCCUPIED_SEATS = [];
 
 const SERVICE_OPTIONS = [
-  { id: "makanan", label: "Makanan", icon: "lucide:concierge-bell" },
-  { id: "minuman", label: "Minuman", icon: "lucide:cup-soda" },
+  { id: "makanan", label: "Makanan", icon: "cloche" },
+  { id: "minuman", label: "Minuman", icon: "cup" },
 ];
 
 const STEP_LABELS = ["Detail Pesanan", "Tinjauan", "Pilih Metode Bayar"];
@@ -77,6 +77,32 @@ function hourOf(time) {
 
 function formatHourLabel(time) {
   return time.replace(":", " : ");
+}
+
+function ServiceIcon({ name }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "currentColor",
+    className: "h-5 w-5 shrink-0",
+    "aria-hidden": true,
+  };
+
+  if (name === "cloche") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="5.8" r="1.5" />
+        <path d="M3.5 16.5a8.5 8.5 0 0 1 17 0z" />
+        <rect x="2" y="18" width="20" height="2.4" rx="1.2" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg {...common}>
+      <rect x="6" y="5.5" width="12" height="2.4" rx="1.2" />
+      <path d="M7 9h10l-1.1 10.3a1.6 1.6 0 0 1-1.6 1.4H9.7a1.6 1.6 0 0 1-1.6-1.4L7 9z" />
+    </svg>
+  );
 }
 
 // Denah ruangan memakai koordinat 100 x 64
@@ -232,11 +258,10 @@ function DatePicker({ value, onChange }) {
               onClick={() =>
                 setViewMonth(new Date(viewYear, viewMonthIndex - 1, 1))
               }
-              className={`flex h-8 w-8 items-center justify-center rounded-md font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 ${
-                canGoPrev
+              className={`flex h-8 w-8 items-center justify-center rounded-md font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 ${canGoPrev
                   ? "text-gray-600 hover:bg-gray-100"
                   : "cursor-not-allowed text-gray-300"
-              }`}
+                }`}
             >
               <Icon icon="lucide:chevron-left" className="h-4 w-4" />
             </button>
@@ -285,13 +310,12 @@ function DatePicker({ value, onChange }) {
                   aria-label={label}
                   disabled={isPast}
                   onClick={() => handleSelect(dayDate)}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 ${
-                    isSelected
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 ${isSelected
                       ? "bg-[#5B3FD9] text-white"
                       : isPast
                         ? "cursor-not-allowed text-gray-300"
                         : "text-gray-700 hover:bg-gray-100"
-                  } ${isToday && !isSelected ? "ring-1 ring-[#5B3FD9]" : ""}`}
+                    } ${isToday && !isSelected ? "ring-1 ring-[#5B3FD9]" : ""}`}
                 >
                   {dayDate.getDate()}
                 </button>
@@ -413,18 +437,16 @@ function HourDropdown({ ariaLabel, value, onChange, isOptionDisabled }) {
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={handleKeyDown}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white py-2.5 pl-3 pr-2 text-left text-sm font-[inherit] text-gray-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 ${
-          open
+        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white py-2.5 pl-3 pr-2 text-left text-sm font-[inherit] text-gray-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 ${open
             ? "border-[#5B3FD9] ring-2 ring-[#5B3FD9]/20"
             : "border-gray-300"
-        }`}
+          }`}
       >
         <span>{formatHourLabel(value)}</span>
         <Icon
           icon="lucide:chevron-down"
-          className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
-            open ? "rotate-180 text-[#5B3FD9]" : "text-[#5B3FD9]/60"
-          }`}
+          className={`h-4 w-4 shrink-0 transition-transform duration-150 ${open ? "rotate-180 text-[#5B3FD9]" : "text-[#5B3FD9]/60"
+            }`}
         />
       </button>
 
@@ -465,15 +487,14 @@ function HourDropdown({ ariaLabel, value, onChange, isOptionDisabled }) {
                   if (!disabled) setHighlightedIndex(index);
                 }}
                 onClick={() => handleSelect(time)}
-                className={`mb-1 flex h-10 w-full items-center rounded-lg px-3 text-left text-sm font-[inherit] transition-colors duration-150 last:mb-0 ${
-                  disabled
+                className={`mb-1 flex h-10 w-full items-center rounded-lg px-3 text-left text-sm font-[inherit] transition-colors duration-150 last:mb-0 ${disabled
                     ? "cursor-not-allowed text-gray-400"
                     : selected
                       ? "bg-[#F1EEFF] font-semibold text-[#5B3FD9]"
                       : highlighted
                         ? "bg-[#F1EEFF]/70 text-gray-900"
                         : "text-gray-900 hover:bg-[#F1EEFF]/70"
-                }`}
+                  }`}
               >
                 {formatHourLabel(time)}
               </button>
@@ -502,18 +523,16 @@ function Stepper() {
           >
             <div className="flex w-20 shrink-0 flex-col items-center gap-2 sm:w-28">
               <span
-                className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm font-semibold sm:h-10 sm:w-10 ${
-                  active
+                className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm font-semibold sm:h-10 sm:w-10 ${active
                     ? "border-[#5B3FD9] bg-[#5B3FD9] text-white"
                     : "border-gray-300 bg-white text-gray-400"
-                }`}
+                  }`}
               >
                 {index + 1}
               </span>
               <span
-                className={`text-center text-[11px] leading-tight sm:text-xs ${
-                  active ? "font-medium text-gray-900" : "text-gray-400"
-                }`}
+                className={`text-center text-[11px] leading-tight sm:text-xs ${active ? "font-medium text-gray-900" : "text-gray-400"
+                  }`}
               >
                 {label}
               </span>
@@ -542,13 +561,12 @@ function Seat({ seat, selected, occupied, onSelect }) {
       disabled={occupied}
       onClick={() => onSelect(seat.id)}
       style={{ left: `${seat.x}%`, top: `${seat.y}%` }}
-      className={`absolute flex aspect-square w-[8.4%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg border text-[11px] font-medium font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/50 focus-visible:ring-offset-1 md:text-sm ${
-        occupied
+      className={`absolute flex aspect-square w-[8.4%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg border text-[11px] font-medium font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/50 focus-visible:ring-offset-1 md:text-sm ${occupied
           ? "cursor-not-allowed border-[#F3B9B9] bg-[#FDE2E2] text-[#B45454]"
           : selected
             ? "border-[#5FBF8A] bg-[#DDF7E8] text-[#1F7A4D]"
             : "border-gray-300 bg-white text-gray-600 hover:border-[#5B3FD9] hover:text-[#5B3FD9]"
-      }`}
+        }`}
     >
       {seat.label}
     </button>
@@ -829,13 +847,12 @@ function RoomMap({ type, selectedRoom, onSelect }) {
                 width: `${area.w}%`,
                 height: planPct(area.h),
               }}
-              className={`absolute flex items-center justify-center rounded-lg border text-[11px] font-medium font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/50 focus-visible:ring-offset-1 md:text-sm ${
-                !selectable
+              className={`absolute flex items-center justify-center rounded-lg border text-[11px] font-medium font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/50 focus-visible:ring-offset-1 md:text-sm ${!selectable
                   ? "cursor-not-allowed border-[#F3B9B9] bg-[#FDE2E2] text-[#B45454]"
                   : selected
                     ? "border-[#5FBF8A] bg-[#DDF7E8] text-[#1F7A4D]"
                     : "border-gray-300 bg-white text-gray-600 hover:border-[#5B3FD9] hover:text-[#5B3FD9]"
-              }`}
+                }`}
             >
               {area.code}
             </button>
@@ -914,11 +931,10 @@ function SummaryCard({
             type="button"
             onClick={onContinue}
             disabled={!canContinue}
-            className={`inline-flex items-center justify-center rounded-lg px-6 py-2.5 text-sm font-semibold font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${
-              canContinue
+            className={`inline-flex items-center justify-center rounded-lg px-6 py-2.5 text-sm font-semibold font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${canContinue
                 ? "bg-[#5B3FD9] text-white hover:bg-[#4A32B8]"
                 : "cursor-not-allowed bg-gray-200 text-gray-500"
-            }`}
+              }`}
           >
             Lanjutkan
           </button>
@@ -1036,7 +1052,7 @@ export default function DetailPesanan() {
           <div className="min-w-0 space-y-6">
             {/* A. Informasi Ruangan */}
             <section>
-              <h2 className="mb-3 text-base font-semibold text-gray-900">
+              <h2 className="mb-3 text-lg font-bold text-black">
                 Informasi Ruangan
               </h2>
               <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
@@ -1061,7 +1077,7 @@ export default function DetailPesanan() {
 
             {/* B. Jadwal Penggunaan */}
             <section>
-              <h2 className="mb-3 text-base font-semibold text-gray-900">
+              <h2 className="mb-3 text-lg font-bold text-black">
                 Jadwal Penggunaan
               </h2>
               <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
@@ -1130,7 +1146,7 @@ export default function DetailPesanan() {
 
             {/* C. Layanan Tambahan */}
             <section>
-              <h2 className="mb-3 text-base font-semibold text-gray-900">
+              <h2 className="mb-3 text-lg font-bold text-black">
                 Layanan Tambahan
               </h2>
               {/* TODO: harga layanan tambahan */}
@@ -1144,13 +1160,12 @@ export default function DetailPesanan() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleServiceToggle(service.id)}
-                      className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${
-                        active
+                      className={`flex items-center justify-start gap-3 rounded-lg border px-4 py-3 text-sm font-normal font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${active
                           ? "border-[#5B3FD9] bg-[#F1EEFF] text-[#5B3FD9]"
-                          : "border-gray-300 bg-white text-gray-700 hover:border-[#5B3FD9]/60 hover:text-[#5B3FD9]"
-                      }`}
+                          : "border-gray-300 bg-white text-black hover:border-[#5B3FD9]/60"
+                        }`}
                     >
-                      <Icon icon={service.icon} className="h-5 w-5" />
+                      <ServiceIcon name={service.icon} />
                       {service.label}
                     </button>
                   );
@@ -1160,12 +1175,12 @@ export default function DetailPesanan() {
 
             {/* D. Catatan Reservasi */}
             <section>
-              <h2 className="mb-3 text-base font-semibold text-gray-900">
+              <h2 className="mb-3 text-lg font-bold text-black">
                 Catatan Reservasi
               </h2>
               <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-900">
+                  <h3 className="text-sm font-bold text-black">
                     Pembayaran
                   </h3>
                   <div className="mt-2 space-y-1 text-sm leading-relaxed text-gray-700">
@@ -1182,7 +1197,7 @@ export default function DetailPesanan() {
                 </div>
 
                 <div className="mt-5">
-                  <h3 className="text-sm font-semibold text-gray-900">
+                  <h3 className="text-sm font-bold text-black">
                     Penggunaan Ruangan
                   </h3>
                   <div className="mt-2 space-y-1 text-sm leading-relaxed text-gray-700">
