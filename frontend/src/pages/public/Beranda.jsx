@@ -337,17 +337,21 @@ export default function TentangKami() {
                 <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
                   Siap Menemukan Ruang yang Pas?
                 </h2>
-                <p className="mx-auto mt-4 max-w-xl text-white/85">
+                <div className="mt-4 flex justify-center">
+                <p className="max-w-xl text-center text-white/85">
                   Pesan ruang belajar, meeting, atau kerja sekarang dan rasakan
                   kenyamanannya bersama MeeThink.
                 </p>
+              </div>
+              <div className="mt-8 flex justify-center">
                 <Link
                   to="/ruangan"
-                  className="mt-8 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
                 >
                   Reservasi Sekarang
                   <Icon name="arrow" className="h-4 w-4" />
                 </Link>
+              </div>
               </div>
             </div>
           </div>
