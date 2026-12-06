@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import Header from "../../../components/cummon/Header.jsx";
@@ -27,7 +27,7 @@ const BANKS = [
     type: "bank",
     name: "BCA Virtual Account",
     shortName: "BCA",
-    logo: "public/images/logo-bca.png",
+    logo: "/images/logo-bca.png",
     mark: "BCA",
     color: "#0A5BA9",
     markClass: "text-[15px] font-extrabold italic tracking-tight",
@@ -38,7 +38,7 @@ const BANKS = [
     type: "bank",
     name: "BRI Virtual Account",
     shortName: "BRI",
-    logo: "public/images/logo-bri.png",
+    logo: "/images/logo-bri.png",
     mark: "BRI",
     color: "#00529C",
     markClass: "text-[15px] font-extrabold tracking-tight",
@@ -49,7 +49,7 @@ const BANKS = [
     type: "bank",
     name: "BNI Virtual Account",
     shortName: "BNI",
-    logo: "public/images/logo-bni.png",
+    logo: "/images/logo-bni.png",
     mark: "BNI",
     color: "#00697C",
     markClass: "text-[15px] font-bold",
@@ -60,7 +60,7 @@ const BANKS = [
     type: "bank",
     name: "Mandiri Virtual Account",
     shortName: "Mandiri",
-    logo: "public/images/logo-mandiri.png",
+    logo: "/images/logo-mandiri.png",
     mark: "mandiri",
     color: "#003D79",
     markClass: "text-[11px] font-bold italic",
@@ -74,7 +74,7 @@ const EWALLETS = [
     type: "ewallet",
     name: "DANA",
     shortName: "DANA",
-    logo: "public/images/logo-dana.png",
+    logo: "/images/logo-dana.png",
     mark: "DANA",
     color: "#108EE9",
     markClass: "text-[11px] font-extrabold tracking-[0.12em]",
@@ -85,7 +85,7 @@ const EWALLETS = [
     type: "ewallet",
     name: "GoPay",
     shortName: "GoPay",
-    logo: "public/images/logo-gopay.png",
+    logo: "/images/logo-gopay.png",
     mark: "gopay",
     color: "#00AED6",
     markClass: "text-[12px] font-bold",
@@ -96,7 +96,7 @@ const EWALLETS = [
     type: "ewallet",
     name: "ShopeePay",
     shortName: "ShopeePay",
-    logo: "public/images/logo-shopeepay.png",
+    logo: "/images/logo-shopeepay.png",
     mark: "ShopeePay",
     color: "#EE4D2D",
     markClass: "text-[10px] font-bold",
@@ -110,7 +110,7 @@ const QRIS = [
     type: "qris",
     name: "Qris",
     shortName: "QRIS",
-    logo: "public/images/logo-qris.png",
+    logo: "/images/logo-qris.png",
     mark: "QRIS",
     color: "#111111",
     markClass: "text-[13px] font-black tracking-tight",
@@ -230,10 +230,16 @@ function copyText(text) {
 
 function Breadcrumb() {
   return (
-    <nav aria-label="Breadcrumb" className="text-[14px] text-[#111111] sm:text-[16px]">
+    <nav
+      aria-label="Breadcrumb"
+      className="text-[14px] text-[#111111] sm:text-[16px]"
+    >
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 leading-6">
         <li>
-          <Link to="/ruangan" className="transition-colors hover:text-[#5B3FD9]">
+          <Link
+            to="/ruangan"
+            className="transition-colors hover:text-[#5B3FD9]"
+          >
             Ruangan
           </Link>
         </li>
@@ -394,7 +400,9 @@ function SectionTitle({ children, className = "" }) {
 function PaymentMethods({ selectedId, onSelect, showMore, onToggleMore }) {
   return (
     <section className="rounded-[12px] border border-[#DCDCDC] bg-white p-5 lg:max-w-[680px]">
-      <SectionTitle className="mb-4">Transfer Bank (Virtual Account)</SectionTitle>
+      <SectionTitle className="mb-4">
+        Transfer Bank (Virtual Account)
+      </SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {BANKS.map((bank) => (
           <PaymentOption
@@ -455,7 +463,7 @@ function PaymentMethods({ selectedId, onSelect, showMore, onToggleMore }) {
   );
 }
 
-function OrderSummary() {
+function OrderSummary({ onCheckStatus }) {
   return (
     <aside
       aria-label="Ringkasan pesanan"
@@ -497,6 +505,7 @@ function OrderSummary() {
       <div className="mt-4 flex justify-end">
         <button
           type="button"
+          onClick={onCheckStatus}
           className="h-11 w-full cursor-pointer rounded-[10px] bg-[#5B3FD9] px-5 text-[15px] font-medium text-white transition-colors hover:bg-[#4A32B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 sm:w-[220px]"
         >
           Cek Status Pembayaran
@@ -545,7 +554,11 @@ function PaymentInstruction({ selectedMethod }) {
       </div>
 
       <div className="mt-5 flex items-center gap-3">
-        <LogoBadge key={selectedMethod.id} item={selectedMethod} variant="instruction" />
+        <LogoBadge
+          key={selectedMethod.id}
+          item={selectedMethod}
+          variant="instruction"
+        />
         <span className="text-[14px] font-semibold leading-6 text-[#111111]">
           {selectedMethod.name}
         </span>
@@ -667,6 +680,85 @@ function PaymentInstruction({ selectedMethod }) {
 }
 
 /* ---------------- Halaman ---------------- */
+function PaymentStatusModal({ status, onClose, onRetry }) {
+  if (!status) return null;
+
+  const isLoading = status === "loading";
+  const isPaid = status === "paid";
+  const isPending = status === "pending";
+  const isNoMethod = status === "nomethod";
+
+  let title = "";
+  let desc = "";
+  let icon = "";
+  let iconColor = "";
+  let bgColor = "";
+
+  if (isLoading) {
+    title = "Memeriksa pembayaran...";
+    desc = "Mohon tunggu sebentar.";
+    icon = "lucide:loader-2";
+    iconColor = "animate-spin text-[#5B3FD9]";
+    bgColor = "bg-[#EFEDFF]";
+  } else if (isPaid) {
+    title = "Pembayaran Berhasil";
+    desc = "Pembayaran kamu sudah kami terima. Terima kasih!";
+    icon = "lucide:check-circle-2";
+    iconColor = "text-[#16A34A]";
+    bgColor = "bg-[#DCFCE7]";
+  } else if (isPending) {
+    title = "Belum Dibayar";
+    desc =
+      "Kami belum menerima pembayaran kamu. Selesaikan pembayaran, lalu cek lagi.";
+    icon = "lucide:clock";
+    iconColor = "text-[#D97706]";
+    bgColor = "bg-[#FEF3C7]";
+  } else if (isNoMethod) {
+    title = "Pilih Metode Dulu";
+    desc = "Pilih metode pembayaran terlebih dahulu sebelum mengecek status.";
+    icon = "lucide:info";
+    iconColor = "text-[#5B3FD9]";
+    bgColor = "bg-[#EFEDFF]";
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5">
+      <div className="w-full max-w-[380px] rounded-[14px] bg-white px-6 pb-6 pt-7 text-center shadow-xl">
+        <span
+          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${bgColor}`}
+        >
+          <Icon icon={icon} className={`h-8 w-8 ${iconColor}`} />
+        </span>
+
+        <h2 className="m-0 mt-4 text-[18px] font-bold text-[#111111]">
+          {title}
+        </h2>
+        <p className="m-0 mt-2 text-[14px] leading-5 text-[#555555]">{desc}</p>
+
+        {!isLoading && (
+          <div className="mt-6 flex gap-3">
+            {isPending && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="h-11 flex-1 cursor-pointer rounded-[10px] border border-[#5B3FD9] bg-white text-[14px] font-medium text-[#5B3FD9] hover:bg-[#EFEDFF]"
+              >
+                Cek Lagi
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-11 flex-1 cursor-pointer rounded-[10px] bg-[#5B3FD9] text-[14px] font-medium text-white hover:bg-[#4A32B8]"
+            >
+              {isPaid ? "Selesai" : "Tutup"}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function MetodePembayaran() {
   // null = belum ada metode dipilih -> tampilan awal (hanya kartu bank)
@@ -675,6 +767,24 @@ function MetodePembayaran() {
 
   const selectedMethod =
     PAYMENT_METHODS.find((method) => method.id === selectedMethodId) ?? null;
+  const [statusModal, setStatusModal] = useState(null);
+  const attemptRef = useRef(0);
+
+  function checkPaymentStatus() {
+    attemptRef.current += 1;
+    const result = attemptRef.current >= 2 ? "paid" : "pending";
+    return new Promise((resolve) => setTimeout(() => resolve(result), 1200));
+  }
+
+  async function handleCheckStatus() {
+    if (!selectedMethod) {
+      setStatusModal("nomethod");
+      return;
+    }
+    setStatusModal("loading");
+    const result = await checkPaymentStatus();
+    setStatusModal(result);
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-white text-[#111111]">
@@ -712,7 +822,7 @@ function MetodePembayaran() {
               />
             </div>
 
-            <OrderSummary />
+            <OrderSummary onCheckStatus={handleCheckStatus} />
 
             {selectedMethod && (
               <>
@@ -731,6 +841,12 @@ function MetodePembayaran() {
           </div>
         </div>
       </main>
+
+      <PaymentStatusModal
+        status={statusModal}
+        onClose={() => setStatusModal(null)}
+        onRetry={handleCheckStatus}
+      />
 
       <Footer />
     </div>
