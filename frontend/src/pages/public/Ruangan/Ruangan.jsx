@@ -33,10 +33,10 @@ const FASILITAS_OPTIONS = [
 
 // Ikon 4 kotak fasilitas pada kartu
 const CARD_FACILITY_ICONS = [
-  { icon: "lucide:snowflake", label: "AC" },
-  { icon: "lucide:wifi", label: "WiFi" },
-  { icon: "lucide:cup-soda", label: "Minuman" },
-  { icon: "lucide:printer", label: "Printer" },
+  { name: "snowflake", label: "AC" },
+  { name: "wifi", label: "WiFi" },
+  { name: "cup", label: "Minuman" },
+  { name: "printer", label: "Printer" },
 ];
 
 const KAPASITAS_MIN = 1;
@@ -48,6 +48,66 @@ const KAPASITAS_DEFAULT_MAX = 30;
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
+}
+
+function CardFacilityIcon({ name }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className: "h-[18px] w-[18px]",
+    "aria-hidden": true,
+  };
+
+  switch (name) {
+    case "snowflake":
+      return (
+        <svg {...common}>
+          <path d="m10 20-1.25-2.5L6 18" />
+          <path d="M10 4 8.75 6.5 6 6" />
+          <path d="m14 20 1.25-2.5L18 18" />
+          <path d="m14 4 1.25 2.5L18 6" />
+          <path d="m17 21-3-6h-4" />
+          <path d="m17 3-3 6 1.5 3" />
+          <path d="M2 12h6.5L10 9" />
+          <path d="m20 10-1.5 2 1.5 2" />
+          <path d="M22 12h-6.5L14 15" />
+          <path d="m4 10 1.5 2L4 14" />
+          <path d="m7 21 3-6-1.5-3" />
+          <path d="m7 3 3 6h4" />
+        </svg>
+      );
+        case "wifi":
+      return (
+        <svg {...common} strokeWidth={2.5}>
+          <path d="M3 9.3a13 13 0 0 1 18 0" />
+          <path d="M6.8 13a7.6 7.6 0 0 1 10.4 0" />
+          <circle cx="12" cy="17.6" r="1.4" />
+        </svg>
+      );
+      case "cup":
+      return (
+        <svg {...common}>
+          <path d="M6.3 9.6 6.8 6h10.4l.5 3.6z" />
+          <path d="M7.1 9.6 8.2 19.6a1.4 1.4 0 0 0 1.4 1.2h4.8a1.4 1.4 0 0 0 1.4-1.2l1.1-10" />
+          <path d="m13 6 2.2-3.2" />
+        </svg>
+      );
+    case "printer":
+      return (
+        <svg {...common}>
+          <path d="M7 9V3.5h10V9" />
+          <path d="M7 17.5H5a1.5 1.5 0 0 1-1.5-1.5v-5A2 2 0 0 1 5.5 9h13a2 2 0 0 1 2 2v5a1.5 1.5 0 0 1-1.5 1.5h-2" />
+          <path d="M7 14h10v6.5H7z" />
+          <circle cx="17" cy="11.7" r="0.8" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    default:
+      return null;
+  }
 }
 
 /* ---------------- Hero Section ---------------- */
@@ -101,9 +161,9 @@ function RoomFilter({
   onFasilitasToggle,
   onReset,
 }) {
-  const [kategoriOpen, setKategoriOpen] = useState(true);
-  const [kapasitasOpen, setKapasitasOpen] = useState(true);
-  const [fasilitasOpen, setFasilitasOpen] = useState(true);
+  const [kategoriOpen, setKategoriOpen] = useState(false);
+  const [kapasitasOpen, setKapasitasOpen] = useState(false);
+  const [fasilitasOpen, setFasilitasOpen] = useState(false);
 
   const range = KAPASITAS_MAX - KAPASITAS_MIN;
   const minPct = ((kapasitasMin - KAPASITAS_MIN) / range) * 100;
@@ -450,15 +510,15 @@ function RoomCard({ room, onOpen }) {
         </p>
 
         {/* Baris 4 kotak kecil ikon fasilitas */}
-        <div className="mt-3 grid grid-cols-4 gap-2">
+        <div className="mt-3 flex items-center gap-2.5">
           {CARD_FACILITY_ICONS.map((facility) => (
             <span
-              key={facility.icon}
+              key={facility.name}
               title={facility.label}
               aria-label={facility.label}
-              className={`flex h-10 items-center justify-center rounded-lg border border-gray-200 bg-white ${PRIMARY_TEXT}`}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-gray-300 bg-white text-[#2D1F7A]"
             >
-              <Icon icon={facility.icon} className="h-4 w-4" />
+              <CardFacilityIcon name={facility.name} />
             </span>
           ))}
         </div>

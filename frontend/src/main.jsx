@@ -25,8 +25,11 @@ import Pengaturan from "./pages/user/Pengaturan.jsx";
 import AdminDashboard from "./pages/admin/Dashboard.jsx";
 import KelolaRuangan from "./pages/admin/KelolaRuangan.jsx";
 import KelolaBooking from "./pages/admin/KelolaBooking.jsx";
-import KelolaMeeFood from "./pages/admin/KelolaMeeFood.jsx";
+import KelolaMeeFood from "./pages/admin/kelola-meefood/KelolaMeeFood.jsx";
+import BuatPesanan from "./pages/admin/kelola-meefood/BuatPesanan.jsx";
+import KelolaMenu from "./pages/admin/kelola-meefood/KelolaMenu.jsx";
 import KelolaTransaksi from "./pages/admin/KelolaTransaksi.jsx";
+import { MeeFoodProvider } from "./context/MeeFoodContext.jsx";
 import AdminPengaturan from "./pages/admin/Pengaturan.jsx";
 import MetodePembayaran from "./pages/public/Ruangan/MetodePembayaran.jsx";
 
@@ -120,6 +123,10 @@ createRoot(document.getElementById("root")).render(
         <Route path="/verifikasi-email" element={<VerifikasiEmail />} />
         <Route path="/verifikasi-sukses" element={<VerifikasiSukses />} />
         <Route path="/metode-pembayaran" element={<MetodePembayaran />} />
+        <Route
+          path="/ruangan/:id/metode-pembayaran"
+          element={<MetodePembayaran />}
+        />
 
         <Route
           path="/user"
@@ -143,7 +150,9 @@ createRoot(document.getElementById("root")).render(
           path="/admin"
           element={
             <ProtectedRoute role="admin">
-              <AdminLayout />
+              <MeeFoodProvider>
+                <AdminLayout />
+              </MeeFoodProvider>
             </ProtectedRoute>
           }
         >
@@ -152,6 +161,14 @@ createRoot(document.getElementById("root")).render(
           <Route path="kelola-ruangan" element={<KelolaRuangan />} />
           <Route path="kelola-booking" element={<KelolaBooking />} />
           <Route path="kelola-mee-food" element={<KelolaMeeFood />} />
+          <Route
+            path="kelola-mee-food/buat-pesanan"
+            element={<BuatPesanan />}
+          />
+          <Route
+            path="kelola-mee-food/kelola-menu"
+            element={<KelolaMenu />}
+          />
           <Route path="kelola-transaksi" element={<KelolaTransaksi />} />
           <Route path="pengaturan" element={<AdminPengaturan />} />
         </Route>
