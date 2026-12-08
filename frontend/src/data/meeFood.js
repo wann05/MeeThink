@@ -1,3 +1,14 @@
+import nasiGoreng from "../assets/img/Nasi-Goreng-telor.jpg";
+import mieGoreng from "../assets/img/Mie-Goreng-telor.jpg";
+import kentangGoreng from "../assets/img/Kentang-Goreng.jpg";
+import rotiBakar from "../assets/img/Roti-Bakar.jpg";
+import ayamGeprek from "../assets/img/Nasi-Ayam-Geprek.jpg";
+import esTeh from "../assets/img/Es-Teh.jpg";
+import kopiSusu from "../assets/img/Kopi-Susu.jpg";
+import airMineral from "../assets/img/Air-Mineral.jpg";
+import jusJeruk from "../assets/img/Es-Jeruk.jpg";
+import pisangGoreng from "../assets/img/Pisang-Goreng.jpg";
+
 export const KATEGORI_MENU_OPTIONS = ["Makanan", "Minuman"];
 export const STATUS_MENU_OPTIONS = ["Tersedia", "Habis", "Tidak Tersedia"];
 export const STATUS_PESANAN_OPTIONS = [
@@ -63,7 +74,7 @@ export const INITIAL_MENUS = [
       "Nasi goreng kampung dengan telur mata sapi, ayam suwir, dan kerupuk.",
     harga: 25000,
     status: "Tersedia",
-    foto: "",
+    foto: nasiGoreng,
   },
   {
     id: "menu-2",
@@ -73,7 +84,7 @@ export const INITIAL_MENUS = [
       "Mie goreng dengan bumbu manis pedas, telur, dan sayuran segar.",
     harga: 24000,
     status: "Tersedia",
-    foto: "",
+    foto: mieGoreng,
   },
   {
     id: "menu-3",
@@ -82,7 +93,7 @@ export const INITIAL_MENUS = [
     deskripsi: "Kentang goreng renyah dengan taburan garam dan saus sambal.",
     harga: 18000,
     status: "Tersedia",
-    foto: "",
+    foto: kentangGoreng,
   },
   {
     id: "menu-4",
@@ -91,7 +102,7 @@ export const INITIAL_MENUS = [
     deskripsi: "Roti bakar isi cokelat keju, disajikan hangat.",
     harga: 15000,
     status: "Habis",
-    foto: "",
+    foto: rotiBakar,
   },
   {
     id: "menu-5",
@@ -100,7 +111,7 @@ export const INITIAL_MENUS = [
     deskripsi: "Ayam crispy dengan sambal bawang pedas dan nasi putih.",
     harga: 28000,
     status: "Tersedia",
-    foto: "",
+    foto: ayamGeprek,
   },
   {
     id: "menu-6",
@@ -109,7 +120,7 @@ export const INITIAL_MENUS = [
     deskripsi: "Teh manis dingin dengan es batu, segar untuk menemani makan.",
     harga: 8000,
     status: "Tersedia",
-    foto: "",
+    foto: esTeh,
   },
   {
     id: "menu-7",
@@ -118,7 +129,7 @@ export const INITIAL_MENUS = [
     deskripsi: "Kopi susu gula aren dengan rasa creamy dan aroma khas.",
     harga: 18000,
     status: "Tersedia",
-    foto: "",
+    foto: kopiSusu,
   },
   {
     id: "menu-8",
@@ -127,7 +138,7 @@ export const INITIAL_MENUS = [
     deskripsi: "Air mineral dingin kemasan botol 600 ml.",
     harga: 6000,
     status: "Tersedia",
-    foto: "",
+    foto: airMineral,
   },
   {
     id: "menu-9",
@@ -136,7 +147,7 @@ export const INITIAL_MENUS = [
     deskripsi: "Jus jeruk peras segar tanpa pengawet.",
     harga: 15000,
     status: "Tidak Tersedia",
-    foto: "",
+    foto: jusJeruk,
   },
   {
     id: "menu-10",
@@ -145,7 +156,7 @@ export const INITIAL_MENUS = [
     deskripsi: "Pisang goreng crispy dengan topping gula halus.",
     harga: 16000,
     status: "Habis",
-    foto: "",
+    foto: pisangGoreng,
   },
 ];
 
