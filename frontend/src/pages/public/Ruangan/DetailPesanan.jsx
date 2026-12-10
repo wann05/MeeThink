@@ -512,42 +512,44 @@ function Stepper() {
   const lastIndex = STEP_LABELS.length - 1;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl items-start justify-center">
+    <ol className="mx-auto flex w-full max-w-[400px] items-start pb-9">
       {STEP_LABELS.map((label, index) => {
         const active = index === 0;
+        const isLast = index === lastIndex;
 
         return (
-          <div
+          <li
             key={label}
-            className={`flex items-start ${index < lastIndex ? "flex-1" : ""}`}
+            className={`flex items-start ${isLast ? "" : "flex-1"}`}
           >
-            <div className="flex w-20 shrink-0 flex-col items-center gap-2 sm:w-28">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center sm:h-[41px] sm:w-[41px]">
               <span
-                className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm font-semibold sm:h-10 sm:w-10 ${active
+                className={`flex h-full w-full items-center justify-center rounded-full border text-sm font-bold sm:text-base ${
+                  active
                     ? "border-[#5B3FD9] bg-[#5B3FD9] text-white"
                     : "border-gray-300 bg-white text-gray-400"
-                  }`}
+                }`}
               >
                 {index + 1}
               </span>
               <span
-                className={`text-center text-[11px] leading-tight sm:text-xs ${active ? "font-medium text-gray-900" : "text-gray-400"
-                  }`}
+                className={`absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap text-xs sm:text-base ${
+                  active ? "font-medium text-black" : "text-gray-400"
+                }`}
               >
                 {label}
               </span>
             </div>
 
-            {index < lastIndex && (
-              <div className="mt-[18px] h-px min-w-4 flex-1 bg-gray-300 sm:mt-5" />
+            {!isLast && (
+              <div className="mx-2 mt-[18px] h-px flex-1 bg-gray-300 sm:mx-4 sm:mt-5" />
             )}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
-
 /* ---------------- Seat ---------------- */
 
 function Seat({ seat, selected, occupied, onSelect }) {
@@ -1022,25 +1024,24 @@ export default function DetailPesanan() {
   return (
     <div className="w-full bg-white text-left">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* 1. Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="text-xs text-gray-600 sm:text-sm">
+       {/* 1. Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="text-sm text-black sm:text-base lg:text-lg">
           <Link
             to="/ruangan"
             className="transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
           >
             Ruangan
           </Link>
-          <span className="mx-1 text-gray-400">/</span>
+          <span className="mx-1.5 text-black">/</span>
           <Link
             to={`/ruangan/${id}`}
-            className="text-gray-600 transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
+            className="transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
           >
             {room.nama}
           </Link>
-          <span className="mx-1 text-gray-400">/</span>
-          <span className="font-medium text-gray-900">Booking</span>
+          <span className="mx-1.5 text-black">/</span>
+          <span className="text-black">Booking</span>
         </nav>
-
         {/* 2. Stepper */}
         <div className="mt-6">
           <Stepper />
@@ -1055,20 +1056,17 @@ export default function DetailPesanan() {
               <h2 className="mb-3 text-lg font-bold text-black">
                 Informasi Ruangan
               </h2>
-              <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-                <h3 className="text-2xl font-bold text-gray-900">{room.nama}</h3>
-                <p className="mt-2 flex items-center gap-2 text-sm text-gray-600">
-                  <Icon
-                    icon="lucide:users"
-                    className="h-4 w-4 text-[#5B3FD9]"
-                  />
+              <div className="rounded-xl border border-gray-200 bg-white px-5 py-4 sm:px-6 sm:py-5">
+                <h3 className="pb-4 text-xl font-bold text-black">{room.nama}</h3>
+                <p className="flex items-center gap-2.5 text-sm font-semibold text-black">
+                  <Icon icon="lucide:users" className="h-6 w-6 text-[#2D1F7A]" />
                   {getCapacityLabel(room)}
                 </p>
-                <p className="mt-3">
-                  <span className="text-2xl font-bold text-gray-900">
+                <p className="pt-2">
+                  <span className="text-lg font-medium text-black">
                     IDR {formatPrice(room.harga)}
                   </span>
-                  <span className="ml-1 text-sm text-gray-500">
+                  <span className="ml-1 text-xs text-gray-500">
                     {room.priceUnit || "/jam/meja"}
                   </span>
                 </p>
