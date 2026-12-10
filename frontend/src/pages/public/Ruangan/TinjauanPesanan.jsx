@@ -13,6 +13,19 @@ function formatDateDisplay(value) {
   return `${day}/${month}/${year}`;
 }
 
+const MONTH_NAMES_ID = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+function formatDateLong(value) {
+  if (!value) return "-";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${day} ${MONTH_NAMES_ID[date.getMonth()]} ${date.getFullYear()}`;
+}
+
 function formatCurrency(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "IDR 0";
@@ -23,18 +36,19 @@ function Stepper() {
   const lastIndex = STEP_LABELS.length - 1;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl items-start justify-center">
+    <ol className="mx-auto flex w-full max-w-[400px] items-start pb-9">
       {STEP_LABELS.map((label, index) => {
         const active = index === 1;
+        const isLast = index === lastIndex;
 
         return (
-          <div
+          <li
             key={label}
-            className={`flex items-start ${index < lastIndex ? "flex-1" : ""}`}
+            className={`flex items-start ${isLast ? "" : "flex-1"}`}
           >
-            <div className="flex w-20 shrink-0 flex-col items-center gap-2 sm:w-28">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center sm:h-[41px] sm:w-[41px]">
               <span
-                className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm font-semibold sm:h-10 sm:w-10 ${
+                className={`flex h-full w-full items-center justify-center rounded-full border text-sm font-bold sm:text-base ${
                   active
                     ? "border-[#5B3FD9] bg-[#5B3FD9] text-white"
                     : "border-gray-300 bg-white text-gray-400"
@@ -43,33 +57,32 @@ function Stepper() {
                 {index + 1}
               </span>
               <span
-                className={`text-center text-[11px] leading-tight sm:text-xs ${
-                  active ? "font-medium text-gray-900" : "text-gray-400"
+                className={`absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap text-xs sm:text-base ${
+                  active ? "font-medium text-black" : "text-gray-400"
                 }`}
               >
                 {label}
               </span>
             </div>
 
-            {index < lastIndex && (
-              <div className="mt-[18px] h-px min-w-4 flex-1 bg-gray-300 sm:mt-5" />
+            {!isLast && (
+              <div className="mx-2 mt-[18px] h-px flex-1 bg-gray-300 sm:mx-4 sm:mt-5" />
             )}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 
 function SummaryRow({ label, value }) {
   return (
-    <div className="flex items-start justify-between gap-4 text-sm text-gray-700">
-      <span className="text-gray-500">{label}</span>
-      <span className="text-right font-medium text-gray-900">{value}</span>
+    <div className="flex items-start justify-between gap-4 text-sm text-black">
+      <span>{label}</span>
+      <span className="text-right">{value}</span>
     </div>
   );
 }
-
 export default function TinjauanPesanan() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -107,7 +120,7 @@ export default function TinjauanPesanan() {
         ? state.subtotal
         : room?.harga && duration > 0
           ? room.harga * duration
-          : 5000;
+          : 0;
 
   const biayaLainnya =
     typeof state.biayaLainnya === "number" ? state.biayaLainnya : 0;
@@ -117,17 +130,7 @@ export default function TinjauanPesanan() {
       ? state.totalBayar
       : Math.max(0, subtotal + biayaLainnya - (subtotal * diskon) / 100);
 
-  const hasBookingData = Boolean(
-    date ||
-      startTime ||
-      endTime ||
-      selectedSeat ||
-      services.length > 0 ||
-      state.total != null ||
-      state.subtotal != null,
-  );
-
-  const handlePilihMetodeBayar = () => {
+    const handlePilihMetodeBayar = () => {
     navigate(`/ruangan/${id}/metode-pembayaran`, {
       state: {
         ...state,
@@ -143,105 +146,105 @@ export default function TinjauanPesanan() {
   return (
     <div className="w-full bg-white text-left">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="text-xs text-gray-600 sm:text-sm">
+       <nav aria-label="Breadcrumb" className="text-sm text-black sm:text-base lg:text-lg">
           <Link
             to="/ruangan"
             className="transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
           >
             Ruangan
           </Link>
-          <span className="mx-1 text-gray-400">/</span>
+          <span className="mx-1.5 text-black">/</span>
           {id ? (
             <Link
               to={`/ruangan/${id}`}
-              className="text-gray-600 transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
+              className="transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
             >
               {roomName}
             </Link>
           ) : (
-            <span className="text-gray-600">{roomName}</span>
+            <span>{roomName}</span>
           )}
-          <span className="mx-1 text-gray-400">/</span>
-          <span className="font-medium text-gray-900">Booking</span>
+          <span className="mx-1.5 text-black">/</span>
+          <span className="text-black">Booking</span>
         </nav>
-
-        <div className="mt-6">
+        <div className="mt-8">
           <Stepper />
         </div>
 
         <section className="mt-8 pb-20 sm:pb-24 lg:pb-28">
-          <h2 className="text-2xl font-bold text-gray-900">Detail Pesanan</h2>
-
+          <h2 className="text-lg font-bold text-black">Detail Pesanan</h2>
           <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-stretch">
-            <div className="min-h-[480px] rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-              {hasBookingData ? (
-                <div className="space-y-5">
-                  <div>
-                    <p className="text-sm text-gray-500">Ruangan</p>
-                    <p className="mt-1 text-lg font-semibold text-gray-900">{roomName}</p>
-                  </div>
+            <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
+              <h3 className="text-base font-bold text-black">Ringkasan Reservasi</h3>
+              <div className="mt-4 space-y-3">
+                <SummaryRow label="Jenis ruangan" value={roomName} />
+                <SummaryRow
+                  label={room?.kategori === "Individu" ? "Nomor meja" : "Kode ruangan"}
+                  value={selectedSeat ? String(selectedSeat) : "-"}
+                />
+                <SummaryRow label="Tanggal" value={formatDateLong(date)} />
+                <SummaryRow
+                  label="Waktu"
+                  value={
+                    startTime && endTime
+                      ? `${startTime.replace(":", ".")} - ${endTime.replace(":", ".")}`
+                      : "-"
+                  }
+                />
+                <SummaryRow
+                  label="Durasi"
+                  value={duration > 0 ? `${duration} jam` : "-"}
+                />
+              </div>
 
-                  <div className="h-px bg-gray-200" />
-
-                  <div className="space-y-4">
-                    <SummaryRow label="Tanggal" value={formatDateDisplay(date)} />
-                    <SummaryRow
-                      label="Waktu"
-                      value={startTime && endTime ? `${startTime} - ${endTime}` : "-"}
-                    />
-                    <SummaryRow
-                      label="Kursi / Meja"
-                      value={selectedSeat ? String(selectedSeat) : "-"}
-                    />
-                    {services.length > 0 && (
-                      <SummaryRow label="Layanan Tambahan" value={services.join(", ")} />
-                    )}
-                    {room?.priceUnit && (
-                      <SummaryRow
-                        label="Harga"
-                        value={`${formatCurrency(room.harga)} ${room.priceUnit}`}
-                      />
-                    )}
-                  </div>
-                </div>
-              ) : null}
+              <h3 className="mt-8 text-base font-bold text-black">Layanan Tambahan</h3>
+              <div className="mt-4 space-y-3">
+                <SummaryRow
+                  label="Makanan"
+                  value={services.includes("makanan") ? "Ya" : "-"}
+                />
+                <SummaryRow
+                  label="Minuman"
+                  value={services.includes("minuman") ? "Ya" : "-"}
+                />
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-              <h3 className="text-2xl font-bold text-gray-900">Rincian Harga</h3>
-              <div className="mt-4 border-t border-gray-200" />
+            <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
+              <h3 className="text-xl font-bold text-black">Rincian Harga</h3>
+              <div className="mt-3 border-t border-gray-300" />
 
-              <div className="mt-5 rounded-xl bg-gray-50 p-5 sm:p-6">
-                <div className="space-y-4 text-sm sm:text-base">
+              <div className="mt-4 rounded-xl bg-[#F7F7F7] px-5 py-4">
+                <div className="flex flex-col gap-1.5 text-base text-black">
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-gray-700">Subtotal</span>
-                    <span className="text-gray-900">{formatCurrency(subtotal)}</span>
+                    <span>Subtotal</span>
+                    <span>{formatCurrency(subtotal)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-gray-700">Biaya Lainnya</span>
-                    <span className="text-gray-900">{formatCurrency(biayaLainnya)}</span>
+                    <span>Biaya Lainnya</span>
+                    <span>{formatCurrency(biayaLainnya)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-gray-700">Diskon</span>
-                    <span className="text-gray-900">{diskon}%</span>
+                    <span>Diskon</span>
+                    <span>{diskon}%</span>
                   </div>
                 </div>
 
-                <div className="my-5 border-t border-dashed border-gray-300" />
+                <div className="my-5 border-t border-dashed border-gray-400" />
 
-                <div className="flex items-end justify-between gap-4">
-                  <span className="text-base text-gray-700">Total bayar</span>
-                  <span className="text-2xl font-bold text-gray-900 sm:text-[2rem] sm:leading-none">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-base text-black">Total bayar</span>
+                  <span className="text-xl font-semibold text-black">
                     {formatCurrency(totalBayar)}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-8 flex justify-end">
+              <div className="mt-4 flex justify-end">
                 <button
                   type="button"
                   onClick={handlePilihMetodeBayar}
-                  className="inline-flex items-center justify-center rounded-lg bg-[#5B3FD9] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#4A32B8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2"
+                  className="inline-flex items-center justify-center rounded-xl bg-[#5B3FD9] px-5 py-2.5 text-base font-medium text-white transition-colors hover:bg-[#4A32B8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2"
                 >
                   Pilih Metode Bayar
                 </button>
