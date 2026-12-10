@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
+import { useAuth } from "../../context/authContext.js";
 
 const CURRENT_EMAIL = "wandy@example.com";
 
@@ -487,6 +488,7 @@ function SettingRow({ icon, title, description, onClick, danger = false }) {
 
 export default function Pengaturan() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const [activeModal, setActiveModal] = useState(null);
   const [notice, setNotice] = useState("");
 
@@ -497,11 +499,10 @@ export default function Pengaturan() {
 
   const closeModal = () => setActiveModal(null);
 
-  const handleLogout = () => {
-    localStorage.removeItem("isLoggedIn");
-    localStorage.removeItem("role");
+  const handleLogout = async () => {
+    await logout();
     setActiveModal(null);
-    navigate("/", { replace: true });
+    navigate("/login", { replace: true });
   };
 
   const handleDeleteAccount = () => {

@@ -1,11 +1,101 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@iconify/react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
 import authImage from "../../assets/img/auth-image.png";
+import GoogleLoginButton from "../../components/cummon/GoogleLoginButton.jsx";
+import { useAuth } from "../../context/authContext.js";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+  const [errors, setErrors] = useState({});
+  const [generalError, setGeneralError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
+  const { register, loginGoogle } = useAuth();
+
+  function updateField(field, value) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    setGeneralError("");
+  }
+
+  function validate() {
+    const next = {};
+    const email = form.email.trim();
+
+    if (!form.name.trim()) next.name = "Nama wajib diisi.";
+    if (!email) next.email = "Email wajib diisi.";
+    else if (!EMAIL_PATTERN.test(email)) next.email = "Format email tidak valid.";
+    if (!form.password) next.password = "Kata sandi wajib diisi.";
+    else if (form.password.length < 8)
+      next.password = "Kata sandi minimal 8 karakter.";
+    if (!form.confirmPassword) {
+      next.confirmPassword = "Konfirmasi kata sandi wajib diisi.";
+    } else if (form.confirmPassword !== form.password) {
+      next.confirmPassword = "Konfirmasi kata sandi tidak cocok.";
+    }
+
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setGeneralError("");
+
+    if (!validate()) return;
+
+    setSubmitting(true);
+    try {
+      await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      });
+      navigate(
+        `/verifikasi-email?mode=register&email=${encodeURIComponent(
+          form.email.trim(),
+        )}&sent=1`,
+        { replace: true },
+      );
+    } catch (err) {
+      if (err.code === "EMAIL_TAKEN") {
+        setErrors((current) => ({ ...current, email: err.message }));
+      } else {
+        setGeneralError(err.message || "Registrasi gagal. Silakan coba lagi.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setGeneralError("");
+      setSubmitting(true);
+      try {
+        const data = await loginGoogle(credential);
+        navigate(data.redirectTo || "/", { replace: true });
+      } catch (err) {
+        setGeneralError(
+          err.message || "Daftar dengan Google gagal. Silakan coba lagi.",
+        );
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [loginGoogle, navigate],
+  );
 
   return (
     <div className="grid min-h-screen w-full grid-cols-1 font-sans text-black lg:grid-cols-[49%_51%]">
@@ -45,10 +135,7 @@ export default function Register() {
             Buat akun dan mulai aktivitasmu
           </p>
 
-          <form
-            className="mt-8 flex flex-col gap-4"
-            onSubmit={(event) => event.preventDefault()}
-          >
+          <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="register-name"
@@ -62,42 +149,75 @@ export default function Register() {
                 type="text"
                 autoComplete="name"
                 placeholder="Nama"
-                className="h-10 w-full rounded-full border border-[#D9D9D9] bg-white px-4 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] focus:border-[#5A45E0]"
+                value={form.name}
+                onChange={(event) => updateField("name", event.target.value)}
+                aria-invalid={Boolean(errors.name)}
+                className={`h-10 w-full rounded-full border bg-white px-4 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] ${
+                  errors.name
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-[#D9D9D9] focus:border-[#5A45E0]"
+                }`}
               />
+              {errors.name && (
+                <p className="m-0 text-left text-[12px] text-red-500">
+                  {errors.name}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label
-                htmlFor="login-email"
+                htmlFor="register-email"
                 className="text-sm text-left font-medium text-black/70"
               >
                 Email
               </label>
               <input
-                id="login-email"
+                id="register-email"
                 name="email"
                 type="email"
                 autoComplete="email"
                 placeholder="Alamat Email"
-                className="h-10 w-full rounded-full border border-[#D9D9D9] bg-white px-4 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] focus:border-[#5A45E0]"
+                value={form.email}
+                onChange={(event) => updateField("email", event.target.value)}
+                aria-invalid={Boolean(errors.email)}
+                className={`h-10 w-full rounded-full border bg-white px-4 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] ${
+                  errors.email
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-[#D9D9D9] focus:border-[#5A45E0]"
+                }`}
               />
+              {errors.email && (
+                <p className="m-0 text-left text-[12px] text-red-500">
+                  {errors.email}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label
-                htmlFor="login-password"
+                htmlFor="register-password"
                 className="text-sm text-left font-medium text-black/70"
               >
                 Kata Sandi
               </label>
               <div className="relative">
                 <input
-                  id="login-password"
+                  id="register-password"
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
+                  autoComplete="new-password"
                   placeholder="Kata Sandi"
-                  className="h-10 w-full rounded-full border border-[#D9D9D9] bg-white pl-4 pr-10 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] focus:border-[#5A45E0]"
+                  value={form.password}
+                  onChange={(event) =>
+                    updateField("password", event.target.value)
+                  }
+                  aria-invalid={Boolean(errors.password)}
+                  className={`h-10 w-full rounded-full border bg-white pl-4 pr-10 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] ${
+                    errors.password
+                      ? "border-red-400 focus:border-red-500"
+                      : "border-[#D9D9D9] focus:border-[#5A45E0]"
+                  }`}
                 />
                 <button
                   type="button"
@@ -116,13 +236,74 @@ export default function Register() {
                   />
                 </button>
               </div>
+              {errors.password && (
+                <p className="m-0 text-left text-[12px] text-red-500">
+                  {errors.password}
+                </p>
+              )}
             </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="register-confirm"
+                className="text-sm text-left font-medium text-black/70"
+              >
+                Konfirmasi Kata Sandi
+              </label>
+              <div className="relative">
+                <input
+                  id="register-confirm"
+                  name="confirmPassword"
+                  type={showConfirm ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Konfirmasi Kata Sandi"
+                  value={form.confirmPassword}
+                  onChange={(event) =>
+                    updateField("confirmPassword", event.target.value)
+                  }
+                  aria-invalid={Boolean(errors.confirmPassword)}
+                  className={`h-10 w-full rounded-full border bg-white pl-4 pr-10 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] ${
+                    errors.confirmPassword
+                      ? "border-red-400 focus:border-red-500"
+                      : "border-[#D9D9D9] focus:border-[#5A45E0]"
+                  }`}
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    showConfirm
+                      ? "Sembunyikan konfirmasi kata sandi"
+                      : "Tampilkan konfirmasi kata sandi"
+                  }
+                  aria-pressed={showConfirm}
+                  onClick={() => setShowConfirm((value) => !value)}
+                  className="absolute right-3 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center text-[#777777]"
+                >
+                  <Icon
+                    icon={showConfirm ? "bx:hide" : "bx:show"}
+                    className="h-[17px] w-[17px]"
+                  />
+                </button>
+              </div>
+              {errors.confirmPassword && (
+                <p className="m-0 text-left text-[12px] text-red-500">
+                  {errors.confirmPassword}
+                </p>
+              )}
+            </div>
+
+            {generalError && (
+              <p className="m-0 text-left text-[12px] text-red-500">
+                {generalError}
+              </p>
+            )}
 
             <button
               type="submit"
-              className="mt-1 h-10 w-full rounded-full bg-[#5A45E0] text-sm font-medium text-white hover:bg-[#4A38C9]"
+              disabled={submitting}
+              className="mt-1 h-10 w-full rounded-full bg-[#5A45E0] text-sm font-medium text-white hover:bg-[#4A38C9] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Daftar
+              {submitting ? "Memproses..." : "Daftar"}
             </button>
           </form>
 
@@ -132,13 +313,10 @@ export default function Register() {
             <span className="h-px flex-1 bg-[#E5E5E5]" />
           </div>
 
-          <button
-            type="button"
-            className="mt-5 mb-3 flex h-10 w-full items-center justify-center gap-2 rounded-full border border-black/25 bg-white text-sm font-medium text-[#333333] hover:bg-[#FAFAFA]"
-          >
-            <Icon icon="logos:google-icon" className="h-4 w-4" />
-            Daftar dengan Google
-          </button>
+          <GoogleLoginButton
+            onCredential={handleGoogleCredential}
+            text="signup_with"
+          />
 
           <p className="m-0 mt-5 text-left text-[12px] text-[#777777]">
             Sudah punya akun?{" "}
