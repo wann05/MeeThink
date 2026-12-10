@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
+import { useAuth } from "../../context/authContext.js";
 
 const INITIAL_ADMIN = {
   name: "Wandy Pratama",
@@ -440,6 +441,7 @@ function validateProfile(form) {
 
 export default function Pengaturan() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const fileInputRef = useRef(null);
 
   const [admin, setAdmin] = useState(INITIAL_ADMIN);
@@ -566,9 +568,8 @@ export default function Pengaturan() {
 
   const closeModal = () => setActiveModal(null);
 
-  const handleLogout = () => {
-    localStorage.removeItem("isLoggedIn");
-    localStorage.removeItem("role");
+  const handleLogout = async () => {
+    await logout();
     setActiveModal(null);
     navigate("/login", { replace: true });
   };

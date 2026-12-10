@@ -1,36 +1,95 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@iconify/react";
 import { Link, useNavigate } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
 import authImage from "../../assets/img/auth-image.png";
+import GoogleLoginButton from "../../components/cummon/GoogleLoginButton.jsx";
+import { useAuth } from "../../context/authContext.js";
 
-const DUMMY_EMAIL = "user@meethink.com";
-const DUMMY_PASSWORD = "password123";
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState("user");
-  const [error, setError] = useState("");
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [errors, setErrors] = useState({});
+  const [generalError, setGeneralError] = useState("");
+  const [needsVerify, setNeedsVerify] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const { login, loginGoogle } = useAuth();
 
-  function handleSubmit(event) {
-    event.preventDefault();
-
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
-    const password = String(form.get("password") ?? "");
-
-    if (email !== DUMMY_EMAIL || password !== DUMMY_PASSWORD) {
-      setError("Email atau kata sandi salah.");
-      return;
-    }
-
-    localStorage.setItem("isLoggedIn", "true");
-    localStorage.setItem("role", role);
-    navigate(role === "admin" ? "/admin/dashboard" : "/user/dashboard", {
-      replace: true,
-    });
+  function updateField(field, value) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    setGeneralError("");
+    setNeedsVerify(false);
   }
+
+  function validate() {
+    const next = {};
+    const email = form.email.trim();
+
+    if (!email) next.email = "Email wajib diisi.";
+    else if (!EMAIL_PATTERN.test(email)) next.email = "Format email tidak valid.";
+
+    if (!form.password) next.password = "Kata sandi wajib diisi.";
+
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setGeneralError("");
+    setNeedsVerify(false);
+
+    if (!validate()) return;
+
+    setSubmitting(true);
+    try {
+      const data = await login(form.email.trim(), form.password);
+      const tujuan =
+        data.redirectTo ||
+        (data.user?.role === "admin" ? "/admin/dashboard" : "/");
+      navigate(tujuan, { replace: true });
+    } catch (err) {
+      if (err.code === "EMAIL_NOT_FOUND") {
+        setErrors((current) => ({ ...current, email: err.message }));
+      } else if (err.code === "WRONG_PASSWORD") {
+        setErrors((current) => ({
+          ...current,
+          password: "Kata sandi anda salah",
+        }));
+      } else if (err.code === "EMAIL_NOT_VERIFIED") {
+        setGeneralError(err.message);
+        setNeedsVerify(true);
+      } else {
+        setGeneralError(err.message || "Gagal masuk. Silakan coba lagi.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setGeneralError("");
+      setSubmitting(true);
+      try {
+        const data = await loginGoogle(credential);
+        navigate(data.redirectTo || "/", { replace: true });
+      } catch (err) {
+        setGeneralError(err.message || "Login Google gagal. Silakan coba lagi.");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [loginGoogle, navigate],
+  );
+
+  const verifikasiUrl = `/verifikasi-email?mode=register&email=${encodeURIComponent(
+    form.email.trim(),
+  )}`;
 
   return (
     <div className="grid min-h-screen w-full grid-cols-1 font-sans text-black lg:grid-cols-[49%_51%]">
@@ -70,29 +129,7 @@ export default function Login() {
             Masuk dan lanjutkan aktivitasmu
           </p>
 
-          <form
-            className="mt-8 flex flex-col gap-4"
-            onSubmit={handleSubmit}
-          >
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="login-role"
-                className="text-sm text-left font-medium text-black/70"
-              >
-                Masuk sebagai
-              </label>
-              <select
-                id="login-role"
-                name="role"
-                value={role}
-                onChange={(event) => setRole(event.target.value)}
-                className="h-10 w-full rounded-full border border-[#D9D9D9] bg-white px-4 text-[13px] text-black outline-none focus:border-[#5A45E0]"
-              >
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
-
+          <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="login-email"
@@ -106,8 +143,20 @@ export default function Login() {
                 type="email"
                 autoComplete="email"
                 placeholder="Alamat Email"
-                className="h-10 w-full rounded-full border border-[#D9D9D9] bg-white px-4 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] focus:border-[#5A45E0]"
+                value={form.email}
+                onChange={(event) => updateField("email", event.target.value)}
+                aria-invalid={Boolean(errors.email)}
+                className={`h-10 w-full rounded-full border bg-white px-4 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] ${
+                  errors.email
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-[#D9D9D9] focus:border-[#5A45E0]"
+                }`}
               />
+              {errors.email && (
+                <p className="m-0 text-left text-[12px] text-red-500">
+                  {errors.email}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -124,7 +173,16 @@ export default function Login() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="Kata Sandi"
-                  className="h-10 w-full rounded-full border border-[#D9D9D9] bg-white pl-4 pr-10 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] focus:border-[#5A45E0]"
+                  value={form.password}
+                  onChange={(event) =>
+                    updateField("password", event.target.value)
+                  }
+                  aria-invalid={Boolean(errors.password)}
+                  className={`h-10 w-full rounded-full border bg-white pl-4 pr-10 text-[13px] text-black outline-none placeholder:text-[#9A9A9A] ${
+                    errors.password
+                      ? "border-red-400 focus:border-red-500"
+                      : "border-[#D9D9D9] focus:border-[#5A45E0]"
+                  }`}
                 />
                 <button
                   type="button"
@@ -143,17 +201,44 @@ export default function Login() {
                   />
                 </button>
               </div>
+
+              <div className="flex items-start justify-between gap-3">
+                <p
+                  className={`m-0 text-left text-[12px] ${
+                    errors.password ? "text-red-500" : "text-transparent"
+                  }`}
+                >
+                  {errors.password || "Kata sandi"}
+                </p>
+                <Link
+                  to="/verifikasi-email?mode=reset"
+                  className="shrink-0 text-[12px] font-semibold text-[#5A45E0] underline"
+                >
+                  Lupa kata sandi
+                </Link>
+              </div>
             </div>
 
-            {error && (
-              <p className="m-0 text-left text-[12px] text-red-500">{error}</p>
+            {generalError && (
+              <div className="text-left">
+                <p className="m-0 text-[12px] text-red-500">{generalError}</p>
+                {needsVerify && (
+                  <Link
+                    to={verifikasiUrl}
+                    className="mt-1 inline-block text-[12px] font-semibold text-[#5A45E0] underline"
+                  >
+                    Verifikasi email sekarang
+                  </Link>
+                )}
+              </div>
             )}
 
             <button
               type="submit"
-              className="mt-1 h-10 w-full rounded-full bg-[#5A45E0] text-sm font-medium text-white hover:bg-[#4A38C9]"
+              disabled={submitting}
+              className="mt-1 h-10 w-full rounded-full bg-[#5A45E0] text-sm font-medium text-white hover:bg-[#4A38C9] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Masuk
+              {submitting ? "Memproses..." : "Masuk"}
             </button>
           </form>
 
@@ -163,13 +248,10 @@ export default function Login() {
             <span className="h-px flex-1 bg-[#E5E5E5]" />
           </div>
 
-          <button
-            type="button"
-            className="mt-5 mb-3 flex h-10 w-full items-center justify-center gap-2 rounded-full border border-black/25 bg-white text-sm font-medium text-[#333333] hover:bg-[#FAFAFA]"
-          >
-            <Icon icon="logos:google-icon" className="h-4 w-4" />
-            Login dengan Google
-          </button>
+          <GoogleLoginButton
+            onCredential={handleGoogleCredential}
+            text="signin_with"
+          />
 
           <p className="m-0 mt-5 text-left text-[12px] text-[#777777]">
             Belum punya akun?{" "}

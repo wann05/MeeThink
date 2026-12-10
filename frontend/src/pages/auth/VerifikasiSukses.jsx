@@ -1,9 +1,26 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
 import authImage from "../../assets/img/auth-image.png";
 import successImage from "../../assets/img/verification-success.png";
 
 export default function VerifikasiSukses() {
+  const [countdown, setCountdown] = useState(10);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (countdown <= 0) {
+      navigate("/", { replace: true });
+      return undefined;
+    }
+
+    const timer = setTimeout(
+      () => setCountdown((value) => (value <= 1 ? 0 : value - 1)),
+      1000,
+    );
+    return () => clearTimeout(timer);
+  }, [countdown, navigate]);
+
   return (
     <div className="grid min-h-screen w-full grid-cols-1 font-sans text-black lg:grid-cols-[49%_51%]">
       <section className="flex min-h-[420px] flex-col overflow-hidden bg-[#F6F6F6] px-6 pt-10 sm:px-[52px] lg:min-h-screen lg:py-12 lg:pb-0">
@@ -48,6 +65,12 @@ export default function VerifikasiSukses() {
           <p className="mx-auto m-0 mt-6 w-full text-center font-medium text-sm text-black/50">
             Email kamu berhasil diverifikasi. Akun meeThink-mu sudah siap
             digunakan. Yuk, mulai aktivitasmu!
+          </p>
+
+          <p className="m-0 mt-3 text-center text-[12px] text-[#777777]">
+            Dialihkan ke halaman utama dalam{" "}
+            <span className="font-semibold text-[#5A45E0]">{countdown}</span>{" "}
+            detik.
           </p>
 
           <Link

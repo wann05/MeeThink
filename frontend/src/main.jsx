@@ -15,6 +15,7 @@ import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
 import VerifikasiEmail from "./pages/auth/VerifikasiEmail.jsx";
 import VerifikasiSukses from "./pages/auth/VerifikasiSukses.jsx";
+import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
 import Dashboard from "./pages/user/Dashboard.jsx";
 import TiketSaya from "./pages/user/tiket-saya/TiketSaya.jsx";
 import DetailTiket from "./pages/user/tiket-saya/DetailTiket.jsx";
@@ -30,151 +31,141 @@ import BuatPesanan from "./pages/admin/kelola-meefood/BuatPesanan.jsx";
 import KelolaMenu from "./pages/admin/kelola-meefood/KelolaMenu.jsx";
 import KelolaTransaksi from "./pages/admin/KelolaTransaksi.jsx";
 import { MeeFoodProvider } from "./context/MeeFoodContext.jsx";
+import { AuthProvider } from "./context/AuthContext.jsx";
+import { useAuth } from "./context/authContext.js";
 import AdminPengaturan from "./pages/admin/Pengaturan.jsx";
 import MetodePembayaran from "./pages/public/Ruangan/MetodePembayaran.jsx";
 
 const USER_HOME = "/user/dashboard";
 const ADMIN_HOME = "/admin/dashboard";
 
-function readAuth() {
-  return {
-    loggedIn: localStorage.getItem("isLoggedIn") === "true",
-    role: localStorage.getItem("role"),
-  };
+function LoadingScreen() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-white text-sm font-medium text-black/60">
+      Memuat sesi...
+    </div>
+  );
 }
 
 export function ProtectedRoute({ role: expectedRole, children }) {
-  const { loggedIn, role } = readAuth();
+  const { user, loading } = useAuth();
 
-  if (!loggedIn) {
-    return <Navigate to="/login" replace />;
-  }
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === expectedRole) return children;
+  if (user.role === "admin") return <Navigate to={ADMIN_HOME} replace />;
 
-  if (role === expectedRole) {
-    return children;
-  }
-
-  if (role === "admin") {
-    return <Navigate to={ADMIN_HOME} replace />;
-  }
-
-  if (role === "user") {
-    return <Navigate to={USER_HOME} replace />;
-  }
-
-  localStorage.removeItem("isLoggedIn");
-  localStorage.removeItem("role");
-  return <Navigate to="/login" replace />;
+  return <Navigate to="/" replace />;
 }
 
 export function GuestRoute({ children }) {
-  const { loggedIn, role } = readAuth();
+  const { user, loading } = useAuth();
 
-  if (!loggedIn) {
-    return children;
-  }
+  if (loading) return <LoadingScreen />;
+  if (!user) return children;
+  if (user.role === "admin") return <Navigate to={ADMIN_HOME} replace />;
 
-  if (role === "admin") {
-    return <Navigate to={ADMIN_HOME} replace />;
-  }
-
-  if (role === "user") {
-    return <Navigate to={USER_HOME} replace />;
-  }
-
-  localStorage.removeItem("isLoggedIn");
-  localStorage.removeItem("role");
-  return children;
+  return <Navigate to="/" replace />;
 }
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<Beranda />} />
-          <Route path="/ruangan" element={<Ruangan />} />
-          <Route path="/ruangan/:id" element={<DetailRuangan />} />
-          <Route path="/ruangan/:id/pesan" element={<DetailPesanan />} />
-          <Route path="/ruangan/:id/tinjauan" element={<TinjauanPesanan />} />
-          <Route path="/kontak" element={<Kontak />} />
+      <AuthProvider>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Beranda />} />
+            <Route path="/ruangan" element={<Ruangan />} />
+            <Route path="/ruangan/:id" element={<DetailRuangan />} />
+            <Route path="/ruangan/:id/pesan" element={<DetailPesanan />} />
+            <Route path="/ruangan/:id/tinjauan" element={<TinjauanPesanan />} />
+            <Route path="/kontak" element={<Kontak />} />
+            <Route
+              path="/tentang-kami"
+              element={<Navigate to="/#visi-misi" replace />}
+            />
+          </Route>
+
           <Route
-            path="/tentang-kami"
-            element={<Navigate to="/#visi-misi" replace />}
-          />
-        </Route>
-
-        <Route
-          path="/login"
-          element={
-            <GuestRoute>
-              <Login />
-            </GuestRoute>
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <GuestRoute>
-              <Register />
-            </GuestRoute>
-          }
-        />
-        <Route path="/verifikasi-email" element={<VerifikasiEmail />} />
-        <Route path="/verifikasi-sukses" element={<VerifikasiSukses />} />
-        <Route path="/metode-pembayaran" element={<MetodePembayaran />} />
-        <Route
-          path="/ruangan/:id/metode-pembayaran"
-          element={<MetodePembayaran />}
-        />
-
-        <Route
-          path="/user"
-          element={
-            <ProtectedRoute role="user">
-              <UserLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<Navigate to={USER_HOME} replace />} />
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="tiket-saya" element={<TiketSaya />} />
-          <Route path="tiket-saya/:ticketId" element={<DetailTiket />} />
-          <Route path="meefood" element={<MeeFood />} />
-          <Route path="riwayat-transaksi" element={<RiwayatTransaksi />} />
-          <Route path="profil" element={<Profil />} />
-          <Route path="pengaturan" element={<Pengaturan />} />
-        </Route>
-
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute role="admin">
-              <MeeFoodProvider>
-                <AdminLayout />
-              </MeeFoodProvider>
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<Navigate to={ADMIN_HOME} replace />} />
-          <Route path="dashboard" element={<AdminDashboard />} />
-          <Route path="kelola-ruangan" element={<KelolaRuangan />} />
-          <Route path="kelola-booking" element={<KelolaBooking />} />
-          <Route path="kelola-mee-food" element={<KelolaMeeFood />} />
-          <Route
-            path="kelola-mee-food/buat-pesanan"
-            element={<BuatPesanan />}
+            path="/login"
+            element={
+              <GuestRoute>
+                <Login />
+              </GuestRoute>
+            }
           />
           <Route
-            path="kelola-mee-food/kelola-menu"
-            element={<KelolaMenu />}
+            path="/register"
+            element={
+              <GuestRoute>
+                <Register />
+              </GuestRoute>
+            }
           />
-          <Route path="kelola-transaksi" element={<KelolaTransaksi />} />
-          <Route path="pengaturan" element={<AdminPengaturan />} />
-        </Route>
+          <Route path="/verifikasi-email" element={<VerifikasiEmail />} />
+          <Route path="/verifikasi-sukses" element={<VerifikasiSukses />} />
+          <Route
+            path="/forgot-password"
+            element={
+              <GuestRoute>
+                <ForgotPassword />
+              </GuestRoute>
+            }
+          />
+          <Route path="/metode-pembayaran" element={<MetodePembayaran />} />
+          <Route
+            path="/ruangan/:id/metode-pembayaran"
+            element={<MetodePembayaran />}
+          />
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          <Route
+            path="/user"
+            element={
+              <ProtectedRoute role="user">
+                <UserLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to={USER_HOME} replace />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="tiket-saya" element={<TiketSaya />} />
+            <Route path="tiket-saya/:ticketId" element={<DetailTiket />} />
+            <Route path="meefood" element={<MeeFood />} />
+            <Route path="riwayat-transaksi" element={<RiwayatTransaksi />} />
+            <Route path="profil" element={<Profil />} />
+            <Route path="pengaturan" element={<Pengaturan />} />
+          </Route>
+
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute role="admin">
+                <MeeFoodProvider>
+                  <AdminLayout />
+                </MeeFoodProvider>
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to={ADMIN_HOME} replace />} />
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="kelola-ruangan" element={<KelolaRuangan />} />
+            <Route path="kelola-booking" element={<KelolaBooking />} />
+            <Route path="kelola-mee-food" element={<KelolaMeeFood />} />
+            <Route
+              path="kelola-mee-food/buat-pesanan"
+              element={<BuatPesanan />}
+            />
+            <Route
+              path="kelola-mee-food/kelola-menu"
+              element={<KelolaMenu />}
+            />
+            <Route path="kelola-transaksi" element={<KelolaTransaksi />} />
+            <Route path="pengaturan" element={<AdminPengaturan />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 );

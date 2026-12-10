@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
+import { useAuth } from "../../context/authContext.js";
 
 const navItems = [
   { label: "Beranda", to: "/" },
@@ -11,6 +12,9 @@ const navItems = [
 function Header() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const tujuanAkun =
+    user?.role === "admin" ? "/admin/dashboard" : "/user/dashboard";
 
   function handleTentangKami(event) {
     event.preventDefault();
@@ -77,10 +81,10 @@ function Header() {
             Reservasi
           </Link>
           <Link
-            to="/login"
+            to={user ? tujuanAkun : "/login"}
             className="inline-flex h-[34px] items-center justify-center rounded-[20px] bg-[var(--bright-purple)] px-4 text-xs font-semibold text-[var(--white)]"
           >
-            Masuk
+            {user ? "Dashboard" : "Masuk"}
           </Link>
         </div>
       </div>
