@@ -1,10 +1,15 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
+import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 import * as Pengguna from "../models/penggunaModel.js";
 import * as Token from "../models/tokenVerifikasiModel.js";
 import { kirimEmailOtp } from "../utils/mailer.js";
 import { verifikasiIdTokenGoogle } from "../utils/googleAuth.js";
+import {
+  ambilFileIdDriveDariUrl,
+  hapusFileGoogleDrive,
+} from "../utils/googleDrive.js";
 
 const MASA_BERLAKU_OTP_MS = 5 * 60 * 1000;
 const JEDA_KIRIM_ULANG_MS = 60 * 1000;
@@ -25,8 +30,8 @@ function normalisasiEmail(email) {
   return emailBersih;
 }
 
-async function pastikanBolehKirimUlang(user) {
-  const token = await Token.findLatestActiveToken(user.id);
+async function pastikanBolehKirimUlang(user, purpose = null) {
+  const token = await Token.findLatestActiveToken(user.id, purpose);
   if (!token) return;
 
   const waktuKirim = new Date(token.expires_at).getTime() - MASA_BERLAKU_OTP_MS;
@@ -306,4 +311,233 @@ export async function resetPassword({ email, otp, password }) {
   await Token.markTokenUsed(token.id);
 
   return { email: user.email };
+}
+
+function validasiNamaProfil(value) {
+  const name = String(value ?? "").trim();
+  if (!name) {
+    throw new AppError("Nama lengkap wajib diisi", 400, "VALIDATION_ERROR");
+  }
+  if (name.length > 150) {
+    throw new AppError("Nama lengkap maksimal 150 karakter", 400, "VALIDATION_ERROR");
+  }
+  return name;
+}
+
+function validasiTeleponProfil(value) {
+  const phone = String(value ?? "").trim();
+  if (!phone) {
+    throw new AppError("Nomor telepon wajib diisi", 400, "VALIDATION_ERROR");
+  }
+  if (!/^\+?[0-9\s()-]+$/.test(phone)) {
+    throw new AppError(
+      "Nomor telepon hanya boleh berisi angka dan simbol +, -, spasi, atau tanda kurung",
+      400,
+      "VALIDATION_ERROR",
+    );
+  }
+  const jumlahDigit = phone.replace(/\D/g, "").length;
+  if (jumlahDigit < 9 || jumlahDigit > 15) {
+    throw new AppError(
+      "Nomor telepon harus terdiri dari 9 sampai 15 digit",
+      400,
+      "VALIDATION_ERROR",
+    );
+  }
+  return phone;
+}
+
+function validasiUrlFotoProfil(value) {
+  const url = String(value ?? "").trim();
+  if (!url) return null;
+
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new AppError("URL foto profil tidak valid", 400, "VALIDATION_ERROR");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new AppError(
+      "URL foto profil harus memakai http/https",
+      400,
+      "VALIDATION_ERROR",
+    );
+  }
+  return url;
+}
+
+export async function getProfil(userId) {
+  const user = await Pengguna.findPenggunaById(userId);
+  if (!user) {
+    throw new AppError("Akun tidak ditemukan", 404, "NOT_FOUND");
+  }
+  return user;
+}
+
+export async function updateProfil(userId, { name, phone, photoUrl, hasPhotoUrl = false }) {
+  const current = await Pengguna.findPenggunaById(userId);
+  if (!current) {
+    throw new AppError("Akun tidak ditemukan", 404, "NOT_FOUND");
+  }
+
+  const finalPhotoUrl = hasPhotoUrl
+    ? validasiUrlFotoProfil(photoUrl)
+    : current.photo_url || null;
+
+  const updated = await Pengguna.updateProfil(userId, {
+    name: validasiNamaProfil(name),
+    phone: validasiTeleponProfil(phone),
+    photoUrl: finalPhotoUrl,
+  });
+  if (!updated) {
+    throw new AppError("Akun tidak ditemukan", 404, "NOT_FOUND");
+  }
+  return updated;
+}
+
+export async function ubahPassword(userId, { oldPassword, newPassword, confirmPassword }) {
+  if (typeof oldPassword !== "string" || !oldPassword) {
+    throw new AppError("Password lama wajib diisi", 400, "VALIDATION_ERROR");
+  }
+  if (typeof newPassword !== "string" || newPassword.length < 8) {
+    throw new AppError("Kata sandi minimal 8 karakter", 400, "VALIDATION_ERROR");
+  }
+  if (confirmPassword !== undefined && confirmPassword !== newPassword) {
+    throw new AppError(
+      "Konfirmasi password baru harus sama dengan password baru",
+      400,
+      "VALIDATION_ERROR",
+    );
+  }
+
+  const user = await Pengguna.findPenggunaAuthById(userId);
+  if (!user) {
+    throw new AppError("Akun tidak ditemukan", 404, "NOT_FOUND");
+  }
+  if (!user.password_hash) {
+    throw new AppError(
+      "Akun ini terdaftar dengan Google. Gunakan lupa kata sandi untuk membuat password.",
+      400,
+      "GOOGLE_ACCOUNT",
+    );
+  }
+
+  const cocokLama = await bcrypt.compare(oldPassword, user.password_hash);
+  if (!cocokLama) {
+    throw new AppError("Password lama salah", 401, "WRONG_PASSWORD");
+  }
+
+  const samaDenganLama = await bcrypt.compare(newPassword, user.password_hash);
+  if (samaDenganLama) {
+    throw new AppError(
+      "Password baru harus berbeda dari password lama",
+      400,
+      "VALIDATION_ERROR",
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await Pengguna.updatePassword(user.id, passwordHash);
+  return { email: user.email };
+}
+
+export async function mintaUbahEmail(userId, { newEmail }) {
+  const current = await Pengguna.findPenggunaById(userId);
+  if (!current) {
+    throw new AppError("Akun tidak ditemukan", 404, "NOT_FOUND");
+  }
+
+  const emailBaru = normalisasiEmail(newEmail);
+  if (emailBaru === String(current.email).trim().toLowerCase()) {
+    throw new AppError("Email baru harus berbeda dari email saat ini", 400, "VALIDATION_ERROR");
+  }
+
+  const existing = await Pengguna.findPenggunaByEmail(emailBaru);
+  if (existing && String(existing.id) !== String(userId)) {
+    throw new AppError("Email sudah terdaftar", 409, "EMAIL_TAKEN");
+  }
+
+  await pastikanBolehKirimUlang(current, "email_change");
+
+  const otp = buatKodeOtp();
+  const tokenHash = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + MASA_BERLAKU_OTP_MS);
+
+  await Token.deleteUnusedTokens(userId, "email_change");
+  await Token.createToken({
+    userId,
+    tokenHash,
+    expiresAt,
+    purpose: "email_change",
+    email: emailBaru,
+  });
+  await kirimEmailOtp({ to: emailBaru, otp });
+
+  return {
+    email: emailBaru,
+    berlakuDetik: MASA_BERLAKU_OTP_MS / 1000,
+    cooldownDetik: JEDA_KIRIM_ULANG_MS / 1000,
+  };
+}
+
+export async function konfirmasiUbahEmail(userId, { otp }) {
+  const kodeOtp = String(otp ?? "").trim();
+  if (!/^\d{4}$/.test(kodeOtp)) {
+    throw new AppError("Kode OTP harus 4 digit angka", 400, "INVALID_OTP");
+  }
+
+  const token = await Token.findLatestActiveToken(userId, "email_change");
+  if (!token) {
+    throw new AppError("Kode OTP tidak ditemukan, silakan kirim ulang", 400, "OTP_NOT_FOUND");
+  }
+  if (new Date(token.expires_at).getTime() < Date.now()) {
+    throw new AppError("Kode OTP sudah kedaluwarsa", 400, "OTP_EXPIRED");
+  }
+
+  const cocok = await bcrypt.compare(kodeOtp, token.token_hash);
+  if (!cocok) throw new AppError("Kode OTP salah", 400, "INVALID_OTP");
+
+  const emailBaru = token.email;
+  if (!emailBaru) {
+    throw new AppError("Permintaan ubah email tidak ditemukan, silakan kirim ulang", 400, "OTP_NOT_FOUND");
+  }
+
+  const existing = await Pengguna.findPenggunaByEmail(emailBaru);
+  if (existing && String(existing.id) !== String(userId)) {
+    throw new AppError("Email sudah terdaftar", 409, "EMAIL_TAKEN");
+  }
+
+  await Token.markTokenUsed(token.id);
+  const updated = await Pengguna.updateEmailById(userId, emailBaru);
+  if (!updated) {
+    throw new AppError("Akun tidak ditemukan", 404, "NOT_FOUND");
+  }
+  return { email: updated.email, user: updated };
+}
+
+export async function hapusAkun(userId) {
+  const current = await Pengguna.findPenggunaById(userId);
+  if (!current) {
+    throw new AppError("Akun tidak ditemukan", 404, "NOT_FOUND");
+  }
+
+  const fileIdFoto = ambilFileIdDriveDariUrl(current.photo_url);
+  if (fileIdFoto) {
+    await hapusFileGoogleDrive([fileIdFoto]).catch(() => {});
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await Pengguna.hapusAkunPengguna(userId, client);
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  return { deleted: true };
 }

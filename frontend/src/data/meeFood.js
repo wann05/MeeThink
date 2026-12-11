@@ -10,7 +10,7 @@ import jusJeruk from "../assets/img/Es-Jeruk.jpg";
 import pisangGoreng from "../assets/img/Pisang-Goreng.jpg";
 
 export const KATEGORI_MENU_OPTIONS = ["Makanan", "Minuman"];
-export const STATUS_MENU_OPTIONS = ["Tersedia", "Habis", "Tidak Tersedia"];
+export const STATUS_MENU_OPTIONS = ["Tersedia", "Habis"];
 export const STATUS_PESANAN_OPTIONS = [
   "Menunggu Pembayaran",
   "Selesai",

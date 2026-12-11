@@ -7,6 +7,12 @@ import {
   kirimOtpReset,
   verifikasiOtpReset,
   resetPassword as resetPasswordService,
+  getProfil,
+  updateProfil,
+  ubahPassword,
+  mintaUbahEmail,
+  konfirmasiUbahEmail,
+  hapusAkun,
 } from "../services/authService.js";
 import {
   buatAccessToken,
@@ -20,6 +26,10 @@ import {
 } from "../utils/session.js";
 import * as Pengguna from "../models/penggunaModel.js";
 import AppError from "../utils/AppError.js";
+import {
+  uploadKeGoogleDrive,
+  hapusFileGoogleDrive,
+} from "../utils/googleDrive.js";
 
 function dataUser(user) {
   if (!user) return null;
@@ -27,6 +37,9 @@ function dataUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
+    phone: user.phone || "",
+    profilePicture: user.photo_url || null,
+    joinedAt: user.created_at || null,
     role: user.role,
   };
 }
@@ -187,6 +200,92 @@ export async function resetPassword(req, res, next) {
       message: "Kata sandi berhasil diperbarui, silakan login kembali",
       ...hasil,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateProfile(req, res, next) {
+  let uploadedFileIds = [];
+
+  try {
+    let photoUrl;
+    let hasPhotoUrl = false;
+
+    if (req.file) {
+      const hasil = await uploadKeGoogleDrive(req.file);
+      uploadedFileIds = [hasil.fileId];
+      photoUrl = hasil.url;
+      hasPhotoUrl = true;
+    } else if (req.body?.photo_url !== undefined) {
+      photoUrl = req.body.photo_url;
+      hasPhotoUrl = true;
+    }
+
+    const user = await updateProfil(req.user.sub, {
+      name: req.body?.name,
+      phone: req.body?.phone,
+      photoUrl,
+      hasPhotoUrl,
+    });
+    uploadedFileIds = [];
+
+    // Refresh token tetap memakai email/role yang sama; access token baru
+    // dikembalikan tidak wajib karena sesi user tetap berjalan.
+    res.status(200).json({
+      message: "Profil berhasil diperbarui",
+      user: dataUser(user),
+    });
+  } catch (err) {
+    await hapusFileGoogleDrive(uploadedFileIds);
+    next(err);
+  }
+}
+
+export async function changePassword(req, res, next) {
+  try {
+    const hasil = await ubahPassword(req.user.sub, req.body ?? {});
+    res.status(200).json({
+      message: "Password berhasil diperbarui",
+      ...hasil,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function requestEmailChange(req, res, next) {
+  try {
+    const hasil = await mintaUbahEmail(req.user.sub, req.body ?? {});
+    res.status(200).json({
+      message: "Kode OTP ubah email telah dikirim ke email baru",
+      ...hasil,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function confirmEmailChange(req, res, next) {
+  try {
+    const hasil = await konfirmasiUbahEmail(req.user.sub, req.body ?? {});
+    const accessToken = buatSession(res, hasil.user);
+    res.status(200).json({
+      message: "Email berhasil diperbarui",
+      email: hasil.email,
+      user: dataUser(hasil.user),
+      accessToken,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteAccount(req, res, next) {
+  try {
+    await hapusAkun(req.user.sub);
+    hapusRefreshCookie(res);
+    res.status(200).json({ message: "Akun berhasil dihapus" });
   } catch (err) {
     next(err);
   }

@@ -1,26 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
+import jsQR from "jsqr";
+import { useAuth } from "../../context/authContext.js";
 
 const STATUS_OPTIONS = [
   "Semua Status",
+  "Pending",
   "Belum Check-in",
   "Check-in",
   "Selesai",
   "Kadaluwarsa",
 ];
 
-const KATEGORI_OPTIONS = [
-  "Individual Desk",
-  "Group Desk",
-  "Study Room",
-  "Discussion Room",
-  "Meeting Room",
-  "Conference Room",
-  "Workshop Room",
-  "Collaborate Room",
-];
-
 const STATUS_BADGE_STYLES = {
+  Pending: "bg-black/5 text-black/60",
   "Belum Check-in": "bg-amber-50 text-amber-700",
   "Check-in": "bg-primary/10 text-primary",
   Selesai: "bg-emerald-50 text-emerald-700",
@@ -30,7 +23,7 @@ const STATUS_BADGE_STYLES = {
 const PER_PAGE = 10;
 
 const fieldClass =
-  "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+  "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus-primary/20";
 
 const thClass =
   "whitespace-nowrap px-4 py-3 text-left text-[12px] font-semibold text-black/50 sm:px-5";
@@ -39,227 +32,48 @@ const tdClass =
 
 const pad = (value) => String(value).padStart(2, "0");
 
-function bookingCode(date, seq) {
-  return `MT-${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(
-    date.getDate(),
-  )}-${String(seq).padStart(3, "0")}`;
+function toDate(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function addDays(base, days) {
-  const date = new Date(base);
-  date.setDate(date.getDate() + days);
-  return date;
-}
-
-function addHours(base, hours) {
-  return new Date(base.getTime() + hours * 3600000);
-}
-
-function addMinutes(base, minutes) {
-  return new Date(base.getTime() + minutes * 60000);
-}
-
-function at(dayOffset, hour) {
-  const date = addDays(loadedAt, dayOffset);
-  date.setHours(hour, 0, 0, 0);
-  return date;
-}
-
-function range(dayOffset, hour, duration) {
-  const mulai = at(dayOffset, hour);
-  return [mulai, addHours(mulai, duration)];
-}
-
-function makeBooking(seq, mulai, selesai, data) {
+function mapBooking(row) {
   return {
-    id: bookingCode(mulai, seq),
-    mulai,
-    selesai,
-    ...data,
+    id: row?.bookingCode || String(row?.id ?? ""),
+    bookingId: String(row?.id ?? ""),
+    nama: row?.nama || "-",
+    email: row?.email || "-",
+    ruangan: row?.ruangan || "-",
+    kategori: row?.kategori || "-",
+    mulai: toDate(row?.mulai),
+    selesai: toDate(row?.selesai),
+    total: Number(row?.total) || 0,
+    metodePembayaran: row?.metodePembayaran || "-",
+    statusPembayaran: row?.statusPembayaran || "-",
+    paymentStatus: row?.paymentStatus || null,
+    ticketStatus: row?.ticketStatus || row?.status || "",
+    checkInAt: toDate(row?.checkInAt),
   };
 }
 
-const loadedAt = new Date();
-const currentHourStart = new Date(loadedAt);
-currentHourStart.setMinutes(0, 0, 0);
+function getTicketStatus(ticket) {
+  if (ticket.ticketStatus === "check_in") {
+    return ticket.selesai && ticket.selesai.getTime() < Date.now()
+      ? "Selesai"
+      : "Check-in";
+  }
+  if (ticket.ticketStatus === "selesai") return "Selesai";
+  if (ticket.ticketStatus === "kadaluwarsa") return "Kadaluwarsa";
+  if (ticket.ticketStatus === "pending") return "Pending";
 
-const ongoingStart = addHours(currentHourStart, -1);
-const ongoingEnd = addHours(currentHourStart, 1);
-const upcomingStart = addHours(currentHourStart, 1);
-const upcomingEnd = addHours(currentHourStart, 3);
-const endedStart = addHours(currentHourStart, -3);
-const endedEnd = addHours(currentHourStart, -1);
-
-const INITIAL_BOOKINGS = [
-  makeBooking(1, ongoingStart, ongoingEnd, {
-    nama: "Nadia Putri",
-    email: "nadia.putri@email.com",
-    ruangan: "Meeting Room A",
-    kategori: "Meeting Room",
-    total: 200000,
-    metodePembayaran: "Transfer Bank",
-    statusPembayaran: "Lunas",
-    checkInAt: addMinutes(ongoingStart, 5),
-  }),
-  makeBooking(2, upcomingStart, upcomingEnd, {
-    nama: "Rizky Pratama",
-    email: "rizky.pratama@email.com",
-    ruangan: "Individual Desk B12",
-    kategori: "Individual Desk",
-    total: 20000,
-    metodePembayaran: "QRIS",
-    statusPembayaran: "Lunas",
-    checkInAt: null,
-  }),
-  makeBooking(3, endedStart, endedEnd, {
-    nama: "Salsabila Rahma",
-    email: "salsabila.rahma@email.com",
-    ruangan: "Study Room C",
-    kategori: "Study Room",
-    total: 70000,
-    metodePembayaran: "E-Wallet",
-    statusPembayaran: "Lunas",
-    checkInAt: addMinutes(endedStart, 8),
-  }),
-  makeBooking(4, endedStart, endedEnd, {
-    nama: "Bagas Saputra",
-    email: "bagas.saputra@email.com",
-    ruangan: "Discussion Room",
-    kategori: "Discussion Room",
-    total: 120000,
-    metodePembayaran: "Transfer Bank",
-    statusPembayaran: "Lunas",
-    checkInAt: null,
-  }),
-  makeBooking(5, ...range(2, 10, 2), {
-    nama: "Alya Nabila",
-    email: "alya.nabila@email.com",
-    ruangan: "Conference Room B",
-    kategori: "Conference Room",
-    total: 400000,
-    metodePembayaran: "Virtual Account",
-    statusPembayaran: "Menunggu",
-    checkInAt: null,
-  }),
-  makeBooking(6, ...range(5, 13, 4), {
-    nama: "Fajar Nugroho",
-    email: "fajar.nugroho@email.com",
-    ruangan: "Workshop Room A",
-    kategori: "Workshop Room",
-    total: 1000000,
-    metodePembayaran: "Transfer Bank",
-    statusPembayaran: "Lunas",
-    checkInAt: null,
-  }),
-  makeBooking(7, ...range(-1, 10, 2), {
-    nama: "Citra Dewi",
-    email: "citra.dewi@email.com",
-    ruangan: "Meeting Room B",
-    kategori: "Meeting Room",
-    total: 200000,
-    metodePembayaran: "QRIS",
-    statusPembayaran: "Lunas",
-    checkInAt: at(-1, 10),
-  }),
-  makeBooking(8, ...range(-1, 8, 1), {
-    nama: "Dimas Prakoso",
-    email: "dimas.prakoso@email.com",
-    ruangan: "Individual Desk A1",
-    kategori: "Individual Desk",
-    total: 10000,
-    metodePembayaran: "E-Wallet",
-    statusPembayaran: "Lunas",
-    checkInAt: at(-1, 8),
-  }),
-  makeBooking(9, ...range(-3, 15, 3), {
-    nama: "Intan Permata",
-    email: "intan.permata@email.com",
-    ruangan: "Study Room A",
-    kategori: "Study Room",
-    total: 105000,
-    metodePembayaran: "Transfer Bank",
-    statusPembayaran: "Lunas",
-    checkInAt: at(-3, 15),
-  }),
-  makeBooking(10, ...range(-6, 11, 2), {
-    nama: "Yoga Pratama",
-    email: "yoga.pratama@email.com",
-    ruangan: "Discussion Room B",
-    kategori: "Discussion Room",
-    total: 120000,
-    metodePembayaran: "Virtual Account",
-    statusPembayaran: "Lunas",
-    checkInAt: null,
-  }),
-  makeBooking(11, ...range(-10, 9, 4), {
-    nama: "Maya Sari",
-    email: "maya.sari@email.com",
-    ruangan: "Conference Room A",
-    kategori: "Conference Room",
-    total: 800000,
-    metodePembayaran: "Transfer Bank",
-    statusPembayaran: "Lunas",
-    checkInAt: at(-10, 9),
-  }),
-  makeBooking(12, ...range(-15, 13, 2), {
-    nama: "Andi Wijaya",
-    email: "andi.wijaya@email.com",
-    ruangan: "Group Desk 1",
-    kategori: "Group Desk",
-    total: 80000,
-    metodePembayaran: "QRIS",
-    statusPembayaran: "Lunas",
-    checkInAt: at(-15, 13),
-  }),
-  makeBooking(13, ...range(-20, 10, 2), {
-    nama: "Putri Anggraini",
-    email: "putri.anggraini@email.com",
-    ruangan: "Meeting Room C",
-    kategori: "Meeting Room",
-    total: 200000,
-    metodePembayaran: "E-Wallet",
-    statusPembayaran: "Lunas",
-    checkInAt: null,
-  }),
-  makeBooking(14, ...range(-45, 9, 5), {
-    nama: "Hendra Gunawan",
-    email: "hendra.gunawan@email.com",
-    ruangan: "Workshop Room B",
-    kategori: "Workshop Room",
-    total: 1250000,
-    metodePembayaran: "Transfer Bank",
-    statusPembayaran: "Lunas",
-    checkInAt: at(-45, 9),
-  }),
-  makeBooking(15, ...range(-50, 14, 3), {
-    nama: "Lestari Wulandari",
-    email: "lestari.wulandari@email.com",
-    ruangan: "Collaborate Room",
-    kategori: "Collaborate Room",
-    total: 300000,
-    metodePembayaran: "Virtual Account",
-    statusPembayaran: "Lunas",
-    checkInAt: null,
-  }),
-  makeBooking(16, ...range(0, 11, 1), {
-    nama: "Reza Maulana",
-    email: "reza.maulana@email.com",
-    ruangan: "Group Desk 2",
-    kategori: "Group Desk",
-    total: 40000,
-    metodePembayaran: "QRIS",
-    statusPembayaran: "Lunas",
-    checkInAt: null,
-  }),
-];
-
-function getTicketStatus(ticket, reference) {
-  const hasEnded = ticket.selesai.getTime() < reference.getTime();
-  if (ticket.checkInAt) return hasEnded ? "Selesai" : "Check-in";
-  return hasEnded ? "Kadaluwarsa" : "Belum Check-in";
+  return ticket.selesai && ticket.selesai.getTime() < Date.now()
+    ? "Kadaluwarsa"
+    : "Belum Check-in";
 }
 
 function formatDate(date) {
+  if (!date) return "-";
   return date.toLocaleDateString("id-ID", {
     day: "2-digit",
     month: "short",
@@ -268,14 +82,17 @@ function formatDate(date) {
 }
 
 function formatTime(date) {
+  if (!date) return "-";
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function formatDateTime(date) {
+  if (!date) return "-";
   return `${formatDate(date)} • ${formatTime(date)}`;
 }
 
 function formatDuration(mulai, selesai) {
+  if (!mulai || !selesai) return "-";
   const hours = (selesai.getTime() - mulai.getTime()) / 3600000;
   return Number.isInteger(hours)
     ? `${hours} jam`
@@ -288,6 +105,8 @@ function formatRupiah(value) {
 
 function isSameDay(a, b) {
   return (
+    a &&
+    b &&
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&
     a.getDate() === b.getDate()
@@ -295,7 +114,7 @@ function isSameDay(a, b) {
 }
 
 function isSameMonth(a, b) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+  return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 }
 
 function TicketStatusBadge({ status }) {
@@ -404,19 +223,66 @@ function AdminModal({
   );
 }
 
-function QrScannerModal({ onClose }) {
+function QrScannerModal({ onClose, onScan }) {
   const videoRef = useRef(null);
+  const canvasRef = useRef(null);
   const streamRef = useRef(null);
+  const processedRef = useRef(false);
+  const onScanRef = useRef(onScan);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState("loading");
   const [error, setError] = useState("");
+  const [successInfo, setSuccessInfo] = useState(null);
+
+  useEffect(() => {
+    onScanRef.current = onScan;
+  }, [onScan]);
 
   useEffect(() => {
     let cancelled = false;
+    let intervalId = null;
+
+    const prosesFrame = async () => {
+      if (processedRef.current) return;
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      if (!video || !canvas || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+        return;
+      }
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) return;
+
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: "dontInvert",
+      });
+      if (!code?.data) return;
+
+      processedRef.current = true;
+      setState("processing");
+      setError("");
+
+      try {
+        const booking = await onScanRef.current(code.data.trim());
+        if (cancelled) return;
+        setSuccessInfo(booking);
+        setState("success");
+      } catch (err) {
+        if (cancelled) return;
+        setState("error");
+        setError(err?.message || "QR tidak valid.");
+      }
+    };
 
     const startCamera = async () => {
       try {
         await Promise.resolve();
+        processedRef.current = false;
+        setSuccessInfo(null);
         if (!navigator.mediaDevices?.getUserMedia) {
           throw Object.assign(new Error("unsupported"), {
             name: "NotSupportedError",
@@ -436,6 +302,7 @@ function QrScannerModal({ onClose }) {
           videoRef.current.play().catch(() => {});
         }
         setState("ready");
+        intervalId = setInterval(prosesFrame, 250);
       } catch (err) {
         if (cancelled) return;
         setState("error");
@@ -457,6 +324,7 @@ function QrScannerModal({ onClose }) {
 
     return () => {
       cancelled = true;
+      if (intervalId) clearInterval(intervalId);
       const stream = streamRef.current;
       if (stream) stream.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -464,6 +332,8 @@ function QrScannerModal({ onClose }) {
   }, [attempt]);
 
   const handleRetry = () => {
+    processedRef.current = false;
+    setSuccessInfo(null);
     setState("loading");
     setError("");
     setAttempt((current) => current + 1);
@@ -485,6 +355,7 @@ function QrScannerModal({ onClose }) {
             playsInline
             className="h-full w-full object-cover"
           />
+          <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
 
           {state === "ready" && (
             <div className="pointer-events-none absolute inset-8 rounded-2xl border-2 border-white/70" />
@@ -500,6 +371,27 @@ function QrScannerModal({ onClose }) {
                   />
                   <p className="text-[13px] font-medium">
                     Meminta izin dan menyalakan kamera...
+                  </p>
+                </>
+              ) : state === "processing" ? (
+                <>
+                  <Icon
+                    icon="lucide:loader-circle"
+                    className="h-7 w-7 animate-spin"
+                  />
+                  <p className="text-[13px] font-medium">
+                    Memeriksa tiket...
+                  </p>
+                </>
+              ) : state === "success" ? (
+                <>
+                  <Icon icon="lucide:check-circle-2" className="h-7 w-7 text-emerald-400" />
+                  <p className="text-[13px] font-medium leading-[1.5]">
+                    Check-in berhasil untuk{" "}
+                    <span className="font-bold">
+                      {successInfo?.bookingCode || successInfo?.id || "tiket ini"}
+                    </span>
+                    {successInfo?.nama ? ` atas nama ${successInfo.nama}` : ""}
                   </p>
                 </>
               ) : (
@@ -523,8 +415,8 @@ function QrScannerModal({ onClose }) {
         </div>
 
         <p className="mt-3 text-center text-[13px] font-medium leading-[1.5] text-black/50">
-          Arahkan QR Code tiket ke area kamera. Pencocokan tiket akan
-          diimplementasikan pada tahap berikutnya.
+          Arahkan QR Code tiket ke area kamera. Tiket yang valid akan langsung
+          check-in.
         </p>
       </div>
 
@@ -619,7 +511,7 @@ function BookingDetail({ ticket, onClose }) {
   );
 }
 
-function CheckInDialog({ ticket, onConfirm, onCancel }) {
+function CheckInDialog({ ticket, onConfirm, onCancel, loading = false, error = "" }) {
   return (
     <AdminModal
       open
@@ -649,23 +541,30 @@ function CheckInDialog({ ticket, onConfirm, onCancel }) {
         <p className="mt-3 text-[13px] font-medium leading-[1.5] text-black/50">
           Waktu check-in akan dicatat otomatis setelah konfirmasi.
         </p>
+        {error && (
+          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[13px] font-medium text-red-600">
+            {error}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col-reverse gap-2 border-t border-black/10 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center justify-center rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5"
+          disabled={loading}
+          className="inline-flex items-center justify-center rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           Batal
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Icon icon="lucide:user-check" className="h-4 w-4" />
-          Konfirmasi Check-in
+          {loading ? "Memproses..." : "Konfirmasi Check-in"}
         </button>
       </div>
     </AdminModal>
@@ -673,7 +572,10 @@ function CheckInDialog({ ticket, onConfirm, onCancel }) {
 }
 
 export default function KelolaBooking() {
-  const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+  const { authFetch } = useAuth();
+  const [bookings, setBookings] = useState([]);
+  const [loadingBookings, setLoadingBookings] = useState(true);
+  const [bookingsError, setBookingsError] = useState("");
   const [now, setNow] = useState(() => new Date());
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Semua Status");
@@ -683,6 +585,48 @@ export default function KelolaBooking() {
   const [qrOpen, setQrOpen] = useState(false);
   const [detailTarget, setDetailTarget] = useState(null);
   const [checkInTarget, setCheckInTarget] = useState(null);
+  const [checkInLoading, setCheckInLoading] = useState(false);
+  const [checkInError, setCheckInError] = useState("");
+
+  const fetchBookings = useCallback(async () => {
+    const response = await authFetch("/admin/booking");
+    const data = Array.isArray(response?.data) ? response.data : [];
+    return data.map(mapBooking);
+  }, [authFetch]);
+
+  const loadBookings = useCallback(async () => {
+    try {
+      setBookings(await fetchBookings());
+      setBookingsError("");
+    } catch (err) {
+      setBookingsError(err?.message || "Gagal memuat booking.");
+    } finally {
+      setLoadingBookings(false);
+    }
+  }, [fetchBookings]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function muatBooking() {
+      try {
+        const data = await fetchBookings();
+        if (!active) return;
+        setBookings(data);
+        setBookingsError("");
+      } catch (err) {
+        if (active) setBookingsError(err?.message || "Gagal memuat booking.");
+      } finally {
+        if (active) setLoadingBookings(false);
+      }
+    }
+
+    muatBooking();
+
+    return () => {
+      active = false;
+    };
+  }, [fetchBookings]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
@@ -699,26 +643,39 @@ export default function KelolaBooking() {
     return { today, thisMonth };
   }, [bookings, now]);
 
+  const kategoriOptions = useMemo(() => {
+    const values = [
+      ...new Set(
+        bookings
+          .map((ticket) => ticket.kategori)
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b)),
+      ),
+    ];
+    return values;
+  }, [bookings]);
+
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
     return bookings
       .map((ticket) => ({
         ...ticket,
-        status: getTicketStatus(ticket, now),
+        status: getTicketStatus(ticket),
       }))
       .filter((ticket) => {
         const matchSearch =
           !query ||
           ticket.id.toLowerCase().includes(query) ||
-          ticket.nama.toLowerCase().includes(query);
+          ticket.nama.toLowerCase().includes(query) ||
+          ticket.email.toLowerCase().includes(query);
         const matchStatus =
           status === "Semua Status" || ticket.status === status;
         const matchKategori =
           kategori === "Semua Kategori" || ticket.kategori === kategori;
         return matchSearch && matchStatus && matchKategori;
       })
-      .sort((a, b) => b.mulai.getTime() - a.mulai.getTime());
-  }, [bookings, search, status, kategori, now]);
+      .sort((a, b) => (b.mulai?.getTime() || 0) - (a.mulai?.getTime() || 0));
+  }, [bookings, search, status, kategori]);
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -732,16 +689,32 @@ export default function KelolaBooking() {
     setPage(1);
   };
 
-  const handleConfirmCheckIn = () => {
-    if (!checkInTarget) return;
-    const checkInAt = new Date();
-    setBookings((current) =>
-      current.map((ticket) =>
-        ticket.id === checkInTarget.id ? { ...ticket, checkInAt } : ticket,
-      ),
-    );
-    setNow(checkInAt);
-    setCheckInTarget(null);
+  const handleConfirmCheckIn = async () => {
+    if (!checkInTarget || checkInLoading) return;
+    setCheckInLoading(true);
+    setCheckInError("");
+
+    try {
+      await authFetch("/admin/booking/check-in", {
+        method: "POST",
+        body: { bookingId: checkInTarget.bookingId, via: "manual" },
+      });
+      setCheckInTarget(null);
+      await loadBookings();
+    } catch (err) {
+      setCheckInError(err?.message || "Gagal check-in.");
+    } finally {
+      setCheckInLoading(false);
+    }
+  };
+
+  const handleQrScan = async (qrToken) => {
+    const response = await authFetch("/admin/booking/check-in", {
+      method: "POST",
+      body: { qrToken, via: "scan_qr" },
+    });
+    await loadBookings();
+    return response?.data ?? response;
   };
 
   const filtersActive =
@@ -831,7 +804,7 @@ export default function KelolaBooking() {
               className="w-full sm:w-48"
             >
               <option value="Semua Kategori">Semua Kategori</option>
-              {KATEGORI_OPTIONS.map((option) => (
+              {kategoriOptions.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
@@ -850,7 +823,37 @@ export default function KelolaBooking() {
           </div>
         </div>
 
-        {rows.length === 0 ? (
+        {loadingBookings ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <Icon
+              icon="lucide:loader-circle"
+              className="h-7 w-7 animate-spin text-primary"
+            />
+            <p className="mt-4 text-lg font-semibold text-gray-900">
+              Memuat booking...
+            </p>
+          </div>
+        ) : bookingsError && rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+              <Icon icon="lucide:alert-circle" className="h-6 w-6 text-red-500" />
+            </div>
+            <p className="mt-4 text-[15px] font-semibold text-black">
+              Gagal memuat booking
+            </p>
+            <p className="mt-1 text-[13px] font-medium text-black/50">
+              {bookingsError}
+            </p>
+            <button
+              type="button"
+              onClick={loadBookings}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
+            >
+              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+              Coba Lagi
+            </button>
+          </div>
+        ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03]">
               <Icon icon="lucide:search-x" className="h-6 w-6 text-black/30" />
@@ -907,7 +910,7 @@ export default function KelolaBooking() {
                     const canCheckIn = row.status === "Belum Check-in";
                     return (
                       <tr
-                        key={row.id}
+                        key={row.bookingId}
                         className="border-b border-black/10 last:border-0"
                       >
                         <td className={tdClass}>
@@ -936,7 +939,10 @@ export default function KelolaBooking() {
                         <td className={`${tdClass} text-right`}>
                           <button
                             type="button"
-                            onClick={() => setCheckInTarget(row)}
+                            onClick={() => {
+                              setCheckInError("");
+                              setCheckInTarget(row);
+                            }}
                             disabled={!canCheckIn}
                             title={
                               canCheckIn
@@ -1012,7 +1018,9 @@ export default function KelolaBooking() {
         )}
       </section>
 
-      {qrOpen && <QrScannerModal onClose={() => setQrOpen(false)} />}
+      {qrOpen && (
+        <QrScannerModal onClose={() => setQrOpen(false)} onScan={handleQrScan} />
+      )}
 
       {detailTarget && (
         <BookingDetail
@@ -1026,6 +1034,8 @@ export default function KelolaBooking() {
           ticket={checkInTarget}
           onConfirm={handleConfirmCheckIn}
           onCancel={() => setCheckInTarget(null)}
+          loading={checkInLoading}
+          error={checkInError}
         />
       )}
     </section>

@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
-import { useMeeFood } from "../../../context/useMeeFood.js";
+import QRCode from "react-qr-code";
+import { useAuth } from "../../../context/authContext.js";
 import {
   formatRupiah,
   isSameDay,
@@ -10,7 +11,6 @@ import {
 } from "../../../data/meeFood.js";
 import {
   AdminModal,
-  DummyQrCode,
   fieldClass,
   FilterSelect,
   OrderStatusBadge,
@@ -34,8 +34,61 @@ function StatCard({ label, value, icon }) {
   );
 }
 
-function QrPaymentModal({ order, onConfirm, onClose }) {
+function toDate(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function statusDariPaymentStatus(paymentStatus, status) {
+  if (paymentStatus === "berhasil") return "Selesai";
+  if (paymentStatus === "menunggu_pembayaran") return "Menunggu Pembayaran";
+  if (paymentStatus) return "Gagal";
+  return status || "Menunggu Pembayaran";
+}
+
+function mapOrder(row) {
+  return {
+    id: row?.id || "-",
+    pesananId: row?.pesananId ? String(row.pesananId) : null,
+    transaksiId: row?.transaksiId ? String(row.transaksiId) : null,
+    transactionCode: row?.transactionCode || "",
+    midtransOrderId: row?.midtransOrderId || null,
+    createdAt: toDate(row?.createdAt),
+    namaPemesan: row?.namaPemesan || "-",
+    email: row?.email || "-",
+    meja: row?.meja || "-",
+    items: (row?.items || []).map((item) => ({
+      menuId: item?.menuId ? String(item.menuId) : "",
+      nama: item?.nama || "-",
+      jumlah: Number(item?.jumlah) || 0,
+      harga: Number(item?.harga) || 0,
+    })),
+    total: Number(row?.total) || 0,
+    metodePembayaran: row?.metodePembayaran || "-",
+    paymentStatus: row?.paymentStatus || null,
+    status: statusDariPaymentStatus(row?.paymentStatus, row?.status),
+    qrUrl: row?.qrUrl || "",
+    qrString: row?.qrString || "",
+    deeplink: row?.deeplink || "",
+    redirectUrl: row?.redirectUrl || "",
+    actions: row?.actions || [],
+    expiresAt: row?.expiresAt || null,
+  };
+}
+
+function formatTanggal(value) {
+  if (!value) return "-";
+  return value.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function QrPaymentModal({ order, onClose }) {
   const paid = order.status === "Selesai";
+  const qrLink = order.deeplink || order.redirectUrl || "";
 
   return (
     <AdminModal
@@ -47,7 +100,19 @@ function QrPaymentModal({ order, onConfirm, onClose }) {
     >
       <div className="px-5 py-5 sm:px-6">
         <div className="mx-auto flex h-52 w-52 items-center justify-center rounded-xl border border-black/10 bg-white p-3">
-          <DummyQrCode value={order.qrValue} />
+          {paid ? (
+            <Icon icon="lucide:check-circle-2" className="h-16 w-16 text-emerald-500" />
+          ) : order.qrUrl ? (
+            <img
+              src={order.qrUrl}
+              alt="Kode QR pembayaran"
+              className="h-full w-full object-contain"
+            />
+          ) : order.qrString ? (
+            <QRCode value={order.qrString} size={180} style={{ width: "100%", height: "100%" }} />
+          ) : (
+            <Icon icon="lucide:qr-code" className="h-16 w-16 text-black/30" />
+          )}
         </div>
         <p className="m-0 mt-4 text-center text-[13px] font-semibold text-black">
           {order.id}
@@ -56,8 +121,20 @@ function QrPaymentModal({ order, onConfirm, onClose }) {
           {order.namaPemesan} • {formatRupiah(order.total)}
         </p>
         <p className="m-0 mt-2 text-center text-[11px] font-medium text-black/40">
-          QR Code dummy untuk simulasi pembayaran.
+          {paid
+            ? "Pembayaran sudah berhasil."
+            : "Pindai QR ini dengan aplikasi pembayaran. Status akan terkonfirmasi otomatis."}
         </p>
+        {qrLink && !paid && (
+          <a
+            href={qrLink}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
+          >
+            Buka Pembayaran
+          </a>
+        )}
         <div className="mt-3 flex justify-center">
           <OrderStatusBadge status={order.status} />
         </div>
@@ -66,25 +143,16 @@ function QrPaymentModal({ order, onConfirm, onClose }) {
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-black/25 hover:text-black"
+          className="rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:bg-black/25 hover:text-black"
         >
           Tutup
         </button>
-        {!paid && (
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
-          >
-            Konfirmasi Pembayaran
-          </button>
-        )}
       </div>
     </AdminModal>
   );
 }
 
-function CashPaymentDialog({ order, onConfirm, onClose }) {
+function CashPaymentDialog({ order, onConfirm, onClose, loading = false, error = "" }) {
   return (
     <AdminModal
       open
@@ -115,21 +183,153 @@ function CashPaymentDialog({ order, onConfirm, onClose }) {
         <p className="m-0 mt-4 text-sm font-semibold text-black">
           Apakah pembayaran sudah diterima?
         </p>
+        {error && (
+          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[12px] font-medium text-red-600">
+            {error}
+          </p>
+        )}
       </div>
       <div className="flex items-center justify-end gap-2 border-t border-black/10 px-5 py-4 sm:px-6">
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-black/25 hover:text-black"
+          disabled={loading}
+          className="rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-black/25 hover:text-black disabled:cursor-not-allowed disabled:opacity-60"
         >
           Belum Bayar
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
+          disabled={loading}
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Sudah Bayar
+          {loading ? "Memproses..." : "Sudah Bayar"}
+        </button>
+      </div>
+    </AdminModal>
+  );
+}
+
+function DetailItem({ label, children }) {
+  return (
+    <div>
+      <dt className="text-[12px] font-semibold text-black/40">{label}</dt>
+      <dd className="mt-1 text-[14px] font-semibold text-black">{children}</dd>
+    </div>
+  );
+}
+
+function OrderDetailModal({ order, onClose }) {
+  return (
+    <AdminModal
+      open
+      title="Detail Pesanan"
+      description={order.id}
+      onClose={onClose}
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[12px] font-semibold text-black/40">
+              Kode Pesanan
+            </p>
+            <p className="mt-1 text-[16px] font-bold text-black">{order.id}</p>
+          </div>
+          <OrderStatusBadge status={order.status} />
+        </div>
+
+        <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-4 border-t border-black/10 pt-5 sm:grid-cols-2">
+          <DetailItem label="Kode Transaksi">
+            {order.transactionCode || order.midtransOrderId || "-"}
+          </DetailItem>
+          <DetailItem label="Nama Pemesan">{order.namaPemesan}</DetailItem>
+          <DetailItem label="Email Pemesan">{order.email}</DetailItem>
+          <DetailItem label="Nomor Meja/Ruangan">{order.meja}</DetailItem>
+          <DetailItem label="Tanggal Pesanan">
+            {formatTanggal(order.createdAt)}
+          </DetailItem>
+          <DetailItem label="Metode Pembayaran">
+            {order.metodePembayaran}
+          </DetailItem>
+          <DetailItem label="Status Pembayaran">
+            <OrderStatusBadge status={order.status} />
+          </DetailItem>
+          <DetailItem label="Total Pembayaran">
+            {formatRupiah(order.total)}
+          </DetailItem>
+        </dl>
+
+        <div className="mt-6">
+          <h4 className="m-0 text-[14px] font-bold text-black">
+            Rincian Mee Food
+          </h4>
+          <div className="mt-4 overflow-x-auto rounded-xl border border-black/10">
+            <table className="w-full min-w-[420px] border-collapse">
+              <thead>
+                <tr className="border-b border-black/10 bg-black/[0.015]">
+                  <th scope="col" className={thClass}>
+                    Menu
+                  </th>
+                  <th scope="col" className={`${thClass} text-right`}>
+                    Jumlah
+                  </th>
+                  <th scope="col" className={`${thClass} text-right`}>
+                    Harga
+                  </th>
+                  <th scope="col" className={`${thClass} text-right`}>
+                    Subtotal
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {order.items.length > 0 ? (
+                  order.items.map((item, index) => (
+                    <tr
+                      key={`${item.menuId || item.nama}-${index}`}
+                      className="border-b border-black/10 last:border-0"
+                    >
+                      <td className={tdClass}>{item.nama}</td>
+                      <td className={`${tdClass} text-right text-black/70`}>
+                        {item.jumlah}
+                      </td>
+                      <td className={`${tdClass} text-right text-black/70`}>
+                        {formatRupiah(item.harga)}
+                      </td>
+                      <td className={`${tdClass} text-right`}>
+                        {formatRupiah(item.harga * item.jumlah)}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4} className={`${tdClass} text-center text-black/50`}>
+                      Belum ada rincian item.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.015] px-4 py-3">
+            <span className="text-[13px] font-semibold text-black/50">
+              Total Pembayaran
+            </span>
+            <span className="text-[15px] font-bold text-primary">
+              {formatRupiah(order.total)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end border-t border-black/10 px-5 py-4 sm:px-6">
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center justify-center rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5"
+        >
+          Tutup
         </button>
       </div>
     </AdminModal>
@@ -137,13 +337,107 @@ function CashPaymentDialog({ order, onConfirm, onClose }) {
 }
 
 export default function KelolaMeeFood() {
-  const { orders, confirmPayment } = useMeeFood();
+  const { authFetch } = useAuth();
   const navigate = useNavigate();
 
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Semua Status");
   const [qrTarget, setQrTarget] = useState(null);
   const [cashTarget, setCashTarget] = useState(null);
+  const [detailTarget, setDetailTarget] = useState(null);
+  const [cashLoading, setCashLoading] = useState(false);
+  const [cashError, setCashError] = useState("");
+  const pollingRef = useRef(false);
+
+  const fetchOrders = useCallback(async () => {
+    const response = await authFetch("/admin/meefood/orders");
+    const data = Array.isArray(response?.data) ? response.data : [];
+    return data.map(mapOrder);
+  }, [authFetch]);
+
+  const loadOrders = useCallback(async () => {
+    try {
+      setOrders(await fetchOrders());
+      setOrdersError("");
+    } catch (err) {
+      setOrdersError(err?.message || "Gagal memuat pesanan Mee Food.");
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, [fetchOrders]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function muatPesanan() {
+      try {
+        const data = await fetchOrders();
+        if (!active) return;
+        setOrders(data);
+        setOrdersError("");
+      } catch (err) {
+        if (active) setOrdersError(err?.message || "Gagal memuat pesanan Mee Food.");
+      } finally {
+        if (active) setLoadingOrders(false);
+      }
+    }
+
+    muatPesanan();
+
+    return () => {
+      active = false;
+    };
+  }, [fetchOrders]);
+
+  useEffect(() => {
+    const orderId = qrTarget?.midtransOrderId;
+    if (!orderId || qrTarget?.paymentStatus !== "menunggu_pembayaran") {
+      return undefined;
+    }
+
+    let active = true;
+
+    async function periksaSekali() {
+      if (pollingRef.current) return;
+      pollingRef.current = true;
+
+      try {
+        const response = await authFetch(`/pembayaran/${orderId}/status`);
+        const data = response?.data ?? response;
+        if (!active) return;
+
+        const paymentStatus = data?.paymentStatus;
+        const nextStatus = statusDariPaymentStatus(paymentStatus);
+        setOrders((current) =>
+          current.map((order) =>
+            order.midtransOrderId === orderId
+              ? { ...order, paymentStatus, status: nextStatus }
+              : order,
+          ),
+        );
+        setQrTarget((current) =>
+          current && current.midtransOrderId === orderId
+            ? { ...current, paymentStatus, status: nextStatus }
+            : current,
+        );
+      } catch {
+        // Polling berikutnya akan mencoba lagi.
+      } finally {
+        pollingRef.current = false;
+      }
+    }
+
+    periksaSekali();
+    const interval = setInterval(periksaSekali, 5000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [qrTarget?.midtransOrderId, qrTarget?.paymentStatus, authFetch]);
 
   const stats = useMemo(() => {
     const current = new Date();
@@ -163,13 +457,15 @@ export default function KelolaMeeFood() {
       .filter((order) => {
         const matchSearch =
           !query ||
+          order.id.toLowerCase().includes(query) ||
           order.namaPemesan.toLowerCase().includes(query) ||
+          order.email.toLowerCase().includes(query) ||
           order.meja.toLowerCase().includes(query);
         const matchStatus =
           status === "Semua Status" || order.status === status;
         return matchSearch && matchStatus;
       })
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
   }, [orders, search, status]);
 
   const filtersActive = search.trim() !== "" || status !== "Semua Status";
@@ -177,6 +473,25 @@ export default function KelolaMeeFood() {
   const resetFilters = () => {
     setSearch("");
     setStatus("Semua Status");
+  };
+
+  const handleConfirmCash = async () => {
+    if (!cashTarget || cashLoading) return;
+    setCashLoading(true);
+    setCashError("");
+
+    try {
+      await authFetch(`/admin/meefood/orders/${cashTarget.pesananId}/confirm-cash`, {
+        method: "POST",
+        body: {},
+      });
+      setCashTarget(null);
+      await loadOrders();
+    } catch (err) {
+      setCashError(err?.message || "Gagal mengonfirmasi pembayaran.");
+    } finally {
+      setCashLoading(false);
+    }
   };
 
   return (
@@ -250,6 +565,7 @@ export default function KelolaMeeFood() {
               label="Filter status pesanan"
               className="w-full sm:w-52"
             >
+              <option value="Semua Status">Semua Status</option>
               {STATUS_PESANAN_OPTIONS.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -269,7 +585,37 @@ export default function KelolaMeeFood() {
           </div>
         </div>
 
-        {rows.length === 0 ? (
+        {loadingOrders ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <Icon
+              icon="lucide:loader-circle"
+              className="h-7 w-7 animate-spin text-primary"
+            />
+            <p className="mt-4 text-lg font-semibold text-gray-900">
+              Memuat pesanan...
+            </p>
+          </div>
+        ) : ordersError && rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+              <Icon icon="lucide:alert-circle" className="h-6 w-6 text-red-500" />
+            </div>
+            <p className="mt-4 text-[15px] font-semibold text-black">
+              Gagal memuat pesanan
+            </p>
+            <p className="mt-1 text-[13px] font-medium text-black/50">
+              {ordersError}
+            </p>
+            <button
+              type="button"
+              onClick={loadOrders}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
+            >
+              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+              Coba Lagi
+            </button>
+          </div>
+        ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03]">
               <Icon icon="lucide:search-x" className="h-6 w-6 text-black/30" />
@@ -312,12 +658,15 @@ export default function KelolaMeeFood() {
                   <th scope="col" className={thClass}>
                     Nomor Meja/Ruangan
                   </th>
+                  <th scope="col" className={`${thClass} text-right`}>
+                    Aksi
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((order) => (
                   <tr
-                    key={order.id}
+                    key={order.pesananId || order.id}
                     className="border-b border-black/10 last:border-0"
                   >
                     <td className={tdClass}>
@@ -334,7 +683,10 @@ export default function KelolaMeeFood() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => setCashTarget(order)}
+                          onClick={() => {
+                            setCashError("");
+                            setCashTarget(order);
+                          }}
                           aria-label={`Konfirmasi pembayaran tunai ${order.id}`}
                           title={`Konfirmasi pembayaran tunai ${order.id}`}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
@@ -347,7 +699,7 @@ export default function KelolaMeeFood() {
                     <td className={tdClass}>
                       <div className="flex max-w-[280px] flex-col gap-0.5">
                         {order.items.slice(0, 2).map((item, index) => (
-                          <span key={`${item.menuId}-${index}`}>
+                          <span key={`${item.menuId || item.nama}-${index}`}>
                             {item.nama} ({item.jumlah}x)
                           </span>
                         ))}
@@ -363,6 +715,17 @@ export default function KelolaMeeFood() {
                       <OrderStatusBadge status={order.status} />
                     </td>
                     <td className={`${tdClass} text-black/70`}>{order.meja}</td>
+                    <td className={`${tdClass} text-right`}>
+                      <button
+                        type="button"
+                        onClick={() => setDetailTarget(order)}
+                        aria-label={`Lihat detail pesanan ${order.id}`}
+                        title={`Lihat detail pesanan ${order.id}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+                      >
+                        <Icon icon="lucide:eye" className="h-4 w-4" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -372,24 +735,23 @@ export default function KelolaMeeFood() {
       </section>
 
       {qrTarget && (
-        <QrPaymentModal
-          order={qrTarget}
-          onConfirm={() => {
-            confirmPayment(qrTarget.id);
-            setQrTarget(null);
-          }}
-          onClose={() => setQrTarget(null)}
-        />
+        <QrPaymentModal order={qrTarget} onClose={() => setQrTarget(null)} />
       )}
 
       {cashTarget && (
         <CashPaymentDialog
           order={cashTarget}
-          onConfirm={() => {
-            confirmPayment(cashTarget.id);
-            setCashTarget(null);
-          }}
+          onConfirm={handleConfirmCash}
           onClose={() => setCashTarget(null)}
+          loading={cashLoading}
+          error={cashError}
+        />
+      )}
+
+      {detailTarget && (
+        <OrderDetailModal
+          order={detailTarget}
+          onClose={() => setDetailTarget(null)}
         />
       )}
     </section>

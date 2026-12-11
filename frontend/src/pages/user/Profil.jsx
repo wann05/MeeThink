@@ -1,13 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
-
-const INITIAL_USER = {
-  name: "User Testing Profile",
-  email: "profile@example.com",
-  phone: "081234567890",
-  profilePicture: null,
-  joinedAt: "2026-12-01",
-};
+import { useAuth } from "../../context/authContext.js";
 
 const NAMA_BULAN = [
   "Januari",
@@ -24,31 +17,20 @@ const NAMA_BULAN = [
   "Desember",
 ];
 
-function formatTanggal(isoDate) {
-  const [year, month, day] = isoDate.split("-");
-  const namaBulan = NAMA_BULAN[Number(month) - 1];
-
-  if (!year || !month || !day || !namaBulan) {
-    return isoDate;
-  }
-
-  return `${day.padStart(2, "0")} ${namaBulan} ${year}`;
+function formatTanggal(value) {
+  if (!value) return "-";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return `${String(date.getDate()).padStart(2, "0")} ${NAMA_BULAN[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 function validateForm(form) {
   const errors = {};
   const name = form.name.trim();
-  const email = form.email.trim();
   const phone = form.phone.trim();
 
   if (!name) {
     errors.name = "Nama lengkap wajib diisi.";
-  }
-
-  if (!email) {
-    errors.email = "Email wajib diisi.";
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = "Format email tidak valid.";
   }
 
   if (!phone) {
@@ -64,6 +46,16 @@ function validateForm(form) {
   }
 
   return errors;
+}
+
+function mapUser(row) {
+  return {
+    name: row?.name || "",
+    email: row?.email || "",
+    phone: row?.phone || "",
+    profilePicture: row?.profilePicture || row?.photo_url || null,
+    joinedAt: row?.joinedAt || row?.created_at || null,
+  };
 }
 
 const INPUT_CLASS =
@@ -129,26 +121,72 @@ function InfoRow({ label, value }) {
 }
 
 export default function Profil() {
-  const [user, setUser] = useState(INITIAL_USER);
+  const { user: authUser, loading: authLoading, authFetch, refreshSession } = useAuth();
+  const [user, setUser] = useState(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [profileError, setProfileError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
-  const [form, setForm] = useState({
-    name: INITIAL_USER.name,
-    email: INITIAL_USER.email,
-    phone: INITIAL_USER.phone,
-  });
-  const [photoPreview, setPhotoPreview] = useState(
-    INITIAL_USER.profilePicture,
-  );
+  const [form, setForm] = useState({ name: "", phone: "" });
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [saving, setSaving] = useState(false);
   const fileInputRef = useRef(null);
+  const photoPreviewRef = useRef(null);
 
-  const displayedPhoto = isEditing ? photoPreview : user.profilePicture;
-  const isPhotoChanged = photoPreview !== user.profilePicture;
+  useEffect(() => {
+    if (authLoading) return undefined;
+
+    let active = true;
+
+    async function muatProfil() {
+      if (!authUser) {
+        setLoadingProfile(false);
+        return;
+      }
+
+      try {
+        const response = await authFetch("/auth/me");
+        const mapped = mapUser(response?.user ?? authUser);
+        if (!active) return;
+        setUser(mapped);
+        setForm({ name: mapped.name, phone: mapped.phone });
+        setPhotoPreview(mapped.profilePicture);
+      } catch (err) {
+        if (active) setProfileError(err?.message || "Gagal memuat profil.");
+      } finally {
+        if (active) setLoadingProfile(false);
+      }
+    }
+
+    muatProfil();
+
+    return () => {
+      active = false;
+    };
+  }, [authUser, authLoading, authFetch]);
+
+  useEffect(() => {
+    photoPreviewRef.current = photoPreview;
+  }, [photoPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreviewRef.current?.startsWith("blob:")) {
+        URL.revokeObjectURL(photoPreviewRef.current);
+      }
+    };
+  }, []);
+
+  const displayedPhoto = isEditing ? photoPreview : user?.profilePicture;
+  const isPhotoChanged = Boolean(photoFile);
 
   const handleStartEdit = () => {
-    setForm({ name: user.name, email: user.email, phone: user.phone });
+    if (!user) return;
+    setForm({ name: user.name, phone: user.phone });
     setPhotoPreview(user.profilePicture);
+    setPhotoFile(null);
     setErrors({});
     setSuccessMessage("");
     setIsEditing(true);
@@ -159,8 +197,11 @@ export default function Profil() {
   };
 
   const handleCancelEdit = () => {
-    setForm({ name: user.name, email: user.email, phone: user.phone });
+    if (!user) return;
+    if (photoPreview?.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
+    setForm({ name: user.name, phone: user.phone });
     setPhotoPreview(user.profilePicture);
+    setPhotoFile(null);
     setErrors({});
     setIsEditing(false);
 
@@ -194,25 +235,32 @@ export default function Profil() {
       event.target.value = "";
       return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors((current) => ({
+        ...current,
+        photo: "Ukuran foto maksimal 5 MB.",
+      }));
+      event.target.value = "";
+      return;
+    }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPhotoPreview(
-        typeof reader.result === "string" ? reader.result : null,
-      );
-      setErrors((current) => {
-        if (!current.photo) return current;
-        const next = { ...current };
-        delete next.photo;
-        return next;
-      });
-    };
-    reader.readAsDataURL(file);
+    if (photoPreview?.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
+    const previewUrl = URL.createObjectURL(file);
+    setPhotoPreview(previewUrl);
+    setPhotoFile(file);
+    setErrors((current) => {
+      if (!current.photo) return current;
+      const next = { ...current };
+      delete next.photo;
+      return next;
+    });
     event.target.value = "";
   };
 
   const handleCancelPhoto = () => {
-    setPhotoPreview(user.profilePicture);
+    if (photoPreview?.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(user?.profilePicture ?? null);
+    setPhotoFile(null);
     setErrors((current) => {
       if (!current.photo) return current;
       const next = { ...current };
@@ -225,26 +273,41 @@ export default function Profil() {
     }
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving) return;
 
     const nextErrors = validateForm(form);
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) return;
 
-    setUser((current) => ({
-      ...current,
-      name: form.name.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      profilePicture: photoPreview,
-    }));
-    setIsEditing(false);
-    setSuccessMessage("Perubahan profil berhasil disimpan.");
+    setSaving(true);
 
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+    try {
+      const formData = new FormData();
+      formData.append("name", form.name.trim());
+      formData.append("phone", form.phone.trim());
+      if (photoFile) {
+        formData.append("foto", photoFile, photoFile.name);
+      }
+
+      const response = await authFetch("/auth/profile", {
+        method: "PUT",
+        body: formData,
+      });
+      const mapped = mapUser(response?.user);
+      setUser(mapped);
+      setForm({ name: mapped.name, phone: mapped.phone });
+      setPhotoPreview(mapped.profilePicture);
+      setPhotoFile(null);
+      setIsEditing(false);
+      setSuccessMessage("Perubahan profil berhasil disimpan.");
+      await refreshSession().catch(() => null);
+    } catch (err) {
+      setErrors({ submit: err?.message || "Gagal menyimpan profil." });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -269,172 +332,196 @@ export default function Profil() {
         </p>
       )}
 
-      <div className="max-w-3xl">
-        <div className="rounded-xl border border-black/10 bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
-            {/* Foto profil */}
-            <div className="flex flex-col items-center gap-3 sm:w-40 sm:shrink-0">
-              <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-thin-purple">
-                {displayedPhoto ? (
-                  <img
-                    src={displayedPhoto}
-                    alt={`Foto profil ${user.name}`}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <Icon
-                    icon="reicon:user-filled"
-                    aria-hidden="true"
-                    className="h-11 w-11 text-primary"
-                  />
-                )}
-              </div>
-
-              {isEditing && (
-                <div className="flex flex-col items-center gap-2">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoChange}
-                    className="sr-only"
-                    aria-label="Pilih foto profil"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                  >
-                    <Icon
-                      icon="bx:camera"
-                      aria-hidden="true"
-                      className="h-4 w-4"
+      {loadingProfile ? (
+        <p className="text-sm font-medium text-black/50">Memuat profil...</p>
+      ) : profileError || !user ? (
+        <p className="text-sm font-medium text-red-600">
+          {profileError || "Profil tidak ditemukan."}
+        </p>
+      ) : (
+        <div className="max-w-3xl">
+          <div className="rounded-xl border border-black/10 bg-white p-6 sm:p-8">
+            <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
+              {/* Foto profil */}
+              <div className="flex flex-col items-center gap-3 sm:w-40 sm:shrink-0">
+                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-thin-purple">
+                  {displayedPhoto ? (
+                    <img
+                      src={displayedPhoto}
+                      alt={`Foto profil ${user.name}`}
+                      className="h-full w-full object-cover"
                     />
-                    Ganti Foto
-                  </button>
-
-                  {isPhotoChanged && (
-                    <button
-                      type="button"
-                      onClick={handleCancelPhoto}
-                      className="text-xs font-medium text-black/50 transition-colors hover:text-primary"
-                    >
-                      Batalkan foto
-                    </button>
-                  )}
-
-                  {errors.photo && (
-                    <p className="text-center text-xs font-medium text-primary">
-                      {errors.photo}
-                    </p>
+                  ) : (
+                    <Icon
+                      icon="reicon:user-filled"
+                      aria-hidden="true"
+                      className="h-11 w-11 text-primary"
+                    />
                   )}
                 </div>
-              )}
-            </div>
 
-            {/* Informasi / form */}
-            <div className="min-w-0 flex-1">
-              {!isEditing ? (
-                <>
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium leading-[1.5] text-black/50">
-                        Nama Lengkap
-                      </p>
-                      <h3 className="m-0 mt-1 break-words text-xl font-bold leading-[1.3] tracking-tight text-black sm:text-2xl">
-                        {user.name}
-                      </h3>
-                    </div>
-
+                {isEditing && (
+                  <div className="flex flex-col items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoChange}
+                      className="sr-only"
+                      aria-label="Pilih foto profil"
+                    />
                     <button
                       type="button"
-                      onClick={handleStartEdit}
-                      className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                     >
                       <Icon
-                        icon="bx:edit"
+                        icon="bx:camera"
                         aria-hidden="true"
                         className="h-4 w-4"
                       />
-                      Edit Profil
+                      Ganti Foto
                     </button>
+
+                    {isPhotoChanged && (
+                      <button
+                        type="button"
+                        onClick={handleCancelPhoto}
+                        className="text-xs font-medium text-black/50 transition-colors hover:text-primary"
+                      >
+                        Batalkan foto
+                      </button>
+                    )}
+
+                    {errors.photo && (
+                      <p className="text-center text-xs font-medium text-primary">
+                        {errors.photo}
+                      </p>
+                    )}
                   </div>
+                )}
+              </div>
 
-                  <dl className="mt-6 divide-y divide-black/10">
-                    <InfoRow label="Email" value={user.email} />
-                    <InfoRow label="Nomor Telepon" value={user.phone} />
-                    <InfoRow
-                      label="Tanggal Bergabung"
-                      value={formatTanggal(user.joinedAt)}
-                    />
-                  </dl>
-                </>
-              ) : (
-                <form onSubmit={handleSubmit} noValidate>
-                  <div className="space-y-5">
-                    <ProfileField
-                      id="name"
-                      label="Nama Lengkap"
-                      value={form.name}
-                      onChange={handleFieldChange("name")}
-                      error={errors.name}
-                      placeholder="Masukkan nama lengkap"
-                      autoComplete="name"
-                    />
-                    <ProfileField
-                      id="email"
-                      label="Email"
-                      type="email"
-                      value={form.email}
-                      onChange={handleFieldChange("email")}
-                      error={errors.email}
-                      placeholder="Masukkan alamat email"
-                      autoComplete="email"
-                      inputMode="email"
-                    />
-                    <ProfileField
-                      id="phone"
-                      label="Nomor Telepon"
-                      type="tel"
-                      value={form.phone}
-                      onChange={handleFieldChange("phone")}
-                      error={errors.phone}
-                      placeholder="Masukkan nomor telepon"
-                      autoComplete="tel"
-                      inputMode="tel"
-                    />
+              {/* Informasi / form */}
+              <div className="min-w-0 flex-1">
+                {!isEditing ? (
+                  <>
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium leading-[1.5] text-black/50">
+                          Nama Lengkap
+                        </p>
+                        <h3 className="m-0 mt-1 break-words text-xl font-bold leading-[1.3] tracking-tight text-black sm:text-2xl">
+                          {user.name}
+                        </h3>
+                      </div>
 
-                    <div>
-                      <p className="mb-1.5 text-sm font-medium leading-[1.5] text-black/50">
-                        Tanggal Bergabung
-                      </p>
-                      <p className="text-sm font-semibold leading-[1.5] text-black sm:text-base">
-                        {formatTanggal(user.joinedAt)}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={handleStartEdit}
+                        className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto"
+                      >
+                        <Icon
+                          icon="bx:edit"
+                          aria-hidden="true"
+                          className="h-4 w-4"
+                        />
+                        Edit Profil
+                      </button>
                     </div>
-                  </div>
 
-                  <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={handleCancelEdit}
-                      className="inline-flex w-full items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto"
-                    >
-                      Batal
-                    </button>
-                    <button
-                      type="submit"
-                      className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto"
-                    >
-                      Simpan Perubahan
-                    </button>
-                  </div>
-                </form>
-              )}
+                    <dl className="mt-6 divide-y divide-black/10">
+                      <InfoRow label="Email" value={user.email} />
+                      <InfoRow label="Nomor Telepon" value={user.phone || "-"} />
+                      <InfoRow
+                        label="Tanggal Bergabung"
+                        value={formatTanggal(user.joinedAt)}
+                      />
+                    </dl>
+                  </>
+                ) : (
+                  <form onSubmit={handleSubmit} noValidate>
+                    <div className="space-y-5">
+                      <ProfileField
+                        id="name"
+                        label="Nama Lengkap"
+                        value={form.name}
+                        onChange={handleFieldChange("name")}
+                        error={errors.name}
+                        placeholder="Masukkan nama lengkap"
+                        autoComplete="name"
+                      />
+
+                      <div>
+                        <label
+                          htmlFor="email"
+                          className="mb-1.5 block text-sm font-medium leading-[1.5] text-black/50"
+                        >
+                          Email
+                        </label>
+                        <p
+                          id="email"
+                          className="w-full break-words rounded-lg border border-black/10 bg-black/[0.015] px-3.5 py-2.5 text-sm font-semibold text-black"
+                        >
+                          {user.email}
+                        </p>
+                        <p className="mt-1.5 text-xs font-medium leading-[1.5] text-black/50">
+                          Email hanya dapat diubah di Pengaturan.
+                        </p>
+                      </div>
+
+                      <ProfileField
+                        id="phone"
+                        label="Nomor Telepon"
+                        type="tel"
+                        value={form.phone}
+                        onChange={handleFieldChange("phone")}
+                        error={errors.phone}
+                        placeholder="Masukkan nomor telepon"
+                        autoComplete="tel"
+                        inputMode="tel"
+                      />
+
+                      <div>
+                        <p className="mb-1.5 text-sm font-medium leading-[1.5] text-black/50">
+                          Tanggal Bergabung
+                        </p>
+                        <p className="text-sm font-semibold leading-[1.5] text-black sm:text-base">
+                          {formatTanggal(user.joinedAt)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {errors.submit && (
+                      <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[13px] font-medium text-red-600">
+                        {errors.submit}
+                      </p>
+                    )}
+
+                    <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                      <button
+                        type="button"
+                        onClick={handleCancelEdit}
+                        disabled={saving}
+                        className="inline-flex w-full items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={saving}
+                        className="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                      >
+                        {saving ? "Menyimpan..." : "Simpan Perubahan"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

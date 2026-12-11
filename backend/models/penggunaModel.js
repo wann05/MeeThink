@@ -29,12 +29,75 @@ export const findPenggunaForLogin = async (email) => {
 
 export const findPenggunaById = async (id) => {
   const { rows } = await pool.query(
-    `SELECT id, name, email, role, google_id, email_verified_at
+    `SELECT id, name, email, phone, photo_url, role, google_id, email_verified_at, created_at
      FROM pengguna
      WHERE id = $1 AND deleted_at IS NULL`,
     [id],
   );
   return rows[0];
+};
+
+export const findPenggunaAuthById = async (id) => {
+  const { rows } = await pool.query(
+    `SELECT id, name, email, phone, photo_url, password_hash, role,
+            google_id, email_verified_at, created_at
+     FROM pengguna
+     WHERE id = $1 AND deleted_at IS NULL`,
+    [id],
+  );
+  return rows[0];
+};
+
+export const updateProfil = async (id, { name, phone, photoUrl }) => {
+  const { rows } = await pool.query(
+    `UPDATE pengguna
+     SET name = $2, phone = $3, photo_url = $4, updated_at = now()
+     WHERE id = $1 AND deleted_at IS NULL
+     RETURNING id, name, email, phone, photo_url, role, email_verified_at, created_at`,
+    [id, name, phone, photoUrl],
+  );
+  return rows[0];
+};
+
+export const updateEmailById = async (id, newEmail) => {
+  const { rows } = await pool.query(
+    `UPDATE pengguna
+     SET email = $2, email_verified_at = now(), updated_at = now()
+     WHERE id = $1 AND deleted_at IS NULL
+     RETURNING id, name, email, phone, photo_url, role, email_verified_at, created_at`,
+    [id, newEmail],
+  );
+  return rows[0];
+};
+
+export const hapusAkunPengguna = async (userId, client = pool) => {
+  await client.query(
+    "UPDATE booking SET checked_in_by = NULL WHERE checked_in_by = $1",
+    [userId],
+  );
+  await client.query(
+    "UPDATE transaksi SET confirmed_by = NULL WHERE confirmed_by = $1",
+    [userId],
+  );
+  await client.query(
+    `DELETE FROM item_pesanan_meefood
+     WHERE order_id IN (SELECT id FROM pesanan_meefood WHERE created_by = $1 OR booking_id IN (SELECT id FROM booking WHERE user_id = $1))`,
+    [userId],
+  );
+  await client.query(
+    `DELETE FROM transaksi
+     WHERE user_id = $1
+        OR booking_id IN (SELECT id FROM booking WHERE user_id = $1)
+        OR meefood_order_id IN (SELECT id FROM pesanan_meefood WHERE created_by = $1 OR booking_id IN (SELECT id FROM booking WHERE user_id = $1))`,
+    [userId],
+  );
+  await client.query(
+    "DELETE FROM pesanan_meefood WHERE created_by = $1 OR booking_id IN (SELECT id FROM booking WHERE user_id = $1)",
+    [userId],
+  );
+  await client.query("DELETE FROM token_verifikasi WHERE user_id = $1", [userId]);
+  await client.query("DELETE FROM booking WHERE user_id = $1", [userId]);
+  await client.query("DELETE FROM pengguna WHERE id = $1", [userId]);
 };
 
 export const updatePassword = async (id, passwordHash) => {

@@ -3,19 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
 
-const CURRENT_EMAIL = "wandy@example.com";
-
 const INPUT_CLASS =
   "w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm font-medium text-black outline-none transition-colors placeholder:text-black/25 focus:ring-2 focus:ring-primary/20";
 
 const BUTTON_PRIMARY =
-  "inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto";
+  "inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
 
 const BUTTON_SECONDARY =
-  "inline-flex w-full items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto";
+  "inline-flex w-full items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
 
 const BUTTON_DANGER =
-  "inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 sm:w-auto";
+  "inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
 
 function Modal({ title, description, onClose, children }) {
   useEffect(() => {
@@ -82,6 +80,17 @@ function SuccessMessage({ children }) {
         className="mt-0.5 h-4 w-4 shrink-0"
       />
       <span>{children}</span>
+    </p>
+  );
+}
+
+function ErrorMessage({ children }) {
+  return (
+    <p
+      role="alert"
+      className="rounded-lg bg-red-50 px-3 py-2.5 text-[13px] font-medium leading-[1.5] text-red-600"
+    >
+      {children}
     </p>
   );
 }
@@ -191,15 +200,18 @@ function PasswordField({
   );
 }
 
-function PasswordModal({ onClose }) {
+function PasswordModal({ onClose, authFetch, onForgotPassword }) {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
 
     const nextErrors = {};
 
@@ -208,6 +220,8 @@ function PasswordModal({ onClose }) {
     }
     if (!newPassword.trim()) {
       nextErrors.newPassword = "Password baru wajib diisi.";
+    } else if (newPassword.length < 8) {
+      nextErrors.newPassword = "Password baru minimal 8 karakter.";
     }
     if (!confirmPassword.trim()) {
       nextErrors.confirmPassword = "Konfirmasi password baru wajib diisi.";
@@ -218,16 +232,36 @@ function PasswordModal({ onClose }) {
 
     setErrors(nextErrors);
     setSuccessMessage("");
+    setSubmitError("");
 
     if (Object.keys(nextErrors).length > 0) return;
 
-    setSuccessMessage("Password berhasil diperbarui.");
-    setOldPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+    setSubmitting(true);
+    try {
+      await authFetch("/auth/change-password", {
+        method: "POST",
+        body: { oldPassword, newPassword, confirmPassword },
+      });
+      setSuccessMessage("Password berhasil diperbarui.");
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      if (err.code === "WRONG_PASSWORD") {
+        setErrors({ oldPassword: err.message });
+      } else if (err.code === "GOOGLE_ACCOUNT") {
+        setSubmitError(
+          `${err.message} Gunakan tombol lupa password di bawah ini.`,
+        );
+      } else {
+        setSubmitError(err.message || "Gagal memperbarui password.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  return ( 
+  return (
     <Modal
       title="Ubah Password"
       description="Ganti password akun untuk menjaga keamanan akunmu."
@@ -242,10 +276,23 @@ function PasswordModal({ onClose }) {
             setOldPassword(event.target.value);
             setErrors((current) => ({ ...current, oldPassword: undefined }));
             setSuccessMessage("");
+            setSubmitError("");
           }}
           error={errors.oldPassword}
           autoComplete="current-password"
         />
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onForgotPassword}
+            disabled={submitting}
+            className="text-xs font-semibold text-primary transition-colors hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Lupa password lama?
+          </button>
+        </div>
+
         <PasswordField
           id="new-password"
           label="Password Baru"
@@ -254,6 +301,7 @@ function PasswordModal({ onClose }) {
             setNewPassword(event.target.value);
             setErrors((current) => ({ ...current, newPassword: undefined }));
             setSuccessMessage("");
+            setSubmitError("");
           }}
           error={errors.newPassword}
           autoComplete="new-password"
@@ -269,19 +317,26 @@ function PasswordModal({ onClose }) {
               confirmPassword: undefined,
             }));
             setSuccessMessage("");
+            setSubmitError("");
           }}
           error={errors.confirmPassword}
           autoComplete="new-password"
         />
 
+        {submitError && <ErrorMessage>{submitError}</ErrorMessage>}
         {successMessage && <SuccessMessage>{successMessage}</SuccessMessage>}
 
         <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className={BUTTON_SECONDARY}>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className={BUTTON_SECONDARY}
+          >
             Batal
           </button>
-          <button type="submit" className={BUTTON_PRIMARY}>
-            Simpan Perubahan
+          <button type="submit" disabled={submitting} className={BUTTON_PRIMARY}>
+            {submitting ? "Memproses..." : "Simpan Perubahan"}
           </button>
         </div>
       </form>
@@ -289,30 +344,87 @@ function PasswordModal({ onClose }) {
   );
 }
 
-function EmailModal({ onClose }) {
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
+function EmailModal({ onClose, currentEmail, authFetch, onEmailChanged }) {
+  const [step, setStep] = useState("request");
+  const [newEmail, setNewEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [fieldError, setFieldError] = useState("");
+  const [otpError, setOtpError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-
-    const value = email.trim();
+  const kirimOtp = async () => {
+    const target = newEmail.trim();
     let nextError = "";
 
-    if (!value) {
+    if (!target) {
       nextError = "Email baru wajib diisi.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
       nextError = "Format email tidak valid.";
     }
 
-    setError(nextError);
+    setFieldError(nextError);
+    setSubmitError("");
     setSuccessMessage("");
 
     if (nextError) return;
 
-    setSuccessMessage("Email berhasil diperbarui.");
-    setEmail("");
+    setLoading(true);
+    try {
+      await authFetch("/auth/request-email-change", {
+        method: "POST",
+        body: { newEmail: target },
+      });
+      setStep("otp");
+      setOtp("");
+      setOtpError("");
+      setSuccessMessage(`Kode OTP telah dikirim ke ${target}.`);
+    } catch (err) {
+      setSubmitError(err.message || "Gagal mengirim kode OTP.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRequestSubmit = (event) => {
+    event.preventDefault();
+    kirimOtp();
+  };
+
+  const handleConfirmSubmit = async (event) => {
+    event.preventDefault();
+    if (loading) return;
+
+    const kode = otp.trim();
+    if (!/^\d{4}$/.test(kode)) {
+      setOtpError("Kode OTP harus 4 digit angka.");
+      setSubmitError("");
+      return;
+    }
+
+    setOtpError("");
+    setSubmitError("");
+    setLoading(true);
+    try {
+      const data = await authFetch("/auth/confirm-email-change", {
+        method: "POST",
+        body: { otp: kode },
+      });
+      await onEmailChanged(data.email || newEmail.trim());
+    } catch (err) {
+      if (
+        err.code === "INVALID_OTP" ||
+        err.code === "OTP_EXPIRED" ||
+        err.code === "OTP_NOT_FOUND"
+      ) {
+        setOtpError(err.message);
+      } else {
+        setSubmitError(err.message || "Gagal memperbarui email.");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -321,43 +433,95 @@ function EmailModal({ onClose }) {
       description="Perbarui alamat email yang terhubung dengan akunmu."
       onClose={onClose}
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <div>
-          <p className="text-sm font-medium leading-[1.5] text-black/50">
-            Email Saat Ini
-          </p>
-          <p className="mt-1 break-words rounded-lg border border-black/10 px-3.5 py-2.5 text-sm font-semibold text-black">
-            {CURRENT_EMAIL}
-          </p>
-        </div>
+      <div className="mb-4">
+        <p className="text-sm font-medium leading-[1.5] text-black/50">
+          Email Saat Ini
+        </p>
+        <p className="mt-1 break-words rounded-lg border border-black/10 px-3.5 py-2.5 text-sm font-semibold text-black">
+          {currentEmail}
+        </p>
+      </div>
 
-        <TextField
-          id="new-email"
-          label="Email Baru"
-          type="email"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            setError("");
-            setSuccessMessage("");
-          }}
-          error={error}
-          placeholder="Masukkan alamat email baru"
-          autoComplete="email"
-          inputMode="email"
-        />
+      {step === "request" ? (
+        <form onSubmit={handleRequestSubmit} noValidate className="space-y-4">
+          <TextField
+            id="new-email"
+            label="Email Baru"
+            type="email"
+            value={newEmail}
+            onChange={(event) => {
+              setNewEmail(event.target.value);
+              setFieldError("");
+              setSubmitError("");
+              setSuccessMessage("");
+            }}
+            error={fieldError}
+            placeholder="Masukkan alamat email baru"
+            autoComplete="email"
+            inputMode="email"
+          />
 
-        {successMessage && <SuccessMessage>{successMessage}</SuccessMessage>}
+          {submitError && <ErrorMessage>{submitError}</ErrorMessage>}
 
-        <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className={BUTTON_SECONDARY}>
-            Batal
-          </button>
-          <button type="submit" className={BUTTON_PRIMARY}>
-            Simpan Perubahan
-          </button>
-        </div>
-      </form>
+          <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+              className={BUTTON_SECONDARY}
+            >
+              Batal
+            </button>
+            <button type="submit" disabled={loading} className={BUTTON_PRIMARY}>
+              {loading ? "Memproses..." : "Kirim Kode OTP"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <form onSubmit={handleConfirmSubmit} noValidate className="space-y-4">
+          {successMessage && <SuccessMessage>{successMessage}</SuccessMessage>}
+
+          <TextField
+            id="email-otp"
+            label="Kode OTP"
+            type="text"
+            value={otp}
+            onChange={(event) => {
+              setOtp(event.target.value);
+              setOtpError("");
+              setSubmitError("");
+            }}
+            error={otpError}
+            placeholder="Masukkan 4 digit kode OTP"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+          />
+
+          {submitError && <ErrorMessage>{submitError}</ErrorMessage>}
+
+          <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+              className={BUTTON_SECONDARY}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={kirimOtp}
+              disabled={loading}
+              className={BUTTON_SECONDARY}
+            >
+              Kirim Ulang
+            </button>
+            <button type="submit" disabled={loading} className={BUTTON_PRIMARY}>
+              {loading ? "Memproses..." : "Konfirmasi Email"}
+            </button>
+          </div>
+        </form>
+      )}
     </Modal>
   );
 }
@@ -366,9 +530,31 @@ function HelpModal({ onClose }) {
   return (
     <Modal title="Pusat Bantuan" onClose={onClose}>
       <p className="text-sm font-medium leading-[1.6] text-black/70">
-        Halaman Pusat Bantuan belum tersedia. Untuk bantuan lebih lanjut,
-        hubungi tim meeThink melalui email berikut.
+        Berikut panduan singkat menggunakan meeThink. Halaman bantuan lengkap
+        akan tersedia di luar website ini.
       </p>
+
+      <ul className="mt-4 list-disc space-y-2 pl-5 text-sm font-medium leading-[1.6] text-black/70">
+        <li>
+          <strong className="text-black">Booking ruangan:</strong> pilih
+          ruangan, tentukan jadwal, lalu selesaikan pembayaran sebelum batas
+          waktu pembayaran berakhir.
+        </li>
+        <li>
+          <strong className="text-black">Pembayaran:</strong> tersedia melalui
+          VA bank, QRIS, GoPay, ShopeePay, dan DANA. Tiket menjadi aktif
+          setelah pembayaran berhasil.
+        </li>
+        <li>
+          <strong className="text-black">Tiket &amp; check-in:</strong> tiket
+          dan QR check-in dapat dilihat di Tiket Saya. Tunjukkan QR kepada
+          petugas saat tiba di lokasi.
+        </li>
+        <li>
+          <strong className="text-black">Mee Food:</strong> pesan makanan dari
+          menu setelah check-in, lalu bayar melalui QRIS atau tunai.
+        </li>
+      </ul>
 
       <div className="mt-4 rounded-lg border border-black/10 px-4 py-3">
         <p className="text-xs font-medium leading-[1.5] text-black/50">
@@ -380,6 +566,9 @@ function HelpModal({ onClose }) {
         >
           support@meethink.id
         </a>
+        <p className="mt-2 text-xs font-medium leading-[1.5] text-black/50">
+          Tim kami akan membalas pada hari kerja.
+        </p>
       </div>
 
       <div className="mt-5 flex justify-end">
@@ -391,7 +580,7 @@ function HelpModal({ onClose }) {
   );
 }
 
-function LogoutModal({ onClose, onConfirm }) {
+function LogoutModal({ onClose, onConfirm, loading }) {
   return (
     <Modal
       title="Logout"
@@ -399,18 +588,28 @@ function LogoutModal({ onClose, onConfirm }) {
       onClose={onClose}
     >
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onClose} className={BUTTON_SECONDARY}>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={loading}
+          className={BUTTON_SECONDARY}
+        >
           Batal
         </button>
-        <button type="button" onClick={onConfirm} className={BUTTON_PRIMARY}>
-          Logout
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={loading}
+          className={BUTTON_PRIMARY}
+        >
+          {loading ? "Memproses..." : "Logout"}
         </button>
       </div>
     </Modal>
   );
 }
 
-function DeleteAccountModal({ onClose, onConfirm }) {
+function DeleteAccountModal({ onClose, onConfirm, loading, error }) {
   return (
     <Modal title="Hapus Akun" onClose={onClose}>
       <p className="text-sm font-medium leading-[1.6] text-black/70">
@@ -422,12 +621,28 @@ function DeleteAccountModal({ onClose, onConfirm }) {
         Pastikan kamu benar-benar yakin sebelum melanjutkan tindakan ini.
       </p>
 
+      {error && (
+        <div className="mt-4">
+          <ErrorMessage>{error}</ErrorMessage>
+        </div>
+      )}
+
       <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onClose} className={BUTTON_SECONDARY}>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={loading}
+          className={BUTTON_SECONDARY}
+        >
           Batal
         </button>
-        <button type="button" onClick={onConfirm} className={BUTTON_DANGER}>
-          Hapus Akun
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={loading}
+          className={BUTTON_DANGER}
+        >
+          {loading ? "Memproses..." : "Hapus Akun"}
         </button>
       </div>
     </Modal>
@@ -488,26 +703,61 @@ function SettingRow({ icon, title, description, onClick, danger = false }) {
 
 export default function Pengaturan() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, logout, authFetch, refreshSession } = useAuth();
   const [activeModal, setActiveModal] = useState(null);
   const [notice, setNotice] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  const currentEmail = user?.email || "-";
 
   const openModal = (modal) => {
     setNotice("");
+    setDeleteError("");
     setActiveModal(modal);
   };
 
   const closeModal = () => setActiveModal(null);
 
-  const handleLogout = async () => {
-    await logout();
+  const handleForgotPassword = () => {
     setActiveModal(null);
-    navigate("/login", { replace: true });
+    navigate("/verifikasi-email?mode=reset", {
+      state: { email: user?.email || "" },
+    });
   };
 
-  const handleDeleteAccount = () => {
+  const handleEmailChanged = async (newEmail) => {
+    await refreshSession().catch(() => null);
     setActiveModal(null);
-    setNotice("Permintaan hapus akun belum dapat diproses pada versi ini.");
+    setNotice(`Email berhasil diperbarui ke ${newEmail}.`);
+  };
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+      setActiveModal(null);
+      navigate("/login", { replace: true });
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deletingAccount) return;
+    setDeletingAccount(true);
+    setDeleteError("");
+    try {
+      await authFetch("/auth/account", { method: "DELETE" });
+      await logout().catch(() => null);
+      setDeletingAccount(false);
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setDeleteError(err.message || "Gagal menghapus akun. Silakan coba lagi.");
+      setDeletingAccount(false);
+    }
   };
 
   return (
@@ -577,16 +827,35 @@ export default function Pengaturan() {
         </SettingGroup>
       </div>
 
-      {activeModal === "password" && <PasswordModal onClose={closeModal} />}
-      {activeModal === "email" && <EmailModal onClose={closeModal} />}
+      {activeModal === "password" && (
+        <PasswordModal
+          onClose={closeModal}
+          authFetch={authFetch}
+          onForgotPassword={handleForgotPassword}
+        />
+      )}
+      {activeModal === "email" && (
+        <EmailModal
+          onClose={closeModal}
+          currentEmail={currentEmail}
+          authFetch={authFetch}
+          onEmailChanged={handleEmailChanged}
+        />
+      )}
       {activeModal === "help" && <HelpModal onClose={closeModal} />}
       {activeModal === "logout" && (
-        <LogoutModal onClose={closeModal} onConfirm={handleLogout} />
+        <LogoutModal
+          onClose={closeModal}
+          onConfirm={handleLogout}
+          loading={loggingOut}
+        />
       )}
       {activeModal === "delete" && (
         <DeleteAccountModal
           onClose={closeModal}
           onConfirm={handleDeleteAccount}
+          loading={deletingAccount}
+          error={deleteError}
         />
       )}
     </section>

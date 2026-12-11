@@ -1,16 +1,78 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { findByRoomId, formatPrice } from "../../../data/rooms.js";
+import { apiRequest } from "../../../context/api.js";
+import { useAuth } from "../../../context/authContext.js";
+import { formatPrice } from "../../../data/rooms.js";
 
 const STEP_LABELS = ["Detail Pesanan", "Tinjauan", "Pilih Metode Bayar"];
 
-function formatDateDisplay(value) {
-  if (!value) return "-";
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
+const FALLBACK_ROOM_IMAGE = "/images/individualroom.jpg";
+
+function mapRoomTinjauan(item) {
+  const photos = (Array.isArray(item?.photos) ? item.photos : [])
+    .slice()
+    .sort((a, b) => Number(a?.position ?? 0) - Number(b?.position ?? 0))
+    .map((photo) => photo?.url)
+    .filter(Boolean);
+
+  const fasilitasDetail = (Array.isArray(item?.fasilitas) ? item.fasilitas : [])
+    .map((fasilitas) => ({
+      id: String(fasilitas?.id ?? ""),
+      name: String(fasilitas?.name ?? "").trim(),
+      icon: fasilitas?.icon || "",
+    }))
+    .filter((fasilitas) => fasilitas.name);
+
+  const aturanPenggunaan = (
+    Array.isArray(item?.aturan_penggunaan) ? item.aturan_penggunaan : []
+  )
+    .map((aturan) =>
+      String(typeof aturan === "string" ? aturan : aturan?.aturan ?? "").trim(),
+    )
+    .filter(Boolean);
+
+  const capacityMax = Number(item?.capacity_max) || 0;
+  const caption = String(item?.caption ?? "").trim();
+  const description = String(item?.description ?? "").trim();
+  const shortDescription = caption || description;
+  const jenisName = String(item?.jenis_name ?? "").trim();
+
+  return {
+    id: String(item?.id ?? ""),
+    nama: String(item?.name ?? "").trim(),
+    deskripsi: [jenisName, shortDescription].filter(Boolean).join(" · "),
+    deskripsiPanjang: description || shortDescription,
+    kategori: String(item?.category_name ?? "").trim(),
+    categoryId: String(item?.category_id ?? ""),
+    categoryName: String(item?.category_name ?? "").trim(),
+    jenisId: String(item?.jenis_id ?? ""),
+    jenis: jenisName,
+    jenisName,
+    aturanPenggunaan,
+    kapasitasMin: capacityMax,
+    kapasitasMax: capacityMax,
+    fasilitas: fasilitasDetail.map((fasilitas) => fasilitas.name),
+    fasilitasDetail,
+    harga: Number(item?.price_per_hour) || 0,
+    priceUnit: "/jam",
+    imageUrl: photos[0] || "",
+    photos:
+      photos.length > 0
+        ? photos
+        : [FALLBACK_ROOM_IMAGE, FALLBACK_ROOM_IMAGE, FALLBACK_ROOM_IMAGE],
+    status: String(item?.status ?? "").trim(),
+  };
+}
+
+function isIndividualDeskRoom(room) {
+  const jenis = String(room?.jenisName || room?.jenis || room?.kategori || "")
+    .trim()
+    .toLowerCase();
+  return (
+    jenis.includes("individual") ||
+    jenis.includes("individu") ||
+    String(room?.jenisId ?? "") === "1"
+  );
 }
 
 const MONTH_NAMES_ID = [
@@ -30,6 +92,16 @@ function formatCurrency(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "IDR 0";
   return `IDR ${formatPrice(amount)}`;
+}
+
+function toDateInputValue(value) {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function Stepper() {
@@ -87,20 +159,71 @@ export default function TinjauanPesanan() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, loading: authLoading, authFetch } = useAuth();
   const state = location.state ?? {};
+  const roomFromState = state.room ?? null;
 
-  const room = state.room ?? findByRoomId(id);
-  const roomName = room?.nama || "Individual Desk";
+  const [room, setRoom] = useState(roomFromState);
+  const [loadingRoom, setLoadingRoom] = useState(!roomFromState);
+  const [isCreatingBooking, setIsCreatingBooking] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const bookingCreatingRef = useRef(false);
 
-  if (!room && !id) {
-    return <Navigate to="/ruangan" replace />;
-  }
+  useEffect(() => {
+    let active = true;
+
+    async function loadRoom() {
+      if (!roomFromState) setLoadingRoom(true);
+
+      try {
+        const data = await apiRequest(`/ruangan/${id}`);
+        const item = Array.isArray(data) ? data[0] : data?.data ?? data;
+        if (!active) return;
+        if (item) setRoom(mapRoomTinjauan(item));
+      } catch {
+        if (!active) return;
+      } finally {
+        if (active) setLoadingRoom(false);
+      }
+    }
+
+    loadRoom();
+
+    return () => {
+      active = false;
+    };
+  }, [id, roomFromState]);
 
   const date = state.date ?? null;
   const startTime = state.startTime ?? "";
   const endTime = state.endTime ?? "";
   const selectedSeat = state.selectedSeat ?? state.seat ?? null;
-  const services = Array.isArray(state.services) ? state.services : [];
+  const hasReservationState = Boolean(
+    state.date && state.startTime && state.endTime && selectedSeat,
+  );
+
+  if (!room && loadingRoom) {
+    return (
+      <div className="w-full bg-white px-5 py-20 text-center font-sans text-base text-[#666666]">
+        Memuat tinjauan pesanan...
+      </div>
+    );
+  }
+
+  if (!room) {
+    return <Navigate to="/ruangan" replace />;
+  }
+
+  if (!hasReservationState) {
+    return <Navigate to={`/ruangan/${id}/pesan`} replace />;
+  }
+
+  const roomName = room?.nama || "-";
+  const roomType =
+    room?.jenisName || room?.jenis || room?.kategori || "-";
+  const selectionLabel = isIndividualDeskRoom(room)
+    ? "Nomor meja"
+    : "Kode ruangan";
 
   const duration =
     typeof state.duration === "number"
@@ -124,23 +247,61 @@ export default function TinjauanPesanan() {
 
   const biayaLainnya =
     typeof state.biayaLainnya === "number" ? state.biayaLainnya : 0;
-  const diskon = typeof state.diskon === "number" ? state.diskon : 0;
-  const totalBayar =
-    typeof state.totalBayar === "number"
-      ? state.totalBayar
-      : Math.max(0, subtotal + biayaLainnya - (subtotal * diskon) / 100);
+  const totalBayar = Math.max(0, subtotal + biayaLainnya);
 
-    const handlePilihMetodeBayar = () => {
-    navigate(`/ruangan/${id}/metode-pembayaran`, {
-      state: {
-        ...state,
-        room: room ?? state.room,
-        subtotal,
-        biayaLainnya,
-        diskon,
-        totalBayar,
-      },
-    });
+  const handlePilihMetodeBayar = async () => {
+    if (bookingCreatingRef.current || isCreatingBooking || authLoading) return;
+
+    if (!user) {
+      navigate("/login", {
+        state: {
+          from: {
+            pathname: location.pathname,
+            state,
+          },
+        },
+      });
+      return;
+    }
+
+    bookingCreatingRef.current = true;
+    setIsCreatingBooking(true);
+    setBookingError("");
+
+    try {
+      const response = await authFetch("/reservasi", {
+        method: "POST",
+        body: {
+          ruanganId: room.id,
+          date: toDateInputValue(date),
+          startTime,
+          endTime,
+          unitCode: selectedSeat,
+        },
+      });
+      const booking = response?.data ?? response;
+
+      navigate(`/ruangan/${id}/metode-pembayaran?bookingId=${booking.id}`, {
+        state: {
+          ...state,
+          room,
+          bookingId: booking.id,
+          date,
+          startTime,
+          endTime,
+          selectedSeat,
+          duration,
+          total: subtotal,
+          subtotal,
+          biayaLainnya,
+          totalBayar,
+        },
+      });
+    } catch (err) {
+      bookingCreatingRef.current = false;
+      setIsCreatingBooking(false);
+      setBookingError(err?.message || "Gagal menyimpan booking.");
+    }
   };
 
   return (
@@ -179,9 +340,9 @@ export default function TinjauanPesanan() {
             <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
               <h3 className="text-base font-bold text-black">Ringkasan Reservasi</h3>
               <div className="mt-4 space-y-3">
-                <SummaryRow label="Jenis ruangan" value={roomName} />
+                <SummaryRow label="Jenis ruangan" value={roomType} />
                 <SummaryRow
-                  label={room?.kategori === "Individu" ? "Nomor meja" : "Kode ruangan"}
+                  label={selectionLabel}
                   value={selectedSeat ? String(selectedSeat) : "-"}
                 />
                 <SummaryRow label="Tanggal" value={formatDateLong(date)} />
@@ -196,18 +357,6 @@ export default function TinjauanPesanan() {
                 <SummaryRow
                   label="Durasi"
                   value={duration > 0 ? `${duration} jam` : "-"}
-                />
-              </div>
-
-              <h3 className="mt-8 text-base font-bold text-black">Layanan Tambahan</h3>
-              <div className="mt-4 space-y-3">
-                <SummaryRow
-                  label="Makanan"
-                  value={services.includes("makanan") ? "Ya" : "-"}
-                />
-                <SummaryRow
-                  label="Minuman"
-                  value={services.includes("minuman") ? "Ya" : "-"}
                 />
               </div>
             </div>
@@ -226,10 +375,6 @@ export default function TinjauanPesanan() {
                     <span>Biaya Lainnya</span>
                     <span>{formatCurrency(biayaLainnya)}</span>
                   </div>
-                  <div className="flex items-center justify-between gap-4">
-                    <span>Diskon</span>
-                    <span>{diskon}%</span>
-                  </div>
                 </div>
 
                 <div className="my-5 border-t border-dashed border-gray-400" />
@@ -242,13 +387,20 @@ export default function TinjauanPesanan() {
                 </div>
               </div>
 
+              {bookingError && (
+                <p className="mt-4 text-right text-[13px] font-medium text-red-600">
+                  {bookingError}
+                </p>
+              )}
+
               <div className="mt-4 flex justify-end">
                 <button
                   type="button"
                   onClick={handlePilihMetodeBayar}
-                  className="inline-flex items-center justify-center rounded-xl bg-[#5B3FD9] px-5 py-2.5 text-base font-medium text-white transition-colors hover:bg-[#4A32B8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2"
+                  disabled={isCreatingBooking || authLoading}
+                  className="inline-flex items-center justify-center rounded-xl bg-[#5B3FD9] px-5 py-2.5 text-base font-medium text-white transition-colors hover:bg-[#4A32B8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Pilih Metode Bayar
+                  {isCreatingBooking ? "Menyimpan..." : "Pilih Metode Bayar"}
                 </button>
               </div>
             </div>

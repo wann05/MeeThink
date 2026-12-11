@@ -1,14 +1,14 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
-import { formatPrice, rooms } from "../../../data/rooms.js";
+import { apiRequest } from "../../../context/api.js";
+import { formatPrice } from "../../../data/rooms.js";
 
 // ============================================================
 // Halaman Ruangan — MeeThink (platform reservasi ruang belajar/kerja)
 // Dirender di dalam PublicLayout yang SUDAH merender <Header /> dan
 // <Footer />, jadi tidak perlu di-import di sini.
-// Semua data dummy ada di bagian atas supaya mudah diganti nanti.
-// Tanpa API/fetch/backend — filter semua client-side.
+// Data ruangan diambil dari API publik dan filter dilakukan client-side.
 // ============================================================
 
 /* ---------------- Konstanta ---------------- */
@@ -19,25 +19,7 @@ const PRIMARY_BG = "bg-bright-purple";
 const PRIMARY_BG_HOVER = "hover:bg-[#4A32B8]";
 const PRIMARY_BORDER = "border-[#5B3FD9]";
 
-const KATEGORI_OPTIONS = ["Semua", "Individu", "Kelompok", "Meeting"];
-
-const FASILITAS_OPTIONS = [
-  "Partisi Privasi",
-  "Ruang Tertutup",
-  "Whiteboard",
-  "Proyektor / Layar TV",
-  "Speaker dan Mikrofon",
-  "Video Conference",
-  "Meja Fleksibel",
-];
-
-// Ikon 4 kotak fasilitas pada kartu
-const CARD_FACILITY_ICONS = [
-  { name: "snowflake", label: "AC" },
-  { name: "wifi", label: "WiFi" },
-  { name: "cup", label: "Minuman" },
-  { name: "printer", label: "Printer" },
-];
+const FALLBACK_ROOM_IMAGE = "/images/individualroom.jpg";
 
 const KAPASITAS_MIN = 1;
 const KAPASITAS_MAX = 30;
@@ -50,64 +32,61 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
-function CardFacilityIcon({ name }) {
-  const common = {
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.7,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    className: "h-[18px] w-[18px]",
-    "aria-hidden": true,
-  };
+function mapRuangan(item) {
+  const photos = (Array.isArray(item?.photos) ? item.photos : [])
+    .slice()
+    .sort((a, b) => Number(a?.position ?? 0) - Number(b?.position ?? 0))
+    .map((photo) => photo?.url)
+    .filter(Boolean);
 
-  switch (name) {
-    case "snowflake":
-      return (
-        <svg {...common}>
-          <path d="m10 20-1.25-2.5L6 18" />
-          <path d="M10 4 8.75 6.5 6 6" />
-          <path d="m14 20 1.25-2.5L18 18" />
-          <path d="m14 4 1.25 2.5L18 6" />
-          <path d="m17 21-3-6h-4" />
-          <path d="m17 3-3 6 1.5 3" />
-          <path d="M2 12h6.5L10 9" />
-          <path d="m20 10-1.5 2 1.5 2" />
-          <path d="M22 12h-6.5L14 15" />
-          <path d="m4 10 1.5 2L4 14" />
-          <path d="m7 21 3-6-1.5-3" />
-          <path d="m7 3 3 6h4" />
-        </svg>
-      );
-        case "wifi":
-      return (
-        <svg {...common} strokeWidth={2.5}>
-          <path d="M3 9.3a13 13 0 0 1 18 0" />
-          <path d="M6.8 13a7.6 7.6 0 0 1 10.4 0" />
-          <circle cx="12" cy="17.6" r="1.4" />
-        </svg>
-      );
-      case "cup":
-      return (
-        <svg {...common}>
-          <path d="M6.3 9.6 6.8 6h10.4l.5 3.6z" />
-          <path d="M7.1 9.6 8.2 19.6a1.4 1.4 0 0 0 1.4 1.2h4.8a1.4 1.4 0 0 0 1.4-1.2l1.1-10" />
-          <path d="m13 6 2.2-3.2" />
-        </svg>
-      );
-    case "printer":
-      return (
-        <svg {...common}>
-          <path d="M7 9V3.5h10V9" />
-          <path d="M7 17.5H5a1.5 1.5 0 0 1-1.5-1.5v-5A2 2 0 0 1 5.5 9h13a2 2 0 0 1 2 2v5a1.5 1.5 0 0 1-1.5 1.5h-2" />
-          <path d="M7 14h10v6.5H7z" />
-          <circle cx="17" cy="11.7" r="0.8" fill="currentColor" stroke="none" />
-        </svg>
-      );
-    default:
-      return null;
-  }
+  const fasilitasDetail = (Array.isArray(item?.fasilitas) ? item.fasilitas : [])
+    .map((fasilitas) => ({
+      id: String(fasilitas?.id ?? ""),
+      name: String(fasilitas?.name ?? "").trim(),
+      icon: fasilitas?.icon || "",
+    }))
+    .filter((fasilitas) => fasilitas.name);
+
+  const capacityMax = Number(item?.capacity_max) || 0;
+  const caption = String(item?.caption ?? "").trim();
+  const description = String(item?.description ?? "").trim();
+  const shortDescription = caption || description;
+  const jenisName = String(item?.jenis_name ?? "").trim();
+  const aturanPenggunaan = (
+    Array.isArray(item?.aturan_penggunaan) ? item.aturan_penggunaan : []
+  )
+    .map((aturan) =>
+      String(
+        typeof aturan === "string" ? aturan : aturan?.aturan ?? "",
+      ).trim(),
+    )
+    .filter(Boolean);
+
+  return {
+    id: String(item?.id ?? ""),
+    nama: String(item?.name ?? "").trim(),
+    deskripsi: [jenisName, shortDescription].filter(Boolean).join(" · "),
+    deskripsiPanjang: description || shortDescription,
+    kategori: String(item?.category_name ?? "").trim(),
+    categoryId: String(item?.category_id ?? ""),
+    categoryName: String(item?.category_name ?? "").trim(),
+    jenisId: String(item?.jenis_id ?? ""),
+    jenis: jenisName,
+    jenisName,
+    aturanPenggunaan,
+    kapasitasMin: capacityMax,
+    kapasitasMax: capacityMax,
+    fasilitas: fasilitasDetail.map((fasilitas) => fasilitas.name),
+    fasilitasDetail,
+    harga: Number(item?.price_per_hour) || 0,
+    priceUnit: "/jam",
+    imageUrl: photos[0] || "",
+    photos:
+      photos.length > 0
+        ? photos
+        : [FALLBACK_ROOM_IMAGE, FALLBACK_ROOM_IMAGE, FALLBACK_ROOM_IMAGE],
+    status: String(item?.status ?? "").trim(),
+  };
 }
 
 /* ---------------- Hero Section ---------------- */
@@ -153,19 +132,22 @@ function RoomFilter({
   onSearchChange,
   kategori,
   onKategoriChange,
+  kategoriOptions,
   kapasitasMin,
   kapasitasMax,
+  kapasitasSliderMax = KAPASITAS_MAX,
   onKapasitasMinChange,
   onKapasitasMaxChange,
   selectedFasilitas,
   onFasilitasToggle,
+  fasilitasOptions,
   onReset,
 }) {
   const [kategoriOpen, setKategoriOpen] = useState(false);
   const [kapasitasOpen, setKapasitasOpen] = useState(false);
   const [fasilitasOpen, setFasilitasOpen] = useState(false);
 
-  const range = KAPASITAS_MAX - KAPASITAS_MIN;
+  const range = kapasitasSliderMax - KAPASITAS_MIN;
   const minPct = ((kapasitasMin - KAPASITAS_MIN) / range) * 100;
   const maxPct = ((kapasitasMax - KAPASITAS_MIN) / range) * 100;
 
@@ -175,7 +157,7 @@ function RoomFilter({
   };
 
   const handleMaxRange = (e) => {
-    const value = clamp(Number(e.target.value), kapasitasMin, KAPASITAS_MAX);
+    const value = clamp(Number(e.target.value), kapasitasMin, kapasitasSliderMax);
     onKapasitasMaxChange(value);
   };
 
@@ -192,7 +174,7 @@ function RoomFilter({
     if (raw === "") return;
     const value = Number(raw);
     if (Number.isNaN(value)) return;
-    onKapasitasMaxChange(clamp(Math.round(value), kapasitasMin, KAPASITAS_MAX));
+    onKapasitasMaxChange(clamp(Math.round(value), kapasitasMin, kapasitasSliderMax));
   };
 
   const panelClass = "flow-root rounded-xl bg-[#F8F8F8]";
@@ -292,7 +274,7 @@ function RoomFilter({
           </button>
           {kategoriOpen && (
             <div className="flex flex-wrap gap-2 p-4 m-1 mt-0 mb-1 bg-white rounded-xl">
-              {KATEGORI_OPTIONS.map((option) => {
+              {kategoriOptions.map((option) => {
                 const active = kategori === option;
                 return (
                   <button
@@ -361,13 +343,13 @@ function RoomFilter({
                 <input
                   type="range"
                   min={KAPASITAS_MIN}
-                  max={KAPASITAS_MAX}
+                  max={kapasitasSliderMax}
                   step={1}
                   value={kapasitasMin}
                   onChange={handleMinRange}
                   aria-label="Kapasitas minimum"
                   className={`${rangeInputClass} ${
-                    kapasitasMin > (KAPASITAS_MIN + KAPASITAS_MAX) / 2
+                    kapasitasMin > (KAPASITAS_MIN + kapasitasSliderMax) / 2
                       ? "z-20"
                       : "z-10"
                   }`}
@@ -375,7 +357,7 @@ function RoomFilter({
                 <input
                   type="range"
                   min={KAPASITAS_MIN}
-                  max={KAPASITAS_MAX}
+                  max={kapasitasSliderMax}
                   step={1}
                   value={kapasitasMax}
                   onChange={handleMaxRange}
@@ -389,7 +371,7 @@ function RoomFilter({
                 <input
                   type="number"
                   min={KAPASITAS_MIN}
-                  max={KAPASITAS_MAX}
+                  max={kapasitasSliderMax}
                   value={kapasitasMin}
                   onChange={handleMinNumber}
                   aria-label="Kapasitas minimum"
@@ -398,7 +380,7 @@ function RoomFilter({
                 <input
                   type="number"
                   min={KAPASITAS_MIN}
-                  max={KAPASITAS_MAX}
+                  max={kapasitasSliderMax}
                   value={kapasitasMax}
                   onChange={handleMaxNumber}
                   aria-label="Kapasitas maksimum"
@@ -427,34 +409,38 @@ function RoomFilter({
           </button>
           {fasilitasOpen && (
             <div className="space-y-2.5 p-4 m-1 mt-0 mb-1 bg-white rounded-xl">
-              {FASILITAS_OPTIONS.map((fasilitas) => {
-                const checked = selectedFasilitas.includes(fasilitas);
-                return (
-                  <label
-                    key={fasilitas}
-                    className="flex cursor-pointer items-center gap-3 text-sm text-gray-700"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => onFasilitasToggle(fasilitas)}
-                      className="sr-only"
-                    />
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-white transition-colors ${
-                        checked
-                          ? `${PRIMARY_BORDER} ${PRIMARY_BG}`
-                          : "border-gray-300 bg-white"
-                      }`}
+              {fasilitasOptions.length === 0 ? (
+                <p className="text-sm text-gray-500">Belum ada fasilitas.</p>
+              ) : (
+                fasilitasOptions.map((fasilitas) => {
+                  const checked = selectedFasilitas.includes(fasilitas);
+                  return (
+                    <label
+                      key={fasilitas}
+                      className="flex cursor-pointer items-center gap-3 text-sm text-gray-700"
                     >
-                      {checked && (
-                        <Icon icon="lucide:check" className="h-3.5 w-3.5" />
-                      )}
-                    </span>
-                    {fasilitas}
-                  </label>
-                );
-              })}
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => onFasilitasToggle(fasilitas)}
+                        className="sr-only"
+                      />
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-white transition-colors ${
+                          checked
+                            ? `${PRIMARY_BORDER} ${PRIMARY_BG}`
+                            : "border-gray-300 bg-white"
+                        }`}
+                      >
+                        {checked && (
+                          <Icon icon="lucide:check" className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                      {fasilitas}
+                    </label>
+                  );
+                })
+              )}
             </div>
           )}
         </div>
@@ -510,18 +496,27 @@ function RoomCard({ room, onOpen }) {
         </p>
 
         {/* Baris 4 kotak kecil ikon fasilitas */}
-        <div className="mt-3 flex items-center gap-2.5">
-          {CARD_FACILITY_ICONS.map((facility) => (
-            <span
-              key={facility.name}
-              title={facility.label}
-              aria-label={facility.label}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-gray-300 bg-white text-[#2D1F7A]"
-            >
-              <CardFacilityIcon name={facility.name} />
-            </span>
-          ))}
-        </div>
+        {room.fasilitasDetail.length > 0 && (
+          <div className="mt-3 flex items-center gap-2.5">
+            {room.fasilitasDetail.slice(0, 4).map((facility) => (
+              <span
+                key={`${facility.id}-${facility.name}`}
+                title={facility.name}
+                aria-label={facility.name}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-gray-300 bg-white text-[#2D1F7A]"
+              >
+                <Icon
+                  icon={
+                    facility.icon?.includes(":")
+                      ? facility.icon
+                      : "lucide:check"
+                  }
+                  className="h-[18px] w-[18px]"
+                />
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Bagian bawah: harga + tombol Lihat */}
         <div className="mt-4 flex items-end justify-between gap-3 border-t border-gray-100 pt-4">
@@ -552,6 +547,11 @@ export default function Ruangan() {
   const navigate = useNavigate();
   const roomsSectionRef = useRef(null);
 
+  const [roomList, setRoomList] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
   // State filter
   const [search, setSearch] = useState("");
   const [kategori, setKategori] = useState("Semua");
@@ -559,13 +559,58 @@ export default function Ruangan() {
   const [kapasitasMax, setKapasitasMax] = useState(KAPASITAS_DEFAULT_MAX);
   const [selectedFasilitas, setSelectedFasilitas] = useState([]);
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadRooms() {
+      setIsLoading(true);
+      setLoadError("");
+
+      try {
+        const data = await apiRequest("/ruangan");
+        if (!active) return;
+
+        const daftar = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.data)
+            ? data.data
+            : [];
+        const mappedRooms = daftar.map(mapRuangan);
+        setRoomList(mappedRooms);
+        setKapasitasMax((current) =>
+          Math.max(
+            current,
+            KAPASITAS_DEFAULT_MAX,
+            ...mappedRooms.map((room) => room.kapasitasMax || 0),
+          ),
+        );
+      } catch (error) {
+        if (!active) return;
+        setRoomList([]);
+        setLoadError(error?.message || "Gagal memuat daftar ruangan.");
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+
+    loadRooms();
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
   // min tidak pernah melebihi max
   const handleKapasitasMinChange = (value) => {
     setKapasitasMin(clamp(value, KAPASITAS_MIN, kapasitasMax));
   };
 
   const handleKapasitasMaxChange = (value) => {
-    setKapasitasMax(clamp(value, kapasitasMin, KAPASITAS_MAX));
+    const sliderMax = Math.max(
+      KAPASITAS_DEFAULT_MAX,
+      ...roomList.map((room) => room.kapasitasMax || 0),
+    );
+    setKapasitasMax(clamp(value, kapasitasMin, sliderMax));
   };
 
   const handleFasilitasToggle = (fasilitas) => {
@@ -580,24 +625,106 @@ export default function Ruangan() {
     setSearch("");
     setKategori("Semua");
     setKapasitasMin(KAPASITAS_DEFAULT_MIN);
-    setKapasitasMax(KAPASITAS_DEFAULT_MAX);
+    setKapasitasMax(
+      Math.max(
+        KAPASITAS_DEFAULT_MAX,
+        ...roomList.map((room) => room.kapasitasMax || 0),
+      ),
+    );
     setSelectedFasilitas([]);
   };
+
+  const kategoriOptions = useMemo(() => {
+    const byKey = new Map();
+
+    roomList.forEach((room) => {
+      if (!room.categoryName) return;
+      byKey.set(room.categoryId || room.categoryName, room.categoryName);
+    });
+
+    const names = [...byKey.entries()]
+      .sort((a, b) => {
+        const aId = Number(a[0]);
+        const bId = Number(b[0]);
+
+        if (Number.isFinite(aId) && Number.isFinite(bId)) return aId - bId;
+        return a[1].localeCompare(b[1]);
+      })
+      .map(([, name]) => name);
+
+    return ["Semua", ...names];
+  }, [roomList]);
+
+  const fasilitasOptions = useMemo(() => {
+    const byKey = new Map();
+
+    roomList.forEach((room) => {
+      room.fasilitasDetail.forEach((facility) => {
+        const key = facility.id || facility.name;
+        if (!byKey.has(key)) byKey.set(key, facility);
+      });
+    });
+
+    return [...byKey.values()]
+      .sort((a, b) => {
+        const aId = Number(a.id);
+        const bId = Number(b.id);
+
+        if (Number.isFinite(aId) && Number.isFinite(bId)) return aId - bId;
+        return a.name.localeCompare(b.name);
+      })
+      .map((facility) => facility.name);
+  }, [roomList]);
+
+  const kapasitasSliderMax = useMemo(
+    () =>
+      Math.max(
+        KAPASITAS_DEFAULT_MAX,
+        ...roomList.map((room) => room.kapasitasMax || 0),
+      ),
+    [roomList],
+  );
 
   // Filter client-side
   const filteredRooms = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return rooms.filter((room) => {
-      const matchSearch = room.nama.toLowerCase().includes(query);
-      const matchKategori = kategori === "Semua" || room.kategori === kategori;
+
+    return roomList.filter((room) => {
+      const matchSearch =
+        !query ||
+        [
+          room.nama,
+          room.categoryName,
+          room.jenisName,
+          room.deskripsi,
+          room.deskripsiPanjang,
+          ...room.fasilitas,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query);
+      const matchKategori =
+        kategori === "Semua" || room.categoryName === kategori;
       const matchKapasitas =
         room.kapasitasMax >= kapasitasMin && room.kapasitasMin <= kapasitasMax;
       const matchFasilitas = selectedFasilitas.every((fasilitas) =>
         room.fasilitas.includes(fasilitas),
       );
+
       return matchSearch && matchKategori && matchKapasitas && matchFasilitas;
     });
-  }, [search, kategori, kapasitasMin, kapasitasMax, selectedFasilitas]);
+  }, [
+    roomList,
+    search,
+    kategori,
+    kapasitasMin,
+    kapasitasMax,
+    selectedFasilitas,
+  ]);
+
+  const retryLoad = () => {
+    setReloadKey((key) => key + 1);
+  };
 
   const scrollToRooms = () => {
     roomsSectionRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -635,18 +762,66 @@ export default function Ruangan() {
             onSearchChange={setSearch}
             kategori={kategori}
             onKategoriChange={setKategori}
+            kategoriOptions={kategoriOptions}
             kapasitasMin={kapasitasMin}
             kapasitasMax={kapasitasMax}
+            kapasitasSliderMax={kapasitasSliderMax}
             onKapasitasMinChange={handleKapasitasMinChange}
             onKapasitasMaxChange={handleKapasitasMaxChange}
             selectedFasilitas={selectedFasilitas}
             onFasilitasToggle={handleFasilitasToggle}
+            fasilitasOptions={fasilitasOptions}
             onReset={resetFilters}
           />
 
           {/* Grid kartu */}
           <div>
-            {filteredRooms.length === 0 ? (
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center">
+                <Icon
+                  icon="lucide:loader-2"
+                  className="h-8 w-8 animate-spin text-[#5B3FD9]"
+                />
+                <p className="mt-4 text-lg font-semibold text-gray-900">
+                  Memuat ruangan...
+                </p>
+                <p className="mt-1 text-sm text-gray-500">
+                  Mohon tunggu sebentar.
+                </p>
+              </div>
+            ) : loadError ? (
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center">
+                <Icon
+                  icon="lucide:alert-circle"
+                  className="h-8 w-8 text-red-500"
+                />
+                <p className="mt-4 text-lg font-semibold text-gray-900">
+                  Gagal memuat ruangan
+                </p>
+                <p className="mt-1 text-sm text-gray-500">{loadError}</p>
+                <button
+                  type="button"
+                  onClick={retryLoad}
+                  className={`mt-5 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors hover:bg-gray-50 ${PRIMARY_BORDER} ${PRIMARY_TEXT}`}
+                >
+                  <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
+                  Coba lagi
+                </button>
+              </div>
+            ) : roomList.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center">
+                <Icon
+                  icon="lucide:door-closed"
+                  className="h-8 w-8 text-gray-400"
+                />
+                <p className="mt-4 text-lg font-semibold text-gray-900">
+                  Belum ada ruangan
+                </p>
+                <p className="mt-1 text-sm text-gray-500">
+                  Saat ini belum ada ruangan yang dapat dipesan.
+                </p>
+              </div>
+            ) : filteredRooms.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center">
                 <Icon icon="lucide:search" className="h-8 w-8 text-gray-400" />
                 <p className="mt-4 text-lg font-semibold text-gray-900">

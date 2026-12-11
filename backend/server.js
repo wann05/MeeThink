@@ -4,6 +4,11 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/authRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import ruanganRoutes, {
+  publicRuanganRouter,
+} from "./routes/ruanganRoutes.js";
+import menuRoutes, { publicMenuRouter } from "./routes/menuRoutes.js";
+import pembayaranRoutes, { reservasiRouter, adminBookingRouter, adminTransaksiRouter, adminMeefoodRouter, adminDashboardRouter, meefoodRouter, transaksiRouter } from "./routes/pembayaranRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 const app = express();
@@ -14,6 +19,18 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
+app.use("/api/ruangan", publicRuanganRouter);
+app.use("/api/admin/ruangan", ruanganRoutes);
+app.use("/api/menu", publicMenuRouter);
+app.use("/api/admin/menu", menuRoutes);
+app.use("/api/reservasi", reservasiRouter);
+app.use("/api/admin/booking", adminBookingRouter);
+app.use("/api/admin/transaksi", adminTransaksiRouter);
+app.use("/api/admin/meefood", adminMeefoodRouter);
+app.use("/api/admin/dashboard", adminDashboardRouter);
+app.use("/api/meefood", meefoodRouter);
+app.use("/api/transaksi", transaksiRouter);
+app.use("/api/pembayaran", pembayaranRoutes);
 app.use("/api/admin", adminRoutes);
 
 app.use(errorHandler); // harus paling bawah, setelah semua route

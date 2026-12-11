@@ -1,5 +1,24 @@
+import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import QRCode from "react-qr-code";
+import { useAuth } from "../../../context/authContext.js";
+import { formatPrice } from "../../../data/rooms.js";
+
+const MONTH_NAMES_ID = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
 
 function InfoRow({ label, value }) {
   return (
@@ -25,8 +44,132 @@ function InfoCard({ title, children }) {
   );
 }
 
+function formatTanggal(value) {
+  if (!value) return "-";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return `${date.getDate()} ${MONTH_NAMES_ID[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+function formatWaktu(value) {
+  if (!value) return "-";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  const time = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(date);
+  return time.replace(":", ".");
+}
+
+function formatDurasi(startAt, endAt) {
+  if (!startAt || !endAt) return "-";
+  const diffMinutes = Math.round(
+    (new Date(endAt).getTime() - new Date(startAt).getTime()) / 60000,
+  );
+  if (!Number.isFinite(diffMinutes) || diffMinutes <= 0) return "-";
+
+  const hours = Math.floor(diffMinutes / 60);
+  const minutes = diffMinutes % 60;
+  if (!hours) return `${minutes} Menit`;
+  if (!minutes) return `${hours} Jam`;
+  return `${hours} Jam ${minutes} Menit`;
+}
+
+function formatCurrency(value) {
+  return `IDR ${formatPrice(Number(value) || 0)}`;
+}
+
+function labelStatusTiket(ticket) {
+  const ticketStatus = String(ticket?.ticketStatus || ticket?.status || "");
+  const paymentStatus = String(ticket?.paymentStatus || "");
+  const endAt = ticket?.endAt ? new Date(ticket.endAt) : null;
+  const expiresAt = ticket?.expiresAt ? new Date(ticket.expiresAt) : null;
+  const now = new Date();
+  const sudahLewatPakai = endAt && now >= endAt;
+  const pembayaranHabis = expiresAt && now >= expiresAt;
+
+  if (paymentStatus !== "berhasil") {
+    if (paymentStatus === "menunggu_pembayaran") {
+      return pembayaranHabis ? "Kadaluwarsa" : "Pending";
+    }
+    if (paymentStatus === "kadaluwarsa") return "Kadaluwarsa";
+    if (paymentStatus === "dibatalkan") return "Dibatalkan";
+    if (paymentStatus === "gagal") return "Gagal";
+    return sudahLewatPakai ? "Kadaluwarsa" : "Pending";
+  }
+
+  if (ticketStatus === "check_in") {
+    return sudahLewatPakai ? "Selesai" : "Check-in";
+  }
+  if (ticketStatus === "selesai") return "Selesai";
+  if (ticketStatus === "kadaluwarsa") return "Kadaluwarsa";
+
+  return sudahLewatPakai ? "Kadaluwarsa" : "Belum check-in";
+}
+
+function labelMetodePembayaran(channel, paymentType) {
+  const labels = {
+    bca: "BCA Virtual Account",
+    bri: "BRI Virtual Account",
+    bni: "BNI Virtual Account",
+    mandiri: "Mandiri Virtual Account",
+    qris: "QRIS",
+    gopay: "GoPay",
+    shopeepay: "ShopeePay",
+    dana: "DANA",
+    bank_transfer: "Virtual Account",
+  };
+  return labels[String(channel ?? "").toLowerCase()] || paymentType || "-";
+}
+
 export default function DetailTiket() {
+  const { ticketId } = useParams();
   const navigate = useNavigate();
+  const { user, loading: authLoading, authFetch } = useAuth();
+  const [ticket, setTicket] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (authLoading) return undefined;
+
+    let active = true;
+
+    async function loadTicket() {
+      if (!user) {
+        setError("Silakan login untuk melihat tiket.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await authFetch(`/reservasi/${ticketId}`);
+        const data = response?.data ?? response;
+        if (active) setTicket(data);
+      } catch (err) {
+        if (active) setError(err?.message || "Gagal memuat detail tiket.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadTicket();
+
+    return () => {
+      active = false;
+    };
+  }, [ticketId, user, authLoading, authFetch]);
+
+  const room = ticket?.room ?? {};
+  const ticketStatusLabel = labelStatusTiket(ticket);
+  const canShowQr =
+    ticket?.paymentStatus === "berhasil" &&
+    Boolean(ticket?.qrToken) &&
+    (ticketStatusLabel === "Belum check-in" ||
+      ticketStatusLabel === "Check-in");
 
   return (
     <section className="w-full font-sans text-black">
@@ -50,62 +193,104 @@ export default function DetailTiket() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-6">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-          <InfoCard title="Informasi Tiket">
-            <InfoRow label="ID Order" value="202601120403454" />
-            <InfoRow label="Kode Booking" value="MT-20261130-001" />
-            <InfoRow label="Status Tiket" value="Aktif" />
-            <InfoRow label="Tanggal Booking" value="5 Desember 2026" />
-            <InfoRow
-              label="Waktu Mulai dan Selesai"
-              value="09.00 - 12.00 WIB"
-            />
-            <InfoRow label="Durasi Penggunaan" value="3 Jam" />
-            <InfoRow
-              label="Tanggal Penerbitan Tiket"
-              value="30 November 2026"
-            />
-          </InfoCard>
-
-          <InfoCard title="Informasi Ruangan">
-            <InfoRow label="Jenis Ruangan" value="Individual Desk" />
-            <InfoRow label="Nomor Meja" value="A01" />
-            <InfoRow label="Harga per jam" value="IDR 5,000" />
-            <InfoRow label="Kapasitas" value="1 Orang" />
-          </InfoCard>
-
-          <InfoCard title="Layanan Tambahan">
-            <p className="m-0 text-[14px] leading-[1.5] font-medium text-black/50">
-              Tidak ada layanan tambahan
-            </p>
-          </InfoCard>
-
-          <InfoCard title="Pembayaran">
-            <InfoRow label="Subtotal" value="IDR 5,000" />
-            <InfoRow label="Metode Pembayaran" value="QRIS" />
-          </InfoCard>
-        </div>
-
-        <section className="min-w-0">
-          <h3 className="m-0 mb-3 text-[16px] font-semibold leading-[1.3] text-black">
-            Kode QR
-          </h3>
-          <div className="rounded-xl border border-black/10 bg-white p-6 mb-5">
-            <div className="mx-auto h-48 w-48 sm:h-56 sm:w-56">
-              <Icon
-                icon="carbon:qr-code"
-                aria-hidden="true"
-                className="h-full w-full text-black"
+      {loading ? (
+        <p className="text-sm font-medium text-black/50">Memuat detail tiket...</p>
+      ) : error || !ticket ? (
+        <p className="text-sm font-medium text-red-600">
+          {error || "Tiket tidak ditemukan."}
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-6">
+          <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+            <InfoCard title="Informasi Tiket">
+              <InfoRow
+                label="ID Order"
+                value={ticket.midtransOrderId || ticket.transactionCode || "-"}
               />
-            </div>
+              <InfoRow label="Kode Booking" value={ticket.bookingCode || "-"} />
+              <InfoRow label="Status Tiket" value={ticketStatusLabel} />
+              <InfoRow label="Tanggal Booking" value={formatTanggal(ticket.startAt)} />
+              <InfoRow
+                label="Waktu Mulai dan Selesai"
+                value={`${formatWaktu(ticket.startAt)} - ${formatWaktu(ticket.endAt)} WIB`}
+              />
+              <InfoRow
+                label="Durasi Penggunaan"
+                value={formatDurasi(ticket.startAt, ticket.endAt)}
+              />
+              <InfoRow
+                label="Tanggal Penerbitan Tiket"
+                value={formatTanggal(ticket.issuedAt || ticket.createdAt)}
+              />
+            </InfoCard>
+
+            <InfoCard title="Informasi Ruangan">
+              <InfoRow
+                label="Jenis Ruangan"
+                value={room.jenis_name || ticket.jenisName || "-"}
+              />
+              <InfoRow label="Nomor Meja" value={ticket.nomorUnit || "-"} />
+              <InfoRow
+                label="Harga per jam"
+                value={formatCurrency(room.price_per_hour)}
+              />
+              <InfoRow
+                label="Kapasitas"
+                value={
+                  room.capacity_max ? `${room.capacity_max} Orang` : "-"
+                }
+              />
+            </InfoCard>
+
+            <InfoCard title="Layanan Tambahan">
+              <p className="m-0 text-[14px] leading-[1.5] font-medium text-black/50">
+                Tidak ada layanan tambahan
+              </p>
+            </InfoCard>
+
+            <InfoCard title="Pembayaran">
+              <InfoRow label="Subtotal" value={formatCurrency(ticket.grossAmount)} />
+              <InfoRow
+                label="Metode Pembayaran"
+                value={labelMetodePembayaran(
+                  ticket.paymentChannel,
+                  ticket.paymentType,
+                )}
+              />
+            </InfoCard>
           </div>
-          <p className="text-xs leading-[1.5] font-medium text-black/50">
-            Tunjukkan QR Code ini kepada kasir saat melakukan check-in untuk
-            memverifikasi tiketmu
-          </p>
-        </section>
-      </div>
+
+          <section className="min-w-0">
+            <h3 className="m-0 mb-3 text-[16px] font-semibold leading-[1.3] text-black">
+              Kode QR
+            </h3>
+            <div className="rounded-xl border border-black/10 bg-white p-6 mb-5">
+              <div className="mx-auto h-48 w-48 sm:h-56 sm:w-56">
+                {canShowQr ? (
+                  <QRCode
+                    value={ticket.qrToken}
+                    size={224}
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                ) : (
+                  <Icon
+                    icon="carbon:qr-code"
+                    aria-hidden="true"
+                    className="h-full w-full text-black"
+                  />
+                )}
+              </div>
+            </div>
+            <p className="text-xs leading-[1.5] font-medium text-black/50">
+              {canShowQr
+                ? "Tunjukkan QR Code ini kepada kasir saat melakukan check-in untuk memverifikasi tiketmu"
+                : ticket?.paymentStatus === "berhasil"
+                  ? "QR tidak dapat digunakan karena masa pemakaian tiket sudah habis."
+                  : "QR check-in akan tersedia setelah pembayaran berhasil."}
+            </p>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

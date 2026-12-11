@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
 import { useAuth } from "../../context/authContext.js";
@@ -15,6 +16,14 @@ function Header() {
   const { user } = useAuth();
   const tujuanAkun =
     user?.role === "admin" ? "/admin/dashboard" : "/user/dashboard";
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 8);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   function handleTentangKami(event) {
     event.preventDefault();
@@ -30,8 +39,18 @@ function Header() {
   }
 
   return (
-    <header className="w-full bg-white">
-      <div className="mx-auto flex flex-wrap items-center justify-between gap-y-2 px-5 py-3 md:grid md:h-16 md:max-w-7xl md:grid-cols-[1fr_auto_1fr] md:gap-0 md:py-0">
+    <header
+      className={`sticky top-0 z-50 w-full bg-white transition-all duration-300 ${
+        scrolled ? "px-3 pt-3 sm:px-5" : "px-0 pt-0"
+      }`}
+    >
+      <div
+        className={`mx-auto flex flex-wrap items-center justify-between gap-y-2 px-5 py-3 transition-all duration-300 md:grid md:h-16 md:max-w-7xl md:grid-cols-[1fr_auto_1fr] md:gap-0 md:py-0 ${
+          scrolled
+            ? "rounded-2xl border border-black/5 bg-white shadow-lg shadow-black/5"
+            : "border border-transparent bg-white"
+        }`}
+      >
         <Link to="/" className="flex items-center">
           <img
             src={logo}

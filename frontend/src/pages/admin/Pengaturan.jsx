@@ -3,13 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
 
-const INITIAL_ADMIN = {
-  name: "Wandy Pratama",
-  email: "admin@meethink.id",
-  phone: "0812-3456-7890",
-  profilePicture: null,
-  joinedAt: "2025-01-15",
-};
+function mapUser(row) {
+  return {
+    name: row?.name || "",
+    email: row?.email || "",
+    phone: row?.phone || "",
+    profilePicture: row?.profilePicture || row?.photo_url || null,
+    joinedAt: row?.joinedAt || row?.created_at || null,
+  };
+}
 
 const NAMA_BULAN = [
   "Januari",
@@ -26,28 +28,24 @@ const NAMA_BULAN = [
   "Desember",
 ];
 
-function formatTanggal(isoDate) {
-  const [year, month, day] = isoDate.split("-");
-  const namaBulan = NAMA_BULAN[Number(month) - 1];
-
-  if (!year || !month || !day || !namaBulan) {
-    return isoDate;
-  }
-
-  return `${day.padStart(2, "0")} ${namaBulan} ${year}`;
+function formatTanggal(value) {
+  if (!value) return "-";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return `${String(date.getDate()).padStart(2, "0")} ${NAMA_BULAN[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 const INPUT_CLASS =
   "w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm font-medium text-black outline-none transition-colors placeholder:text-black/25 focus:ring-2 focus:ring-primary/20";
 
 const BUTTON_PRIMARY =
-  "inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto";
+  "inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
 
 const BUTTON_SECONDARY =
-  "inline-flex w-full items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto";
+  "inline-flex w-full items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
 
 const BUTTON_DANGER =
-  "inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 sm:w-auto";
+  "inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
 
 function Modal({ title, description, onClose, children }) {
   useEffect(() => {
@@ -111,6 +109,17 @@ function SuccessMessage({ children }) {
         className="mt-0.5 h-4 w-4 shrink-0"
       />
       <span>{children}</span>
+    </p>
+  );
+}
+
+function ErrorMessage({ children }) {
+  return (
+    <p
+      role="alert"
+      className="rounded-lg bg-red-50 px-3 py-2.5 text-[13px] font-medium leading-[1.5] text-red-600"
+    >
+      {children}
     </p>
   );
 }
@@ -285,15 +294,18 @@ function SettingRow({ icon, title, description, onClick, danger = false }) {
   );
 }
 
-function PasswordModal({ onClose }) {
+function PasswordModal({ onClose, authFetch }) {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
 
     const nextErrors = {};
 
@@ -319,13 +331,29 @@ function PasswordModal({ onClose }) {
 
     setErrors(nextErrors);
     setSuccessMessage("");
+    setSubmitError("");
 
     if (Object.keys(nextErrors).length > 0) return;
 
-    setSuccessMessage("Password berhasil diperbarui.");
-    setOldPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+    setSubmitting(true);
+    try {
+      await authFetch("/auth/change-password", {
+        method: "POST",
+        body: { oldPassword, newPassword, confirmPassword },
+      });
+      setSuccessMessage("Password berhasil diperbarui.");
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      if (err.code === "WRONG_PASSWORD") {
+        setErrors({ oldPassword: err.message });
+      } else {
+        setSubmitError(err.message || "Gagal memperbarui password.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -343,6 +371,7 @@ function PasswordModal({ onClose }) {
             setOldPassword(event.target.value);
             setErrors((current) => ({ ...current, oldPassword: undefined }));
             setSuccessMessage("");
+            setSubmitError("");
           }}
           error={errors.oldPassword}
           autoComplete="current-password"
@@ -355,6 +384,7 @@ function PasswordModal({ onClose }) {
             setNewPassword(event.target.value);
             setErrors((current) => ({ ...current, newPassword: undefined }));
             setSuccessMessage("");
+            setSubmitError("");
           }}
           error={errors.newPassword}
           autoComplete="new-password"
@@ -370,19 +400,26 @@ function PasswordModal({ onClose }) {
               confirmPassword: undefined,
             }));
             setSuccessMessage("");
+            setSubmitError("");
           }}
           error={errors.confirmPassword}
           autoComplete="new-password"
         />
 
+        {submitError && <ErrorMessage>{submitError}</ErrorMessage>}
         {successMessage && <SuccessMessage>{successMessage}</SuccessMessage>}
 
         <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className={BUTTON_SECONDARY}>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className={BUTTON_SECONDARY}
+          >
             Batal
           </button>
-          <button type="submit" className={BUTTON_PRIMARY}>
-            Simpan Password
+          <button type="submit" disabled={submitting} className={BUTTON_PRIMARY}>
+            {submitting ? "Memproses..." : "Simpan Password"}
           </button>
         </div>
       </form>
@@ -390,7 +427,7 @@ function PasswordModal({ onClose }) {
   );
 }
 
-function LogoutModal({ adminName, onClose, onConfirm }) {
+function LogoutModal({ adminName, onClose, onConfirm, loading }) {
   return (
     <Modal
       title="Logout"
@@ -404,11 +441,21 @@ function LogoutModal({ adminName, onClose, onConfirm }) {
       </p>
 
       <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onClose} className={BUTTON_SECONDARY}>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={loading}
+          className={BUTTON_SECONDARY}
+        >
           Batal
         </button>
-        <button type="button" onClick={onConfirm} className={BUTTON_DANGER}>
-          Logout
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={loading}
+          className={BUTTON_DANGER}
+        >
+          {loading ? "Memproses..." : "Logout"}
         </button>
       </div>
     </Modal>
@@ -441,28 +488,76 @@ function validateProfile(form) {
 
 export default function Pengaturan() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, loading: authLoading, logout, authFetch, refreshSession } =
+    useAuth();
   const fileInputRef = useRef(null);
+  const photoPreviewRef = useRef(null);
 
-  const [admin, setAdmin] = useState(INITIAL_ADMIN);
+  const [admin, setAdmin] = useState(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [profileError, setProfileError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
-  const [form, setForm] = useState({
-    name: INITIAL_ADMIN.name,
-    phone: INITIAL_ADMIN.phone,
-  });
-  const [photoPreview, setPhotoPreview] = useState(
-    INITIAL_ADMIN.profilePicture,
-  );
+  const [form, setForm] = useState({ name: "", phone: "" });
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
 
-  const displayedPhoto = isEditing ? photoPreview : admin.profilePicture;
-  const isPhotoChanged = photoPreview !== admin.profilePicture;
+  useEffect(() => {
+    if (authLoading) return undefined;
+
+    let active = true;
+
+    async function muatProfil() {
+      if (!user) {
+        setLoadingProfile(false);
+        return;
+      }
+
+      try {
+        const response = await authFetch("/auth/me");
+        const mapped = mapUser(response?.user ?? user);
+        if (!active) return;
+        setAdmin(mapped);
+        setForm({ name: mapped.name, phone: mapped.phone });
+        setPhotoPreview(mapped.profilePicture);
+      } catch (err) {
+        if (active) setProfileError(err?.message || "Gagal memuat profil admin.");
+      } finally {
+        if (active) setLoadingProfile(false);
+      }
+    }
+
+    muatProfil();
+
+    return () => {
+      active = false;
+    };
+  }, [user, authLoading, authFetch]);
+
+  useEffect(() => {
+    photoPreviewRef.current = photoPreview;
+  }, [photoPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreviewRef.current?.startsWith("blob:")) {
+        URL.revokeObjectURL(photoPreviewRef.current);
+      }
+    };
+  }, []);
+
+  const displayedPhoto = isEditing ? photoPreview : admin?.profilePicture;
+  const isPhotoChanged = Boolean(photoFile);
 
   const handleStartEdit = () => {
+    if (!admin) return;
     setForm({ name: admin.name, phone: admin.phone });
     setPhotoPreview(admin.profilePicture);
+    setPhotoFile(null);
     setErrors({});
     setSuccessMessage("");
     setIsEditing(true);
@@ -473,8 +568,11 @@ export default function Pengaturan() {
   };
 
   const handleCancelEdit = () => {
+    if (!admin) return;
+    if (photoPreview?.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
     setForm({ name: admin.name, phone: admin.phone });
     setPhotoPreview(admin.profilePicture);
+    setPhotoFile(null);
     setErrors({});
     setIsEditing(false);
 
@@ -508,25 +606,32 @@ export default function Pengaturan() {
       event.target.value = "";
       return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors((current) => ({
+        ...current,
+        photo: "Ukuran foto maksimal 5 MB.",
+      }));
+      event.target.value = "";
+      return;
+    }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPhotoPreview(
-        typeof reader.result === "string" ? reader.result : null,
-      );
-      setErrors((current) => {
-        if (!current.photo) return current;
-        const next = { ...current };
-        delete next.photo;
-        return next;
-      });
-    };
-    reader.readAsDataURL(file);
+    if (photoPreview?.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
+    const previewUrl = URL.createObjectURL(file);
+    setPhotoPreview(previewUrl);
+    setPhotoFile(file);
+    setErrors((current) => {
+      if (!current.photo) return current;
+      const next = { ...current };
+      delete next.photo;
+      return next;
+    });
     event.target.value = "";
   };
 
   const handleCancelPhoto = () => {
-    setPhotoPreview(admin.profilePicture);
+    if (photoPreview?.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(admin?.profilePicture ?? null);
+    setPhotoFile(null);
     setErrors((current) => {
       if (!current.photo) return current;
       const next = { ...current };
@@ -539,25 +644,40 @@ export default function Pengaturan() {
     }
   };
 
-  const handleSubmitProfile = (event) => {
+  const handleSubmitProfile = async (event) => {
     event.preventDefault();
+    if (saving) return;
 
     const nextErrors = validateProfile(form);
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) return;
 
-    setAdmin((current) => ({
-      ...current,
-      name: form.name.trim(),
-      phone: form.phone.trim(),
-      profilePicture: photoPreview,
-    }));
-    setIsEditing(false);
-    setSuccessMessage("Perubahan profil berhasil disimpan.");
+    setSaving(true);
+    try {
+      const formData = new FormData();
+      formData.append("name", form.name.trim());
+      formData.append("phone", form.phone.trim());
+      if (photoFile) {
+        formData.append("foto", photoFile, photoFile.name);
+      }
 
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+      const response = await authFetch("/auth/profile", {
+        method: "PUT",
+        body: formData,
+      });
+      const mapped = mapUser(response?.user);
+      setAdmin(mapped);
+      setForm({ name: mapped.name, phone: mapped.phone });
+      setPhotoPreview(mapped.profilePicture);
+      setPhotoFile(null);
+      setIsEditing(false);
+      setSuccessMessage("Perubahan profil berhasil disimpan.");
+      await refreshSession().catch(() => null);
+    } catch (err) {
+      setErrors({ submit: err?.message || "Gagal menyimpan profil admin." });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -569,9 +689,15 @@ export default function Pengaturan() {
   const closeModal = () => setActiveModal(null);
 
   const handleLogout = async () => {
-    await logout();
-    setActiveModal(null);
-    navigate("/login", { replace: true });
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+      setActiveModal(null);
+      navigate("/login", { replace: true });
+    }
   };
 
   return (
@@ -596,6 +722,15 @@ export default function Pengaturan() {
       )}
 
       <div className="max-w-3xl space-y-8">
+        {loadingProfile ? (
+          <p className="text-sm font-medium text-black/50">
+            Memuat profil admin...
+          </p>
+        ) : profileError || !admin ? (
+          <p className="text-sm font-medium text-red-600">
+            {profileError || "Profil admin tidak ditemukan."}
+          </p>
+        ) : (
         <SettingGroup title="Profil Admin">
           <div className="p-6 sm:p-8">
             <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
@@ -737,16 +872,27 @@ export default function Pengaturan() {
                       </div>
                     </div>
 
+                    {errors.submit && (
+                      <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[13px] font-medium text-red-600">
+                        {errors.submit}
+                      </p>
+                    )}
+
                     <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                       <button
                         type="button"
                         onClick={handleCancelEdit}
+                        disabled={saving}
                         className={BUTTON_SECONDARY}
                       >
                         Batal
                       </button>
-                      <button type="submit" className={BUTTON_PRIMARY}>
-                        Simpan Perubahan
+                      <button
+                        type="submit"
+                        disabled={saving}
+                        className={BUTTON_PRIMARY}
+                      >
+                        {saving ? "Menyimpan..." : "Simpan Perubahan"}
                       </button>
                     </div>
                   </form>
@@ -755,6 +901,7 @@ export default function Pengaturan() {
             </div>
           </div>
         </SettingGroup>
+        )}
 
         <SettingGroup title="Keamanan Akun">
           <SettingRow
@@ -776,12 +923,15 @@ export default function Pengaturan() {
         </SettingGroup>
       </div>
 
-      {activeModal === "password" && <PasswordModal onClose={closeModal} />}
+      {activeModal === "password" && (
+        <PasswordModal onClose={closeModal} authFetch={authFetch} />
+      )}
       {activeModal === "logout" && (
         <LogoutModal
-          adminName={admin.name}
+          adminName={admin?.name || user?.name || "Admin"}
           onClose={closeModal}
           onConfirm={handleLogout}
+          loading={loggingOut}
         />
       )}
     </section>

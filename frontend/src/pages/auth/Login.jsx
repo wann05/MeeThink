@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Icon } from "@iconify/react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import logo from "../../assets/img/logo-meethink.png";
 import authImage from "../../assets/img/auth-image.png";
 import GoogleLoginButton from "../../components/cummon/GoogleLoginButton.jsx";
@@ -16,7 +16,20 @@ export default function Login() {
   const [needsVerify, setNeedsVerify] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from ?? null;
   const { login, loginGoogle } = useAuth();
+
+  const tujuanSetelahLogin = useCallback(
+    (data) => {
+      if (from?.pathname) return from.pathname;
+      return (
+        data.redirectTo ||
+        (data.user?.role === "admin" ? "/admin/dashboard" : "/")
+      );
+    },
+    [from],
+  );
 
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -48,10 +61,10 @@ export default function Login() {
     setSubmitting(true);
     try {
       const data = await login(form.email.trim(), form.password);
-      const tujuan =
-        data.redirectTo ||
-        (data.user?.role === "admin" ? "/admin/dashboard" : "/");
-      navigate(tujuan, { replace: true });
+      navigate(tujuanSetelahLogin(data), {
+        replace: true,
+        state: from?.state ?? undefined,
+      });
     } catch (err) {
       if (err.code === "EMAIL_NOT_FOUND") {
         setErrors((current) => ({ ...current, email: err.message }));
@@ -77,14 +90,17 @@ export default function Login() {
       setSubmitting(true);
       try {
         const data = await loginGoogle(credential);
-        navigate(data.redirectTo || "/", { replace: true });
+        navigate(tujuanSetelahLogin(data), {
+          replace: true,
+          state: from?.state ?? undefined,
+        });
       } catch (err) {
         setGeneralError(err.message || "Login Google gagal. Silakan coba lagi.");
       } finally {
         setSubmitting(false);
       }
     },
-    [loginGoogle, navigate],
+    [from, loginGoogle, navigate, tujuanSetelahLogin],
   );
 
   const verifikasiUrl = `/verifikasi-email?mode=register&email=${encodeURIComponent(

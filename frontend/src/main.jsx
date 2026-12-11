@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./index.css";
 import PublicLayout from "./layouts/PublicLayout.jsx";
 import UserLayout from "./layouts/UserLayout.jsx";
@@ -49,9 +49,10 @@ function LoadingScreen() {
 
 export function ProtectedRoute({ role: expectedRole, children }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) return <LoadingScreen />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   if (user.role === expectedRole) return children;
   if (user.role === "admin") return <Navigate to={ADMIN_HOME} replace />;
 
