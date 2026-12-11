@@ -305,16 +305,16 @@ export default function TinjauanPesanan() {
   };
 
   return (
-    <div className="w-full bg-white text-left">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-       <nav aria-label="Breadcrumb" className="text-sm text-black sm:text-base lg:text-lg">
+    <div className="w-full bg-white font-sans text-left text-black">
+      <div className="mx-auto max-w-[1200px] px-5 pb-20 pt-10 md:px-8 lg:pb-24 lg:pt-16 xl:px-0">
+               <nav aria-label="Breadcrumb" className="text-base text-black">
           <Link
             to="/ruangan"
             className="transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
           >
             Ruangan
           </Link>
-          <span className="mx-1.5 text-black">/</span>
+          <span className="mx-1 text-black">/</span>
           {id ? (
             <Link
               to={`/ruangan/${id}`}
@@ -325,16 +325,18 @@ export default function TinjauanPesanan() {
           ) : (
             <span>{roomName}</span>
           )}
-          <span className="mx-1.5 text-black">/</span>
+          <span className="mx-1 text-black">/</span>
           <span className="text-black">Booking</span>
         </nav>
-        <div className="mt-8">
+        <div className="mt-6">
           <Stepper />
         </div>
 
-        <section className="mt-8 pb-20 sm:pb-24 lg:pb-28">
-          <h2 className="text-lg font-bold text-black">Detail Pesanan</h2>
-          <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-stretch">
+        <h2 className="mb-3 mt-8 text-[21px] font-bold text-black">
+          Detail Pesanan
+        </h2>
+
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[59fr_41fr] lg:items-stretch lg:gap-6">
             <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
               <h3 className="text-base font-bold text-black">Ringkasan Reservasi</h3>
               <div className="mt-4 space-y-3">
@@ -360,11 +362,11 @@ export default function TinjauanPesanan() {
             </div>
 
             <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-              <h3 className="text-xl font-bold text-black">Rincian Harga</h3>
+              <h3 className="text-2xl font-bold text-black">Rincian Harga</h3>
               <div className="mt-3 border-t border-gray-300" />
 
               <div className="mt-4 rounded-xl bg-[#F7F7F7] px-5 py-4">
-                <div className="flex flex-col gap-1.5 text-base text-black">
+                <div className="flex flex-col gap-1.5 text-sm text-black">
                   <div className="flex items-center justify-between gap-4">
                     <span>Subtotal</span>
                     <span>{formatCurrency(subtotal)}</span>
@@ -378,8 +380,8 @@ export default function TinjauanPesanan() {
                 <div className="my-5 border-t border-dashed border-gray-400" />
 
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-base text-black">Total bayar</span>
-                  <span className="text-xl font-semibold text-black">
+                  <span className="text-sm text-black">Total bayar</span>
+                  <span className="text-[21px] font-bold text-black">
                     {formatCurrency(totalBayar)}
                   </span>
                 </div>
@@ -403,7 +405,6 @@ export default function TinjauanPesanan() {
               </div>
             </div>
           </div>
-        </section>
       </div>
     </div>
   );
