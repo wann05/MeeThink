@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
-
-const CURRENT_USER = {
-  name: "Wandy Saputra",
-};
+import QRCode from "react-qr-code";
+import { useAuth } from "../../context/authContext.js";
 
 const NAMA_BULAN = [
   "Januari",
@@ -23,26 +21,14 @@ const NAMA_BULAN = [
 
 const pad = (value) => String(value).padStart(2, "0");
 
-const loadedAt = new Date();
-
-function dateAt(dayOffset, hour, minute) {
-  const date = new Date(loadedAt);
-  date.setDate(date.getDate() + dayOffset);
-  date.setHours(hour, minute, 0, 0);
-  return date;
-}
-
-function dateKey(date) {
-  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(
-    date.getDate(),
-  )}`;
-}
-
-function makeCode(prefix, date, seq) {
-  return `${prefix}-${dateKey(date)}-${String(seq).padStart(3, "0")}`;
+function toDate(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function formatTanggal(date) {
+  if (!date) return "-";
   return `${pad(date.getDate())} ${NAMA_BULAN[date.getMonth()]} ${date.getFullYear()}`;
 }
 
@@ -57,229 +43,92 @@ function getGreeting(hour) {
   return "Selamat Malam";
 }
 
-function orderTotal(items) {
-  return items.reduce(
-    (total, item) => total + Number(item.harga) * Number(item.jumlah),
-    0,
-  );
+function formatWaktu(value) {
+  const date = toDate(value);
+  if (!date) return "-";
+  return `${pad(date.getHours())}.${pad(date.getMinutes())}`;
 }
 
-const BOOKINGS = [
-  {
-    ruangan: "Meeting Room A",
-    kursi: "A01",
-    tanggalBooking: dateAt(-1, 9, 30),
-    tanggalPenggunaan: dateAt(0, 10, 0),
-    mulai: "10.00",
-    selesai: "12.00",
-    durasi: "2 Jam",
-    status: "Aktif",
-    total: 200000,
-    metode: "QRIS",
-  },
-  {
-    ruangan: "Individual Desk A12",
-    kursi: "A12",
-    tanggalBooking: dateAt(-1, 14, 10),
-    tanggalPenggunaan: dateAt(1, 13, 0),
-    mulai: "13.00",
-    selesai: "15.00",
-    durasi: "2 Jam",
-    status: "Aktif",
-    total: 20000,
-    metode: "QRIS",
-  },
-  {
-    ruangan: "Discussion Room",
-    kursi: "B05",
-    tanggalBooking: dateAt(0, 8, 45),
-    tanggalPenggunaan: dateAt(2, 9, 0),
-    mulai: "09.00",
-    selesai: "12.00",
-    durasi: "3 Jam",
-    status: "Aktif",
-    total: 180000,
-    metode: "Cash",
-  },
-  {
-    ruangan: "Study Room B",
-    kursi: "A02",
-    tanggalBooking: dateAt(-5, 11, 0),
-    tanggalPenggunaan: dateAt(-4, 15, 0),
-    mulai: "15.00",
-    selesai: "18.00",
-    durasi: "3 Jam",
-    status: "Selesai",
-    total: 105000,
-    metode: "QRIS",
-  },
-  {
-    ruangan: "Private Room C",
-    kursi: "B02",
-    tanggalBooking: dateAt(-12, 16, 20),
-    tanggalPenggunaan: dateAt(-11, 8, 0),
-    mulai: "08.00",
-    selesai: "10.00",
-    durasi: "2 Jam",
-    status: "Selesai",
-    total: 160000,
-    metode: "QRIS",
-  },
-  {
-    ruangan: "Conference Room A",
-    kursi: "C01",
-    tanggalBooking: dateAt(-20, 10, 15),
-    tanggalPenggunaan: dateAt(-19, 9, 0),
-    mulai: "09.00",
-    selesai: "13.00",
-    durasi: "4 Jam",
-    status: "Dibatalkan",
-    total: 800000,
-    metode: "Cash",
-  },
-].map((booking, index) => ({
-  ...booking,
-  id: makeCode("MT", booking.tanggalBooking, index + 1),
-}));
+function formatDurasi(startAt, endAt) {
+  const start = toDate(startAt);
+  const end = toDate(endAt);
+  if (!start || !end) return "-";
+  const diffMinutes = Math.round((end.getTime() - start.getTime()) / 60000);
+  if (!Number.isFinite(diffMinutes) || diffMinutes <= 0) return "-";
+  const hours = Math.floor(diffMinutes / 60);
+  const minutes = diffMinutes % 60;
+  if (!hours) return `${minutes} Menit`;
+  if (!minutes) return `${hours} Jam`;
+  return `${hours} Jam ${minutes} Menit`;
+}
 
-const ORDERS = [
-  {
-    createdAt: dateAt(0, 18, 12),
-    meja: "Meja 12",
-    status: "Selesai",
-    metode: "QRIS",
-    items: [
-      { nama: "Nasi Goreng", jumlah: 2, harga: 25000 },
-      { nama: "Es Teh", jumlah: 2, harga: 8000 },
-    ],
-  },
-  {
-    createdAt: dateAt(0, 14, 45),
-    meja: "Meeting Room A",
-    status: "Menunggu Pembayaran",
-    metode: "QRIS",
-    items: [
-      { nama: "Ayam Geprek", jumlah: 2, harga: 28000 },
-      { nama: "Es Teh", jumlah: 3, harga: 8000 },
-    ],
-  },
-  {
-    createdAt: dateAt(-1, 13, 20),
-    meja: "Meja 05",
-    status: "Selesai",
-    metode: "Bayar di Kasir",
-    items: [
-      { nama: "Ayam Geprek", jumlah: 1, harga: 28000 },
-      { nama: "Air Mineral", jumlah: 2, harga: 6000 },
-      { nama: "Jus Jeruk", jumlah: 1, harga: 15000 },
-      { nama: "Roti Bakar", jumlah: 1, harga: 15000 },
-      { nama: "Pisang Goreng", jumlah: 2, harga: 16000 },
-    ],
-  },
-  {
-    createdAt: dateAt(-2, 10, 15),
-    meja: "Meja 07",
-    status: "Selesai",
-    metode: "QRIS",
-    items: [
-      { nama: "Nasi Goreng", jumlah: 1, harga: 25000 },
-      { nama: "Kentang Goreng", jumlah: 1, harga: 18000 },
-      { nama: "Kopi Susu", jumlah: 1, harga: 18000 },
-    ],
-  },
-  {
-    createdAt: dateAt(-6, 15, 50),
-    meja: "Meja 11",
-    status: "Selesai",
-    metode: "QRIS",
-    items: [
-      { nama: "Roti Bakar", jumlah: 2, harga: 15000 },
-      { nama: "Jus Jeruk", jumlah: 2, harga: 15000 },
-    ],
-  },
-  {
-    createdAt: dateAt(-9, 11, 20),
-    meja: "Study Room C",
-    status: "Menunggu Pembayaran",
-    metode: "QRIS",
-    items: [
-      { nama: "Mie Goreng", jumlah: 3, harga: 24000 },
-      { nama: "Air Mineral", jumlah: 3, harga: 6000 },
-    ],
-  },
-].map((order, index) => ({
-  ...order,
-  id: makeCode("MF", order.createdAt, index + 1),
-  total: orderTotal(order.items),
-}));
+function labelStatusTiket(row) {
+  const ticketStatus = String(row?.ticketStatus || row?.status || "");
+  const paymentStatus = String(row?.paymentStatus || "");
+  const endAt = toDate(row?.endAt);
+  const expiresAt = toDate(row?.expiresAt);
+  const now = new Date();
+  const sudahLewatPakai = endAt && now >= endAt;
+  const pembayaranHabis = expiresAt && now >= expiresAt;
 
-const TRANSACTIONS = (() => {
-  const source = [
-    ...BOOKINGS.map((booking) => ({
-      jenis: "Booking Ruangan",
-      tanggal: booking.tanggalBooking,
-      total: booking.total,
-      status: booking.status === "Dibatalkan" ? "Gagal" : "Berhasil",
-      metode: booking.metode,
-    })),
-    ...ORDERS.map((order) => ({
-      jenis: "Mee Food",
-      tanggal: order.createdAt,
-      total: order.total,
-      status:
-        order.status === "Menunggu Pembayaran"
-          ? "Menunggu Pembayaran"
-          : "Berhasil",
-      metode: order.metode === "Bayar di Kasir" ? "Cash" : order.metode,
-    })),
-  ];
+  if (paymentStatus !== "berhasil") {
+    if (paymentStatus === "menunggu_pembayaran") {
+      return pembayaranHabis ? "Kadaluwarsa" : "Pending";
+    }
+    if (paymentStatus === "kadaluwarsa") return "Kadaluwarsa";
+    if (paymentStatus === "dibatalkan") return "Dibatalkan";
+    if (paymentStatus === "gagal") return "Gagal";
+    return sudahLewatPakai ? "Kadaluwarsa" : "Pending";
+  }
 
-  const counters = {};
+  if (ticketStatus === "check_in") {
+    return sudahLewatPakai ? "Selesai" : "Check-in";
+  }
+  if (ticketStatus === "selesai") return "Selesai";
+  if (ticketStatus === "kadaluwarsa") return "Kadaluwarsa";
 
-  return source
-    .slice()
-    .sort((a, b) => b.tanggal.getTime() - a.tanggal.getTime())
-    .map((transaction) => {
-      const key = dateKey(transaction.tanggal);
-      counters[key] = (counters[key] ?? 0) + 1;
+  return sudahLewatPakai ? "Kadaluwarsa" : "Belum check-in";
+}
 
-      return {
-        ...transaction,
-        id: `TRX-${key}-${String(counters[key]).padStart(3, "0")}`,
-      };
-    });
-})();
+function mapBooking(row) {
+  return {
+    id: row?.bookingCode || String(row?.id ?? ""),
+    bookingId: String(row?.id ?? ""),
+    ruangan: row?.roomName || row?.jenisName || "Ruangan",
+    kursi: row?.nomorUnit || "-",
+    tanggalBooking: toDate(row?.createdAt || row?.startAt),
+    tanggalPenggunaan: toDate(row?.startAt),
+    mulai: formatWaktu(row?.startAt),
+    selesai: formatWaktu(row?.endAt),
+    durasi: formatDurasi(row?.startAt, row?.endAt),
+    status: labelStatusTiket(row),
+    total: Number(row?.grossAmount ?? row?.amount) || 0,
+    metode: row?.paymentChannel || row?.paymentType || "-",
+    qrToken: row?.qrToken || "",
+  };
+}
 
-const ACTIVE_BOOKINGS = BOOKINGS.filter(
-  (booking) => booking.status === "Aktif",
-).sort((a, b) => a.tanggalPenggunaan.getTime() - b.tanggalPenggunaan.getTime());
-
-const RECENT_TRANSACTIONS = TRANSACTIONS.slice(0, 5);
-
-const SUMMARY = [
-  {
-    label: "Total Booking",
-    value: BOOKINGS.length,
-    icon: "bx:calendar",
-  },
-  {
-    label: "Booking Aktif",
-    value: ACTIVE_BOOKINGS.length,
-    icon: "bx:bookmark-alt",
-  },
-  {
-    label: "Menunggu Pembayaran",
-    value: TRANSACTIONS.filter(
-      (transaction) => transaction.status === "Menunggu Pembayaran",
-    ).length,
-    icon: "bx:time",
-  },
-];
+function mapTransaction(row) {
+  return {
+    id: row?.id || "-",
+    jenis: row?.jenis || "-",
+    tanggal: toDate(row?.tanggal),
+    metode: row?.metode || "-",
+    status: row?.status || "-",
+    total: Number(row?.total) || 0,
+  };
+}
 
 const BADGE_STYLES = {
+  "Belum check-in": "bg-light-purple text-white",
+  "Check-in": "bg-light-purple text-white",
+  Pending: "bg-amber-50 text-amber-700",
   Berhasil: "bg-emerald-50 text-emerald-700",
   "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
   Gagal: "bg-red-50 text-red-600",
+  Dibatalkan: "bg-black/5 text-black/60",
+  Kadaluwarsa: "bg-red-50 text-red-600",
+  Selesai: "bg-black/5 text-black/40",
 };
 
 const JENIS_BADGE_STYLES = {
@@ -299,11 +148,9 @@ function SummaryCard({ label, value, icon }) {
         <p className="m-0 text-sm font-medium leading-[1.4] text-black/50">
           {label}
         </p>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-thin-purple text-primary">
-          <Icon icon={icon} aria-hidden="true" className="h-4 w-4" />
-        </span>
+        <Icon icon={icon} aria-hidden="true" className="h-5 w-5 text-primary" />
       </div>
-      <p className="m-0 mt-4 text-[26px] font-bold leading-none tracking-tight text-black">
+      <p className="m-0 mt-4 whitespace-nowrap text-[24px] font-bold leading-none tracking-tight text-black xl:text-[26px]">
         {value}
       </p>
     </article>
@@ -416,11 +263,19 @@ function QrModal({ booking, onClose }) {
 
         <div className="mt-5">
           <div className="mx-auto h-52 w-52">
-            <Icon
-              icon="carbon:qr-code"
-              aria-hidden="true"
-              className="h-full w-full text-black"
-            />
+            {booking.qrToken ? (
+              <QRCode
+                value={booking.qrToken}
+                size={208}
+                style={{ width: "100%", height: "100%" }}
+              />
+            ) : (
+              <Icon
+                icon="carbon:qr-code"
+                aria-hidden="true"
+                className="h-full w-full text-black"
+              />
+            )}
           </div>
           <p className="mt-4 text-center text-sm font-semibold text-black">
             {booking.id}
@@ -433,7 +288,7 @@ function QrModal({ booking, onClose }) {
 
 function ActiveTicketCard({ booking, onShowQr }) {
   const navigate = useNavigate();
-  const detailPath = `/user/tiket-saya/${booking.id}`;
+  const detailPath = `/user/tiket-saya/${booking.bookingId || booking.id}`;
 
   const handleNavigate = () => navigate(detailPath);
 
@@ -461,11 +316,15 @@ function ActiveTicketCard({ booking, onShowQr }) {
           aria-label={`Tampilkan QR Code ${booking.id}`}
           className="h-15 w-15 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         >
-          <Icon
-            icon="carbon:qr-code"
-            aria-hidden="true"
-            className="h-full w-full text-black"
-          />
+          {booking.qrToken ? (
+            <QRCode value={booking.qrToken} size={60} />
+          ) : (
+            <Icon
+              icon="carbon:qr-code"
+              aria-hidden="true"
+              className="h-full w-full text-black"
+            />
+          )}
         </button>
       </div>
 
@@ -480,9 +339,7 @@ function ActiveTicketCard({ booking, onShowQr }) {
             </p>
           </div>
 
-          <span className="shrink-0 rounded-full bg-light-purple px-4 py-1.5 text-[12px] font-semibold leading-none text-white">
-            {booking.status}
-          </span>
+          <StatusBadge status={booking.status} />
         </div>
 
         <p className="mt-10 text-right font-medium text-[13px] leading-[1.4] text-black/40">
@@ -494,121 +351,210 @@ function ActiveTicketCard({ booking, onShowQr }) {
 }
 
 export default function Dashboard() {
-  const greeting = getGreeting(loadedAt.getHours());
+  const { user, loading: authLoading, authFetch } = useAuth();
+  const [bookings, setBookings] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [qrTarget, setQrTarget] = useState(null);
+
+  const loadedAt = new Date();
+  const greeting = getGreeting(loadedAt.getHours());
+
+  useEffect(() => {
+    if (authLoading) return undefined;
+
+    let active = true;
+
+    async function muatDashboard() {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const [bookingResponse, transactionResponse] = await Promise.all([
+          authFetch("/reservasi"),
+          authFetch("/transaksi/saya"),
+        ]);
+        if (!active) return;
+
+        const bookingData = Array.isArray(bookingResponse?.data)
+          ? bookingResponse.data
+          : [];
+        const transactionData = Array.isArray(transactionResponse?.data)
+          ? transactionResponse.data
+          : [];
+
+        setBookings(bookingData.map(mapBooking));
+        setTransactions(transactionData.map(mapTransaction));
+        setError("");
+      } catch (err) {
+        if (active) setError(err?.message || "Gagal memuat dashboard.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    muatDashboard();
+
+    return () => {
+      active = false;
+    };
+  }, [user, authLoading, authFetch]);
+
+  const activeBookings = bookings
+    .filter((booking) =>
+      ["Belum check-in", "Check-in", "Pending"].includes(booking.status),
+    )
+    .sort(
+      (a, b) =>
+        (a.tanggalPenggunaan?.getTime() || 0) -
+        (b.tanggalPenggunaan?.getTime() || 0),
+    );
+
+  const recentTransactions = transactions.slice(0, 5);
+
+  const summary = [
+    {
+      label: "Total Booking",
+      value: bookings.length,
+      icon: "bx:calendar",
+    },
+    {
+      label: "Booking Aktif",
+      value: activeBookings.length,
+      icon: "bx:bookmark-alt",
+    },
+    {
+      label: "Menunggu Pembayaran",
+      value: transactions.filter(
+        (transaction) => transaction.status === "Menunggu Pembayaran",
+      ).length,
+      icon: "bx:time",
+    },
+  ];
 
   return (
     <section className="w-full font-sans text-black">
       <div className="mb-8">
         <h2 className="m-0 text-2xl font-bold leading-[1.2] tracking-tight text-black">
-          {greeting}, {CURRENT_USER.name}
+          {greeting}, {user?.name || "Pengguna"}
         </h2>
         <p className="mt-2 text-sm font-medium leading-[1.5] text-black/50">
           {formatTanggal(loadedAt)}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
-        {SUMMARY.map((item) => (
-          <SummaryCard key={item.label} {...item} />
-        ))}
-      </div>
+      {loading ? (
+        <p className="text-sm font-medium text-black/50">Memuat dashboard...</p>
+      ) : error ? (
+        <p className="text-sm font-medium text-red-600">{error}</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
+            {summary.map((item) => (
+              <SummaryCard key={item.label} {...item} />
+            ))}
+          </div>
 
-      <div className="mt-6 flex flex-col gap-5">
-        <section>
-          <h3 className="mb-4 text-[16px] font-semibold leading-[1.3] text-black">
-            Booking Aktif
-          </h3>
+          <div className="mt-6 flex flex-col gap-5">
+            <section>
+              <h3 className="mb-4 text-[16px] font-semibold leading-[1.3] text-black">
+                Booking Aktif
+              </h3>
 
-          {ACTIVE_BOOKINGS.length === 0 ? (
-            <div className="rounded-xl border border-black/10 bg-white">
-              <EmptyState
-                icon="bx:ticket"
-                title="Kamu tidak punya tiket yang aktif."
-              />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {ACTIVE_BOOKINGS.map((booking) => (
-                <ActiveTicketCard
-                  key={booking.id}
-                  booking={booking}
-                  onShowQr={setQrTarget}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="rounded-xl border border-black/10 bg-white">
-          <SectionHeader
-            title="Transaksi Terbaru"
-            to="/user/riwayat-transaksi"
-          />
-
-          {RECENT_TRANSACTIONS.length === 0 ? (
-            <EmptyState
-              icon="reicon:bill-filled"
-              title="Belum ada transaksi."
-              description="Transaksi booking dan Mee Food kamu akan tampil di sini."
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[880px] border-collapse">
-                <thead>
-                  <tr className="border-y border-black/10">
-                    <th scope="col" className={thClass}>
-                      Kode Transaksi
-                    </th>
-                    <th scope="col" className={thClass}>
-                      Jenis Transaksi
-                    </th>
-                    <th scope="col" className={thClass}>
-                      Tanggal Transaksi
-                    </th>
-                    <th scope="col" className={thClass}>
-                      Metode Pembayaran
-                    </th>
-                    <th scope="col" className={thClass}>
-                      Total Pembayaran
-                    </th>
-                    <th scope="col" className={thClass}>
-                      Status Pembayaran
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {RECENT_TRANSACTIONS.map((transaction) => (
-                    <tr
-                      key={transaction.id}
-                      className="border-b border-black/10 last:border-0"
-                    >
-                      <td className={`${tdClass} font-semibold`}>
-                        {transaction.id}
-                      </td>
-                      <td className={tdClass}>
-                        <JenisBadge jenis={transaction.jenis} />
-                      </td>
-                      <td className={`${tdClass} text-black/70`}>
-                        {formatTanggal(transaction.tanggal)}
-                      </td>
-                      <td className={`${tdClass} text-black/70`}>
-                        {transaction.metode}
-                      </td>
-                      <td className={`${tdClass} font-semibold`}>
-                        {formatRupiah(transaction.total)}
-                      </td>
-                      <td className={tdClass}>
-                        <StatusBadge status={transaction.status} />
-                      </td>
-                    </tr>
+              {activeBookings.length === 0 ? (
+                <div className="rounded-xl border border-black/10 bg-white">
+                  <EmptyState
+                    icon="bx:ticket"
+                    title="Kamu tidak punya tiket yang aktif."
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  {activeBookings.map((booking) => (
+                    <ActiveTicketCard
+                      key={booking.bookingId || booking.id}
+                      booking={booking}
+                      onShowQr={setQrTarget}
+                    />
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </div>
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-xl border border-black/10 bg-white">
+              <SectionHeader
+                title="Transaksi Terbaru"
+                to="/user/riwayat-transaksi"
+              />
+
+              {recentTransactions.length === 0 ? (
+                <EmptyState
+                  icon="reicon:bill-filled"
+                  title="Belum ada transaksi."
+                  description="Transaksi booking dan Mee Food kamu akan tampil di sini."
+                />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[880px] border-collapse">
+                    <thead>
+                      <tr className="border-y border-black/10">
+                        <th scope="col" className={thClass}>
+                          Kode Transaksi
+                        </th>
+                        <th scope="col" className={thClass}>
+                          Jenis Transaksi
+                        </th>
+                        <th scope="col" className={thClass}>
+                          Tanggal Transaksi
+                        </th>
+                        <th scope="col" className={thClass}>
+                          Metode Pembayaran
+                        </th>
+                        <th scope="col" className={thClass}>
+                          Total Pembayaran
+                        </th>
+                        <th scope="col" className={thClass}>
+                          Status Pembayaran
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentTransactions.map((transaction) => (
+                        <tr
+                          key={transaction.id}
+                          className="border-b border-black/10 last:border-0"
+                        >
+                          <td className={`${tdClass} font-semibold`}>
+                            {transaction.id}
+                          </td>
+                          <td className={tdClass}>
+                            <JenisBadge jenis={transaction.jenis} />
+                          </td>
+                          <td className={`${tdClass} text-black/70`}>
+                            {formatTanggal(transaction.tanggal)}
+                          </td>
+                          <td className={`${tdClass} text-black/70`}>
+                            {transaction.metode}
+                          </td>
+                          <td className={`${tdClass} font-semibold`}>
+                            {formatRupiah(transaction.total)}
+                          </td>
+                          <td className={tdClass}>
+                            <StatusBadge status={transaction.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        </>
+      )}
 
       {qrTarget && (
         <QrModal booking={qrTarget} onClose={() => setQrTarget(null)} />

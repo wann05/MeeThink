@@ -1,228 +1,120 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
+import { useAuth } from "../../context/authContext.js";
 
-const KATEGORI_OPTIONS = [
-  "Individual Desk",
-  "Group Desk",
-  "Study Room",
-  "Discussion Room",
-  "Meeting Room",
-  "Conference Room",
-  "Workshop Room",
-  "Collaborate Room",
+const STATUS_OPTIONS = [
+  { value: "tersedia", label: "Tersedia" },
+  { value: "tidak_tersedia", label: "Tidak Tersedia" },
+  { value: "dalam_perbaikan", label: "Dalam Perbaikan" },
 ];
 
-const FASILITAS_OPTIONS = [
-  "Partisi Privasi",
-  "Ruang Tertutup",
-  "Whiteboard",
-  "Proyektor / Layar TV",
-  "Speaker dan Mikrofon",
-  "Video Conference",
-  "Meja Fleksibel",
+const FASILITAS_WAJIB_NAMES = [
+  "free wi-fi",
+  "ac",
+  "stopkontak",
+  "free air mineral",
 ];
-
-const STATUS_OPTIONS = ["Tersedia", "Tidak Tersedia", "Dalam Perbaikan"];
 
 const PER_PAGE = 10;
-
-const INITIAL_ROOMS = [
-  {
-    id: "room-1",
-    nama: "Individual Desk",
-    kategori: "Individual Desk",
-    deskripsi:
-      "Meja kerja individu dengan privasi ekstra untuk fokus bekerja sendiri.",
-    kapasitasMin: 1,
-    kapasitasMax: 1,
-    harga: 10000,
-    fasilitas: ["Partisi Privasi", "Meja Fleksibel"],
-    photos: [
-      "/images/individualroom.jpg",
-      "/images/individual-desk-1.jpg",
-      "/images/individual-desk-2.jpg",
-    ],
-    status: "Tersedia",
-  },
-  {
-    id: "room-2",
-    nama: "Study Room",
-    kategori: "Study Room",
-    deskripsi:
-      "Ruang belajar berkelompok yang tenang dan nyaman untuk belajar bersama.",
-    kapasitasMin: 2,
-    kapasitasMax: 4,
-    harga: 35000,
-    fasilitas: ["Partisi Privasi", "Ruang Tertutup", "Meja Fleksibel"],
-    photos: [
-      "/images/Studyroom.jpg",
-      "/images/ruang-group.jpg",
-      "/images/ruang-focus.jpg",
-    ],
-    status: "Tersedia",
-  },
-  {
-    id: "room-3",
-    nama: "Discussion Room",
-    kategori: "Discussion Room",
-    deskripsi:
-      "Ruang diskusi dengan whiteboard dan perangkat suara agar ide mengalir.",
-    kapasitasMin: 4,
-    kapasitasMax: 8,
-    harga: 60000,
-    fasilitas: ["Whiteboard", "Speaker dan Mikrofon", "Meja Fleksibel"],
-    photos: [
-      "/images/Discusionroom.jpg",
-      "/images/ruang-group.jpg",
-      "/images/ruang-meeting.jpg",
-    ],
-    status: "Tersedia",
-  },
-  {
-    id: "room-4",
-    nama: "Meeting Room",
-    kategori: "Meeting Room",
-    deskripsi:
-      "Ruang rapat privat dengan tata letak profesional untuk pertemuan tim.",
-    kapasitasMin: 6,
-    kapasitasMax: 12,
-    harga: 100000,
-    fasilitas: [
-      "Partisi Privasi",
-      "Ruang Tertutup",
-      "Whiteboard",
-      "Proyektor / Layar TV",
-      "Meja Fleksibel",
-    ],
-    photos: [
-      "/images/Meetingroom.jpg",
-      "/images/ruang-meeting.jpg",
-      "/images/ruang-group.jpg",
-    ],
-    status: "Tersedia",
-  },
-  {
-    id: "room-5",
-    nama: "Conference Room",
-    kategori: "Conference Room",
-    deskripsi:
-      "Ruang konferensi luas dengan fasilitas presentasi dan video conference.",
-    kapasitasMin: 12,
-    kapasitasMax: 20,
-    harga: 200000,
-    fasilitas: [
-      "Ruang Tertutup",
-      "Whiteboard",
-      "Proyektor / Layar TV",
-      "Speaker dan Mikrofon",
-      "Video Conference",
-      "Meja Fleksibel",
-    ],
-    photos: [
-      "/images/conferenseroom.jpg",
-      "/images/ruang-meeting.jpg",
-      "/images/ruang-group.jpg",
-    ],
-    status: "Tidak Tersedia",
-  },
-  {
-    id: "room-6",
-    nama: "Workshop Room",
-    kategori: "Workshop Room",
-    deskripsi:
-      "Ruang workshop fleksibel untuk pelatihan, kelas, dan kegiatan kolaboratif.",
-    kapasitasMin: 15,
-    kapasitasMax: 30,
-    harga: 250000,
-    fasilitas: [
-      "Partisi Privasi",
-      "Ruang Tertutup",
-      "Whiteboard",
-      "Proyektor / Layar TV",
-      "Speaker dan Mikrofon",
-      "Video Conference",
-      "Meja Fleksibel",
-    ],
-    photos: [
-      "/images/workshoproom.jpg",
-      "/images/ruang-group.jpg",
-      "/images/ruang-meeting.jpg",
-    ],
-    status: "Dalam Perbaikan",
-  },
-];
 
 const thClass =
   "whitespace-nowrap px-4 py-3 text-left text-[12px] font-semibold text-black/50 sm:px-5";
 const tdClass =
   "whitespace-nowrap px-4 py-3.5 text-left text-[14px] font-medium text-black sm:px-5";
-
 const fieldClass =
   "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 const selectClass = `${fieldClass} cursor-pointer appearance-none pr-9`;
 const labelClass = "mb-1.5 block text-[13px] font-semibold text-black/70";
 
+function normalisasiTeks(value) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
 function formatPrice(value) {
   return Number(value || 0).toLocaleString("id-ID");
 }
 
+function parseRupiahInput(value) {
+  const digit = String(value ?? "").replace(/[^\d]/g, "");
+  return digit ? Number(digit) : 0;
+}
+
 function capacityLabel(room) {
-  return room.kapasitasMin === room.kapasitasMax
-    ? `${room.kapasitasMin} orang`
-    : `${room.kapasitasMin}-${room.kapasitasMax} orang`;
+  return `${Number(room.capacityMax || 0)} orang`;
 }
 
-function createEmptyForm() {
+function iconFasilitas(fasilitas) {
+  if (fasilitas.icon?.includes(":")) return fasilitas.icon;
+
+  const nama = normalisasiTeks(fasilitas.name);
+  if (nama.includes("wi-fi") || nama.includes("wifi")) return "lucide:wifi";
+  if (nama === "ac" || nama.includes("pendingin")) return "lucide:snowflake";
+  if (nama.includes("stopkontak")) return "lucide:plug-zap";
+  if (nama.includes("mineral") || nama.includes("air")) return "lucide:cup-soda";
+  return "lucide:sparkles";
+}
+
+function normalisasiOpsi(rows) {
+  return (Array.isArray(rows) ? rows : []).map((item) => ({
+    id: String(item.id),
+    name: item.name ?? item.jenis ?? "",
+    icon: item.icon ?? null,
+  }));
+}
+
+function mapRuangan(item) {
+  const photos = Array.isArray(item?.photos) ? item.photos : [];
+  const fasilitas = Array.isArray(item?.fasilitas) ? item.fasilitas : [];
+
   return {
-    nama: "",
-    kategori: "",
-    deskripsi: "",
-    kapasitasMin: "",
-    kapasitasMax: "",
-    harga: "",
-    fasilitas: [],
-    photos: ["", "", ""],
-    status: "Tersedia",
+    id: String(item.id),
+    name: item.name || "",
+    description: item.description || "",
+    categoryId: item.category_id ? String(item.category_id) : "",
+    categoryName: item.category_name || "",
+    jenisId: item.jenis_id ? String(item.jenis_id) : "",
+    jenisName: item.jenis_name || "",
+    capacityMax: Number(item.capacity_max) || 0,
+    price: Number(item.price_per_hour) || 0,
+    status: item.status || "tersedia",
+    fasilitas: fasilitas.map((fasilitasItem) => ({
+      id: String(fasilitasItem.id),
+      name: fasilitasItem.name || "",
+      icon: fasilitasItem.icon || null,
+    })),
+    fasilitasIds: fasilitas.map((fasilitasItem) => String(fasilitasItem.id)),
+    photos: photos
+      .slice()
+      .sort((a, b) => Number(a.position) - Number(b.position))
+      .map((photo) => photo.url)
+      .filter(Boolean),
   };
 }
 
-function normalizePhotos(room) {
-  const photos = Array.isArray(room?.photos)
-    ? room.photos.slice(0, 3)
-    : [];
-  while (photos.length < 3) photos.push("");
-  return photos;
-}
-
-function formFromRoom(room) {
-  if (!room) return createEmptyForm();
-  return {
-    nama: room.nama,
-    kategori: room.kategori,
-    deskripsi: room.deskripsi,
-    kapasitasMin: String(room.kapasitasMin),
-    kapasitasMax: String(room.kapasitasMax),
-    harga: String(room.harga),
-    fasilitas: [...room.fasilitas],
-    photos: normalizePhotos(room),
-    status: room.status,
-  };
-}
-
-function StatusSelect({ value, onChange, roomName, compact = false }) {
+function StatusSelect({
+  value,
+  onChange,
+  roomName,
+  compact = false,
+  disabled = false,
+}) {
   return (
     <div className={compact ? "relative w-[150px]" : "relative"}>
-      <span className="sr-only">{`Ubah status ${roomName}`}</span>
+      <span className="sr-only">{`Ubah status ${roomName || "ruangan"}`}</span>
       <select
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
         className={`${selectClass} ${
           compact ? "py-1.5 text-[12px] font-semibold" : ""
-        }`}
+        } disabled:cursor-not-allowed disabled:opacity-60`}
       >
         {STATUS_OPTIONS.map((status) => (
-          <option key={status} value={status}>
-            {status}
+          <option key={status.value} value={status.value}>
+            {status.label}
           </option>
         ))}
       </select>
@@ -286,10 +178,53 @@ function AdminModal({ open, title, description, onClose, children }) {
   );
 }
 
-function RoomForm({ initialRoom, onSubmit, onCancel }) {
+function RoomForm({
+  initialRoom,
+  kategoriOptions,
+  jenisOptions,
+  fasilitasOptions,
+  fasilitasWajibIds,
+  onSubmit,
+  onCancel,
+  loading,
+}) {
   const isEdit = Boolean(initialRoom);
-  const [form, setForm] = useState(() => formFromRoom(initialRoom));
+  const [form, setForm] = useState(() => ({
+    name: initialRoom?.name || "",
+    categoryId: initialRoom?.categoryId || kategoriOptions[0]?.id || "",
+    jenisId: initialRoom?.jenisId || "",
+    capacityMax: initialRoom?.capacityMax ? String(initialRoom.capacityMax) : "",
+    price: initialRoom?.price ? String(initialRoom.price) : "",
+    description: initialRoom?.description || "",
+    status: initialRoom?.status || "tersedia",
+    fasilitas: Array.isArray(initialRoom?.fasilitasIds)
+      ? [...initialRoom.fasilitasIds]
+      : [],
+  }));
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const submitLockRef = useRef(false);
+  const [photoSlots, setPhotoSlots] = useState(() => {
+    const photos = Array.isArray(initialRoom?.photos)
+      ? initialRoom.photos.slice(0, 3)
+      : [];
+    while (photos.length < 3) photos.push("");
+    return photos.map((url) => ({
+      url: url || "",
+      file: null,
+      previewUrl: "",
+      loadError: false,
+    }));
+  });
+  const previewUrlsRef = useRef(new Set());
+
+  useEffect(
+    () => () => {
+      previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      previewUrlsRef.current.clear();
+    },
+    [],
+  );
 
   const setField = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
@@ -299,88 +234,183 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
       delete next[name];
       return next;
     });
+    if (formError) setFormError("");
   };
 
-  const toggleFasilitas = (fasilitas) => {
+  const handleCategoryChange = (categoryId) => {
     setForm((current) => ({
       ...current,
-      fasilitas: current.fasilitas.includes(fasilitas)
-        ? current.fasilitas.filter((item) => item !== fasilitas)
-        : [...current.fasilitas, fasilitas],
+      categoryId,
+      jenisId:
+        current.categoryId === categoryId ? current.jenisId : "",
     }));
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.categoryId;
+      delete next.jenisId;
+      return next;
+    });
+  };
+
+  const toggleFasilitas = (id) => {
+    if (fasilitasWajibIds.includes(id)) return;
+    setForm((current) => ({
+      ...current,
+      fasilitas: current.fasilitas.includes(id)
+        ? current.fasilitas.filter((item) => item !== id)
+        : [...current.fasilitas, id],
+    }));
+  };
+
+  const lepaskanPreview = (slot) => {
+    if (!slot?.previewUrl) return;
+    URL.revokeObjectURL(slot.previewUrl);
+    previewUrlsRef.current.delete(slot.previewUrl);
   };
 
   const handlePhoto = (event, index) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setForm((current) => {
-        const photos = [...current.photos];
-        photos[index] = reader.result;
-        return { ...current, photos };
-      });
-    };
-    reader.readAsDataURL(file);
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setFormError("Format foto harus JPG, PNG, atau WEBP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError("Ukuran foto maksimal 5 MB.");
+      return;
+    }
+
+    setFormError("");
+    lepaskanPreview(photoSlots[index]);
+
+    const previewUrl = URL.createObjectURL(file);
+    previewUrlsRef.current.add(previewUrl);
+
+    setPhotoSlots((current) => {
+      const next = [...current];
+      next[index] = { url: previewUrl, file, previewUrl, loadError: false };
+      return next;
+    });
   };
 
   const removePhoto = (index) => {
-    setForm((current) => {
-      const photos = [...current.photos];
-      photos[index] = "";
-      return { ...current, photos };
+    lepaskanPreview(photoSlots[index]);
+    setPhotoSlots((current) => {
+      const next = [...current];
+      next[index] = {
+        url: "",
+        file: null,
+        previewUrl: "",
+        loadError: false,
+      };
+      return next;
     });
+  };
+
+  const tandaiPreviewGagal = (index) => {
+    setPhotoSlots((current) =>
+      current.map((slot, slotIndex) =>
+        slotIndex === index ? { ...slot, loadError: true } : slot,
+      ),
+    );
+  };
+
+  const tandaiPreviewBerhasil = (index) => {
+    setPhotoSlots((current) =>
+      current.map((slot, slotIndex) =>
+        slotIndex === index && slot.loadError
+          ? { ...slot, loadError: false }
+          : slot,
+      ),
+    );
   };
 
   const validate = () => {
     const next = {};
-    if (!form.nama.trim()) next.nama = "Nama ruangan wajib diisi.";
-    if (!form.kategori) next.kategori = "Kategori wajib dipilih.";
-    if (!form.deskripsi.trim()) next.deskripsi = "Deskripsi wajib diisi.";
-
-    const min = Number(form.kapasitasMin);
-    const max = Number(form.kapasitasMax);
-    if (!form.kapasitasMin.trim() || Number.isNaN(min) || min < 1) {
-      next.kapasitasMin = "Kapasitas minimum minimal 1.";
-    }
-    if (!form.kapasitasMax.trim() || Number.isNaN(max) || max < 1) {
-      next.kapasitasMax = "Kapasitas maksimum minimal 1.";
-    } else if (!next.kapasitasMin && max < min) {
-      next.kapasitasMax = "Maksimum harus ≥ minimum.";
+    if (!form.name.trim()) next.name = "Nama ruangan wajib diisi.";
+    if (!form.categoryId) next.categoryId = "Kategori wajib dipilih.";
+    if (!form.jenisId) next.jenisId = "Jenis ruangan wajib dipilih.";
+    if (!form.description.trim()) {
+      next.description = "Deskripsi wajib diisi.";
     }
 
-    const harga = Number(form.harga);
-    if (!form.harga.trim() || Number.isNaN(harga) || harga <= 0) {
-      next.harga = "Harga per jam wajib diisi.";
+    const capacityMax = Number(form.capacityMax);
+    if (
+      !String(form.capacityMax).trim() ||
+      !Number.isInteger(capacityMax) ||
+      capacityMax < 1
+    ) {
+      next.capacityMax = "Kapasitas maksimum minimal 1.";
+    }
+
+    const harga = parseRupiahInput(form.price);
+    if (!String(form.price).trim() || harga <= 0) {
+      next.price = "Harga per jam wajib diisi.";
     }
 
     return next;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (loading || submitLockRef.current) return;
+
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    onSubmit({
-      nama: form.nama.trim(),
-      kategori: form.kategori,
-      deskripsi: form.deskripsi.trim(),
-      kapasitasMin: Number(form.kapasitasMin),
-      kapasitasMax: Number(form.kapasitasMax),
-      harga: Number(form.harga),
-      fasilitas: form.fasilitas,
-      photos: form.photos,
-      status: form.status,
-    });
+    setFormError("");
+    const formData = new FormData();
+    formData.append("name", form.name.trim());
+    formData.append("category_id", form.categoryId);
+    formData.append("jenis_id", form.jenisId);
+    formData.append("description", form.description.trim());
+    formData.append("capacity_max", String(Number(form.capacityMax)));
+    formData.append("price_per_hour", String(parseRupiahInput(form.price)));
+    formData.append("status", form.status);
+    formData.append(
+      "fasilitas",
+      JSON.stringify([
+        ...new Set([...form.fasilitas, ...fasilitasWajibIds].map(String)),
+      ]),
+    );
+
+    for (let index = 0; index < 3; index += 1) {
+      const slot = photoSlots[index];
+      if (slot.file) {
+        formData.append(`foto_${index}`, slot.file, slot.file.name);
+        formData.append(`existing_photo_${index}`, "");
+      } else {
+        formData.append(`existing_photo_${index}`, slot.url || "");
+      }
+    }
+
+    submitLockRef.current = true;
+    try {
+      await onSubmit(formData);
+    } catch (err) {
+      submitLockRef.current = false;
+      setFormError(err.message || "Gagal menyimpan ruangan.");
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {formError && (
+          <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-500/20 bg-red-500/[0.04] px-3.5 py-3 text-[13px] font-medium leading-[1.5] text-red-600">
+            <Icon
+              icon="lucide:alert-circle"
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0"
+            />
+            <p>{formError}</p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="ruangan-nama" className={labelClass}>
               Nama Ruangan <span className="text-red-500">*</span>
@@ -388,14 +418,14 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
             <input
               id="ruangan-nama"
               type="text"
-              value={form.nama}
-              onChange={(e) => setField("nama", e.target.value)}
+              value={form.name}
+              onChange={(event) => setField("name", event.target.value)}
               placeholder="Contoh: Meeting Room A"
               className={fieldClass}
             />
-            {errors.nama && (
+            {errors.name && (
               <p className="mt-1 text-[12px] font-medium text-red-500">
-                {errors.nama}
+                {errors.name}
               </p>
             )}
           </div>
@@ -407,14 +437,14 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
             <div className="relative">
               <select
                 id="ruangan-kategori"
-                value={form.kategori}
-                onChange={(e) => setField("kategori", e.target.value)}
+                value={form.categoryId}
+                onChange={(event) => handleCategoryChange(event.target.value)}
                 className={selectClass}
               >
                 <option value="">Pilih kategori</option>
-                {KATEGORI_OPTIONS.map((kategori) => (
-                  <option key={kategori} value={kategori}>
-                    {kategori}
+                {kategoriOptions.map((kategori) => (
+                  <option key={kategori.id} value={kategori.id}>
+                    {kategori.name}
                   </option>
                 ))}
               </select>
@@ -424,9 +454,40 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
                 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
               />
             </div>
-            {errors.kategori && (
+            {errors.categoryId && (
               <p className="mt-1 text-[12px] font-medium text-red-500">
-                {errors.kategori}
+                {errors.categoryId}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="ruangan-jenis" className={labelClass}>
+              Jenis Ruangan <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <select
+                id="ruangan-jenis"
+                value={form.jenisId}
+                onChange={(event) => setField("jenisId", event.target.value)}
+                className={selectClass}
+              >
+                <option value="">Pilih jenis</option>
+                {jenisOptions.map((jenis) => (
+                  <option key={jenis.id} value={jenis.id}>
+                    {jenis.name}
+                  </option>
+                ))}
+              </select>
+              <Icon
+                icon="lucide:chevron-down"
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
+              />
+            </div>
+            {errors.jenisId && (
+              <p className="mt-1 text-[12px] font-medium text-red-500">
+                {errors.jenisId}
               </p>
             )}
           </div>
@@ -439,39 +500,19 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
           <textarea
             id="ruangan-deskripsi"
             rows={3}
-            value={form.deskripsi}
-            onChange={(e) => setField("deskripsi", e.target.value)}
+            value={form.description}
+            onChange={(event) => setField("description", event.target.value)}
             placeholder="Jelaskan suasana dan keunggulan ruangan ini..."
             className={`${fieldClass} resize-none leading-[1.5]`}
           />
-          {errors.deskripsi && (
+          {errors.description && (
             <p className="mt-1 text-[12px] font-medium text-red-500">
-              {errors.deskripsi}
+              {errors.description}
             </p>
           )}
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label htmlFor="ruangan-kapasitas-min" className={labelClass}>
-              Kapasitas Min <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="ruangan-kapasitas-min"
-              type="number"
-              min="1"
-              value={form.kapasitasMin}
-              onChange={(e) => setField("kapasitasMin", e.target.value)}
-              placeholder="1"
-              className={`${fieldClass} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
-            />
-            {errors.kapasitasMin && (
-              <p className="mt-1 text-[12px] font-medium text-red-500">
-                {errors.kapasitasMin}
-              </p>
-            )}
-          </div>
-
           <div>
             <label htmlFor="ruangan-kapasitas-max" className={labelClass}>
               Kapasitas Max <span className="text-red-500">*</span>
@@ -480,14 +521,14 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
               id="ruangan-kapasitas-max"
               type="number"
               min="1"
-              value={form.kapasitasMax}
-              onChange={(e) => setField("kapasitasMax", e.target.value)}
+              value={form.capacityMax}
+              onChange={(event) => setField("capacityMax", event.target.value)}
               placeholder="4"
               className={`${fieldClass} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
             />
-            {errors.kapasitasMax && (
+            {errors.capacityMax && (
               <p className="mt-1 text-[12px] font-medium text-red-500">
-                {errors.kapasitasMax}
+                {errors.capacityMax}
               </p>
             )}
           </div>
@@ -499,66 +540,123 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
             <input
               id="ruangan-harga"
               type="number"
-              min="0"
-              value={form.harga}
-              onChange={(e) => setField("harga", e.target.value)}
+              min="1"
+              value={form.price}
+              onChange={(event) => setField("price", event.target.value)}
               placeholder="100000"
               className={`${fieldClass} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
             />
-            {errors.harga && (
+            {errors.price && (
               <p className="mt-1 text-[12px] font-medium text-red-500">
-                {errors.harga}
+                {errors.price}
               </p>
             )}
+          </div>
+
+          <div>
+            <label htmlFor="ruangan-status" className={labelClass}>
+              Status Ketersediaan
+            </label>
+            <div className="relative">
+              <select
+                id="ruangan-status"
+                value={form.status}
+                onChange={(event) => setField("status", event.target.value)}
+                className={selectClass}
+              >
+                {STATUS_OPTIONS.map((status) => (
+                  <option key={status.value} value={status.value}>
+                    {status.label}
+                  </option>
+                ))}
+              </select>
+              <Icon
+                icon="lucide:chevron-down"
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
+              />
+            </div>
           </div>
         </div>
 
         <div className="mt-4">
           <p className={labelClass}>Fasilitas Ruangan</p>
           <div className="grid grid-cols-1 gap-2 rounded-lg border border-black/10 p-3 sm:grid-cols-2">
-            {FASILITAS_OPTIONS.map((fasilitas) => {
-              const checked = form.fasilitas.includes(fasilitas);
-              return (
-                <label
-                  key={fasilitas}
-                  className="flex cursor-pointer items-center gap-2.5 text-[13px] font-medium text-black/70"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleFasilitas(fasilitas)}
-                    className="sr-only"
-                  />
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
-                      checked
-                        ? "border-primary bg-primary text-white"
-                        : "border-black/20 bg-white"
+            {fasilitasOptions.length === 0 ? (
+              <p className="text-[13px] font-medium text-black/40">
+                Belum ada data fasilitas.
+              </p>
+            ) : (
+              fasilitasOptions.map((fasilitas) => {
+                const wajib = fasilitasWajibIds.includes(fasilitas.id);
+                const checked =
+                  wajib || form.fasilitas.includes(fasilitas.id);
+
+                return (
+                  <label
+                    key={fasilitas.id}
+                    className={`flex items-center gap-2.5 text-[13px] font-medium text-black/70 ${
+                      wajib ? "cursor-not-allowed" : "cursor-pointer"
                     }`}
                   >
-                    {checked && (
-                      <Icon icon="lucide:check" className="h-3.5 w-3.5" />
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={wajib}
+                      onChange={() => toggleFasilitas(fasilitas.id)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
+                        checked
+                          ? "border-primary bg-primary text-white"
+                          : "border-black/20 bg-white"
+                      }`}
+                    >
+                      {checked && (
+                        <Icon icon="lucide:check" className="h-3.5 w-3.5" />
+                      )}
+                    </span>
+                    <Icon
+                      icon={iconFasilitas(fasilitas)}
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-black/40"
+                    />
+                    <span className="flex-1">{fasilitas.name}</span>
+                    {wajib && (
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                        Wajib
+                      </span>
                     )}
-                  </span>
-                  {fasilitas}
-                </label>
-              );
-            })}
+                  </label>
+                );
+              })
+            )}
           </div>
         </div>
 
         <div className="mt-4">
           <p className={labelClass}>Foto Ruangan</p>
           <div className="grid grid-cols-3 gap-3">
-            {form.photos.map((photo, index) => (
+            {photoSlots.map((slot, index) => (
               <div key={index} className="relative">
-                {photo ? (
+                {slot.url ? (
                   <>
                     <img
-                      src={photo}
+                      src={slot.url}
                       alt={`Foto ${index + 1} ruangan`}
+                      onError={() => tandaiPreviewGagal(index)}
+                      onLoad={() => tandaiPreviewBerhasil(index)}
                       className="aspect-[4/3] w-full rounded-lg border border-black/10 object-cover"
                     />
+                    {slot.loadError && (
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-white/85 px-2 text-center text-[11px] font-semibold text-red-600">
+                        <span className="flex flex-col items-center gap-1">
+                          <Icon icon="lucide:image-off" className="h-4 w-4" />
+                          Preview gagal dimuat
+                        </span>
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => removePhoto(index)}
@@ -570,47 +668,25 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
                     </button>
                   </>
                 ) : (
-                  <label className="flex aspect-[4/3] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-black/20 bg-black/[0.02] text-black/40 transition-colors hover:border-primary hover:text-primary">
+                  <label className="flex aspect-[4/3] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-black/20 bg-black/[0.02] px-2 text-center text-black/40 transition-colors hover:border-primary hover:text-primary">
                     <input
                       type="file"
-                      accept="image/*"
-                      capture="environment"
+                      accept="image/jpeg,image/png,image/webp"
                       onChange={(event) => handlePhoto(event, index)}
+                      disabled={loading}
                       className="sr-only"
                     />
                     <Icon icon="lucide:camera" className="h-5 w-5" />
                     <span className="text-[11px] font-semibold">
                       Foto {index + 1}
                     </span>
+                    <span className="text-[10px] font-medium leading-tight">
+                      JPG/PNG/WEBP, maks 5 MB
+                    </span>
                   </label>
                 )}
               </div>
             ))}
-          </div>
-        </div>
-
-        <div className="mt-4 sm:w-52">
-          <label htmlFor="ruangan-status" className={labelClass}>
-            Status Ketersediaan
-          </label>
-          <div className="relative">
-            <select
-              id="ruangan-status"
-              value={form.status}
-              onChange={(e) => setField("status", e.target.value)}
-              className={selectClass}
-            >
-              {STATUS_OPTIONS.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-            <Icon
-              icon="lucide:chevron-down"
-              aria-hidden="true"
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
-            />
           </div>
         </div>
       </div>
@@ -619,22 +695,31 @@ function RoomForm({ initialRoom, onSubmit, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center justify-center rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5"
+          disabled={loading}
+          className="inline-flex items-center justify-center rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           Batal
         </button>
         <button
           type="submit"
-          className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isEdit ? "Simpan Perubahan" : "Simpan Ruangan"}
+          {loading && (
+            <Icon icon="lucide:loader-2" className="h-4 w-4 animate-spin" />
+          )}
+          {loading
+            ? "Menyimpan..."
+            : isEdit
+              ? "Simpan Perubahan"
+              : "Simpan Ruangan"}
         </button>
       </div>
     </form>
   );
 }
 
-function DeleteDialog({ room, onConfirm, onCancel }) {
+function DeleteDialog({ room, loading, onConfirm, onCancel }) {
   return (
     <AdminModal
       open
@@ -651,7 +736,7 @@ function DeleteDialog({ room, onConfirm, onCancel }) {
           />
           <p className="text-[14px] font-medium leading-[1.6] text-black/70">
             Apakah kamu yakin ingin menghapus ruangan{" "}
-            <span className="font-bold text-black">{room.nama}</span>? Data
+            <span className="font-bold text-black">{room.name}</span>? Data
             ruangan akan hilang dari daftar.
           </p>
         </div>
@@ -660,16 +745,22 @@ function DeleteDialog({ room, onConfirm, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center justify-center rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5"
+          disabled={loading}
+          className="inline-flex items-center justify-center rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           Batal
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700"
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Icon icon="lucide:trash-2" className="h-4 w-4" />
+          {loading ? (
+            <Icon icon="lucide:loader-2" className="h-4 w-4 animate-spin" />
+          ) : (
+            <Icon icon="lucide:trash-2" className="h-4 w-4" />
+          )}
           Hapus
         </button>
       </div>
@@ -735,8 +826,8 @@ function RoomActionsMenu({ room, onEdit, onDelete }) {
         onClick={handleToggle}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Menu aksi ${room.nama}`}
-        title={`Menu aksi ${room.nama}`}
+        aria-label={`Menu aksi ${room.name}`}
+        title={`Menu aksi ${room.name}`}
         className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
           open
             ? "border-primary/30 bg-primary/5 text-primary"
@@ -787,25 +878,127 @@ function RoomActionsMenu({ room, onEdit, onDelete }) {
 }
 
 export default function KelolaRuangan() {
-  const [rooms, setRooms] = useState(INITIAL_ROOMS);
+  const { authFetch } = useAuth();
+  const [rooms, setRooms] = useState([]);
+  const [kategoriOptions, setKategoriOptions] = useState([]);
+  const [jenisOptions, setJenisOptions] = useState([]);
+  const [fasilitasOptions, setFasilitasOptions] = useState([]);
+  const [fasilitasWajibApi, setFasilitasWajibApi] = useState([]);
+  const [fasilitasWajibTidakDitemukan, setFasilitasWajibTidakDitemukan] =
+    useState([]);
+  const [loading, setLoading] = useState(true);
+  const [opsiLoading, setOpsiLoading] = useState(true);
+  const [roomsError, setRoomsError] = useState("");
+  const [opsiError, setOpsiError] = useState("");
+  const [feedback, setFeedback] = useState(null);
   const [search, setSearch] = useState("");
-  const [kategori, setKategori] = useState("Semua");
-  const [status, setStatus] = useState("Semua");
+  const [categoryFilter, setCategoryFilter] = useState("semua");
+  const [statusFilter, setStatusFilter] = useState("semua");
   const [page, setPage] = useState(1);
-
   const [formOpen, setFormOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [statusUpdatingId, setStatusUpdatingId] = useState(null);
+
+  const loadOpsi = useCallback(async () => {
+    setOpsiLoading(true);
+    setOpsiError("");
+    try {
+      const response = await authFetch("/admin/ruangan/opsi");
+      const data = response?.data ?? {};
+      setKategoriOptions(normalisasiOpsi(data.kategori));
+      setJenisOptions(normalisasiOpsi(data.jenis));
+      setFasilitasOptions(normalisasiOpsi(data.fasilitas));
+      setFasilitasWajibApi(
+        Array.isArray(data.fasilitasWajib)
+          ? data.fasilitasWajib.map(String)
+          : [],
+      );
+      setFasilitasWajibTidakDitemukan(
+        Array.isArray(data.fasilitasWajibTidakDitemukan)
+          ? data.fasilitasWajibTidakDitemukan
+          : [],
+      );
+    } catch (err) {
+      setOpsiError(err.message || "Gagal memuat opsi ruangan.");
+    } finally {
+      setOpsiLoading(false);
+    }
+  }, [authFetch]);
+
+  const loadRooms = useCallback(async () => {
+    setLoading(true);
+    setRoomsError("");
+    try {
+      const response = await authFetch("/admin/ruangan");
+      const data = Array.isArray(response?.data) ? response.data : [];
+      setRooms(data.map(mapRuangan));
+    } catch (err) {
+      setRoomsError(err.message || "Gagal memuat data ruangan.");
+    } finally {
+      setLoading(false);
+    }
+  }, [authFetch]);
+
+  useEffect(() => {
+    let aktif = true;
+
+    async function muatAwal() {
+      await Promise.resolve();
+      if (!aktif) return;
+      await Promise.all([loadOpsi(), loadRooms()]);
+    }
+
+    muatAwal();
+
+    return () => {
+      aktif = false;
+    };
+  }, [loadOpsi, loadRooms]);
+
+  useEffect(() => {
+    if (!feedback) return undefined;
+    const timer = setTimeout(() => setFeedback(null), 5000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  const fasilitasWajibIds = useMemo(() => {
+    if (fasilitasWajibApi.length > 0) {
+      return fasilitasWajibApi.map(String);
+    }
+
+    return fasilitasOptions
+      .filter((fasilitas) =>
+        FASILITAS_WAJIB_NAMES.includes(normalisasiTeks(fasilitas.name)),
+      )
+      .map((fasilitas) => String(fasilitas.id));
+  }, [fasilitasWajibApi, fasilitasOptions]);
 
   const filteredRooms = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = normalisasiTeks(search);
+
     return rooms.filter((room) => {
-      const matchSearch = room.nama.toLowerCase().includes(query);
-      const matchKategori = kategori === "Semua" || room.kategori === kategori;
-      const matchStatus = status === "Semua" || room.status === status;
-      return matchSearch && matchKategori && matchStatus;
+      const matchSearch =
+        !query ||
+        normalisasiTeks(
+          [
+            room.name,
+            room.categoryName,
+            room.jenisName,
+            room.description,
+            ...room.fasilitas.map((fasilitas) => fasilitas.name),
+          ].join(" "),
+        ).includes(query);
+      const matchCategory =
+        categoryFilter === "semua" || room.categoryId === categoryFilter;
+      const matchStatus =
+        statusFilter === "semua" || room.status === statusFilter;
+
+      return matchSearch && matchCategory && matchStatus;
     });
-  }, [rooms, search, kategori, status]);
+  }, [rooms, search, categoryFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRooms.length / PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -823,50 +1016,111 @@ export default function KelolaRuangan() {
   };
 
   const closeForm = () => {
+    if (saving) return;
     setFormOpen(false);
     setEditingRoom(null);
   };
 
-  const handleSubmit = (data) => {
-    if (editingRoom) {
-      setRooms((current) =>
-        current.map((room) =>
-          room.id === editingRoom.id ? { ...room, ...data } : room,
-        ),
-      );
-    } else {
-      setRooms((current) => [
-        { id: `room-${Date.now()}`, ...data },
-        ...current,
-      ]);
+  const handleSave = async (payload) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (editingRoom) {
+        await authFetch(`/admin/ruangan/${editingRoom.id}`, {
+          method: "PUT",
+          body: payload,
+        });
+        setFeedback({
+          type: "success",
+          message: "Ruangan berhasil diperbarui.",
+        });
+      } else {
+        await authFetch("/admin/ruangan", {
+          method: "POST",
+          body: payload,
+        });
+        setFeedback({
+          type: "success",
+          message: "Ruangan berhasil ditambahkan.",
+        });
+      }
+
+      setFormOpen(false);
+      setEditingRoom(null);
+      await Promise.all([loadRooms(), loadOpsi()]);
+    } finally {
+      setSaving(false);
     }
-    closeForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
-    setRooms((current) =>
-      current.filter((room) => room.id !== deleteTarget.id),
-    );
-    setDeleteTarget(null);
+    setDeleting(true);
+    try {
+      await authFetch(`/admin/ruangan/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      setFeedback({
+        type: "success",
+        message: "Ruangan berhasil dihapus.",
+      });
+      setDeleteTarget(null);
+      await Promise.all([loadRooms(), loadOpsi()]);
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        message: err.message || "Gagal menghapus ruangan.",
+      });
+    } finally {
+      setDeleting(false);
+    }
   };
 
-  const handleStatusChange = (roomId, nextStatus) => {
+  const handleStatusChange = async (roomId, nextStatus) => {
+    const previousRooms = rooms;
+    setStatusUpdatingId(roomId);
     setRooms((current) =>
       current.map((room) =>
         room.id === roomId ? { ...room, status: nextStatus } : room,
       ),
     );
+
+    try {
+      const response = await authFetch(`/admin/ruangan/${roomId}/status`, {
+        method: "PATCH",
+        body: { status: nextStatus },
+      });
+      if (response?.data) {
+        setRooms((current) =>
+          current.map((room) =>
+            room.id === roomId ? mapRuangan(response.data) : room,
+          ),
+        );
+      }
+      setFeedback({
+        type: "success",
+        message: "Status ruangan berhasil diperbarui.",
+      });
+    } catch (err) {
+      setRooms(previousRooms);
+      setFeedback({
+        type: "error",
+        message: err.message || "Gagal memperbarui status ruangan.",
+      });
+    } finally {
+      setStatusUpdatingId(null);
+    }
   };
 
   const resetFilters = () => {
     setSearch("");
-    setKategori("Semua");
-    setStatus("Semua");
+    setCategoryFilter("semua");
+    setStatusFilter("semua");
     setPage(1);
   };
 
   const filterSelectClass = `${fieldClass} cursor-pointer appearance-none pr-9`;
+  const fetchError = roomsError || opsiError;
 
   return (
     <section className="w-full font-sans text-black">
@@ -882,12 +1136,83 @@ export default function KelolaRuangan() {
         <button
           type="button"
           onClick={openAddForm}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
+          disabled={opsiLoading}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Icon icon="lucide:plus" className="h-4 w-4" />
           Tambah Ruangan
         </button>
       </div>
+
+      {feedback && (
+        <div
+          className={`mb-4 flex items-start gap-3 rounded-xl border p-4 text-[13px] font-medium leading-[1.5] ${
+            feedback.type === "success"
+              ? "border-emerald-500/20 bg-emerald-500/[0.04] text-emerald-700"
+              : "border-red-500/20 bg-red-500/[0.04] text-red-600"
+          }`}
+        >
+          <Icon
+            icon={
+              feedback.type === "success"
+                ? "lucide:check-circle-2"
+                : "lucide:alert-circle"
+            }
+            aria-hidden="true"
+            className="mt-0.5 h-4 w-4 shrink-0"
+          />
+          <p className="flex-1">{feedback.message}</p>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Tutup notifikasi"
+            className="shrink-0 rounded p-0.5 opacity-60 transition-opacity hover:opacity-100"
+          >
+            <Icon icon="lucide:x" className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {fetchError && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.04] p-4 text-[13px] font-medium leading-[1.5] text-red-600 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <Icon
+              icon="lucide:alert-circle"
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0"
+            />
+            <p>{fetchError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              loadOpsi();
+              loadRooms();
+            }}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-1.5 text-[12px] font-semibold transition-colors hover:bg-red-500/10"
+          >
+            <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+            Coba Lagi
+          </button>
+        </div>
+      )}
+
+      {fasilitasWajibTidakDitemukan.length > 0 && (
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-[13px] font-medium leading-[1.5] text-amber-800">
+          <Icon
+            icon="lucide:alert-triangle"
+            aria-hidden="true"
+            className="mt-0.5 h-4 w-4 shrink-0"
+          />
+          <p>
+            Fasilitas wajib belum lengkap di database:{" "}
+            <span className="font-bold">
+              {fasilitasWajibTidakDitemukan.join(", ")}
+            </span>
+            . Tambahkan data tersebut agar ruangan bisa disimpan.
+          </p>
+        </div>
+      )}
 
       <section className="rounded-xl border border-black/10 bg-white">
         <div className="flex flex-col gap-3 border-b border-black/10 p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -900,8 +1225,8 @@ export default function KelolaRuangan() {
             <input
               type="text"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+              onChange={(event) => {
+                setSearch(event.target.value);
                 setPage(1);
               }}
               placeholder="Cari nama ruangan..."
@@ -913,18 +1238,18 @@ export default function KelolaRuangan() {
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative w-full sm:w-48">
               <select
-                value={kategori}
-                onChange={(e) => {
-                  setKategori(e.target.value);
+                value={categoryFilter}
+                onChange={(event) => {
+                  setCategoryFilter(event.target.value);
                   setPage(1);
                 }}
                 aria-label="Filter kategori"
                 className={filterSelectClass}
               >
-                <option value="Semua">Semua Kategori</option>
-                {KATEGORI_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
+                <option value="semua">Semua Kategori</option>
+                {kategoriOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
                   </option>
                 ))}
               </select>
@@ -937,18 +1262,18 @@ export default function KelolaRuangan() {
 
             <div className="relative w-full sm:w-44">
               <select
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value);
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value);
                   setPage(1);
                 }}
                 aria-label="Filter status ketersediaan"
                 className={filterSelectClass}
               >
-                <option value="Semua">Semua Status</option>
+                <option value="semua">Semua Status</option>
                 {STATUS_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>
@@ -961,25 +1286,53 @@ export default function KelolaRuangan() {
           </div>
         </div>
 
-        {filteredRooms.length === 0 ? (
+        {loading ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <Icon
+              icon="lucide:loader-2"
+              className="h-7 w-7 animate-spin text-primary"
+            />
+            <p className="mt-3 text-[14px] font-semibold text-black/60">
+              Memuat data ruangan...
+            </p>
+          </div>
+        ) : filteredRooms.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03]">
-              <Icon icon="lucide:search-x" className="h-6 w-6 text-black/30" />
+              <Icon
+                icon={rooms.length === 0 ? "lucide:door-open" : "lucide:search-x"}
+                className="h-6 w-6 text-black/30"
+              />
             </div>
             <p className="mt-4 text-[15px] font-semibold text-black">
-              Ruangan tidak ditemukan
+              {rooms.length === 0
+                ? "Belum ada ruangan"
+                : "Ruangan tidak ditemukan"}
             </p>
             <p className="mt-1 text-[13px] font-medium text-black/50">
-              Coba ubah kata kunci pencarian atau filter yang dipilih.
+              {rooms.length === 0
+                ? "Tambahkan ruangan pertama untuk mulai mengelola data."
+                : "Coba ubah kata kunci pencarian atau filter yang dipilih."}
             </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
-            >
-              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
-              Reset Filter
-            </button>
+            {rooms.length === 0 ? (
+              <button
+                type="button"
+                onClick={openAddForm}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-deep-purple"
+              >
+                <Icon icon="lucide:plus" className="h-3.5 w-3.5" />
+                Tambah Ruangan
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
+              >
+                <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+                Reset Filter
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -1017,24 +1370,55 @@ export default function KelolaRuangan() {
                       className="border-b border-black/10 last:border-0"
                     >
                       <td className={tdClass}>
-                        <span className="block max-w-[180px] truncate font-semibold text-black">
-                          {room.nama}
-                        </span>
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/[0.04]">
+                            {room.photos[0] ? (
+                              <img
+                                src={room.photos[0]}
+                                alt={room.name}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <Icon
+                                icon="lucide:image"
+                                className="h-4 w-4 text-black/25"
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <span className="block max-w-[190px] truncate font-semibold text-black">
+                              {room.name}
+                            </span>
+                            <span className="block max-w-[190px] truncate text-[12px] font-medium text-black/45">
+                              {room.description || "-"}
+                            </span>
+                          </div>
+                        </div>
                       </td>
                       <td className={`${tdClass} text-black/60`}>
-                        {room.kategori}
+                        <span className="block">
+                          {room.categoryName || "-"}
+                        </span>
+                        <span className="block max-w-[160px] truncate text-[12px] font-medium text-black/40">
+                          {room.jenisName || "-"}
+                        </span>
                       </td>
                       <td className={`${tdClass} text-black/60`}>
                         {capacityLabel(room)}
                       </td>
-                      <td className={tdClass}>Rp {formatPrice(room.harga)}</td>
+                      <td className={tdClass}>Rp {formatPrice(room.price)}</td>
                       <td className={tdClass}>
                         <span
                           className="block max-w-[190px] truncate text-[13px] font-medium text-black/60"
-                          title={room.fasilitas.join(", ")}
+                          title={room.fasilitas
+                            .map((fasilitas) => fasilitas.name)
+                            .join(", ")}
                         >
                           {room.fasilitas.length > 0
-                            ? room.fasilitas.join(", ")
+                            ? room.fasilitas
+                                .map((fasilitas) => fasilitas.name)
+                                .join(", ")
                             : "-"}
                         </span>
                       </td>
@@ -1042,7 +1426,8 @@ export default function KelolaRuangan() {
                         <StatusSelect
                           compact
                           value={room.status}
-                          roomName={room.nama}
+                          roomName={room.name}
+                          disabled={Boolean(statusUpdatingId)}
                           onChange={(nextStatus) =>
                             handleStatusChange(room.id, nextStatus)
                           }
@@ -1063,14 +1448,14 @@ export default function KelolaRuangan() {
 
             <div className="flex flex-col items-center justify-between gap-3 border-t border-black/10 px-5 py-3.5 sm:flex-row">
               <p className="text-[13px] font-medium text-black/50">
-                Menampilkan {startIndex + 1}–
+                Menampilkan {filteredRooms.length === 0 ? 0 : startIndex + 1}-
                 {Math.min(startIndex + PER_PAGE, filteredRooms.length)} dari{" "}
                 {filteredRooms.length} ruangan
               </p>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  onClick={() => setPage(Math.max(1, currentPage - 1))}
                   disabled={currentPage === 1}
                   aria-label="Halaman sebelumnya"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary/30 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/10 disabled:hover:text-black/50"
@@ -1099,7 +1484,7 @@ export default function KelolaRuangan() {
                 <button
                   type="button"
                   onClick={() =>
-                    setPage((current) => Math.min(totalPages, current + 1))
+                    setPage(Math.min(totalPages, currentPage + 1))
                   }
                   disabled={currentPage === totalPages}
                   aria-label="Halaman berikutnya"
@@ -1127,8 +1512,13 @@ export default function KelolaRuangan() {
           <RoomForm
             key={editingRoom?.id ?? "new"}
             initialRoom={editingRoom}
-            onSubmit={handleSubmit}
+            kategoriOptions={kategoriOptions}
+            jenisOptions={jenisOptions}
+            fasilitasOptions={fasilitasOptions}
+            fasilitasWajibIds={fasilitasWajibIds}
+            onSubmit={handleSave}
             onCancel={closeForm}
+            loading={saving}
           />
         </AdminModal>
       )}
@@ -1136,8 +1526,11 @@ export default function KelolaRuangan() {
       {deleteTarget && (
         <DeleteDialog
           room={deleteTarget}
+          loading={deleting}
           onConfirm={handleDelete}
-          onCancel={() => setDeleteTarget(null)}
+          onCancel={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
         />
       )}
     </section>

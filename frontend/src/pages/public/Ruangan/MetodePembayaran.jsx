@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import Header from "../../../components/cummon/Header.jsx";
 import Footer from "../../../components/cummon/Footer.jsx";
+import { apiRequest } from "../../../context/api.js";
+import { useAuth } from "../../../context/authContext.js";
+import { formatPrice } from "../../../data/rooms.js";
 
 // ============================================================
 // Halaman Metode Pembayaran — MeeThink
@@ -24,6 +27,7 @@ import Footer from "../../../components/cummon/Footer.jsx";
 const BANKS = [
   {
     id: "bca",
+    channel: "bca",
     type: "bank",
     name: "BCA Virtual Account",
     shortName: "BCA",
@@ -31,10 +35,10 @@ const BANKS = [
     mark: "BCA",
     color: "#0A5BA9",
     markClass: "text-[15px] font-extrabold italic tracking-tight",
-    number: "12345 0000 1234 567",
   },
   {
     id: "bri",
+    channel: "bri",
     type: "bank",
     name: "BRI Virtual Account",
     shortName: "BRI",
@@ -42,10 +46,10 @@ const BANKS = [
     mark: "BRI",
     color: "#00529C",
     markClass: "text-[15px] font-extrabold tracking-tight",
-    number: "88810 0000 7654 321",
   },
   {
     id: "bni",
+    channel: "bni",
     type: "bank",
     name: "BNI Virtual Account",
     shortName: "BNI",
@@ -53,10 +57,10 @@ const BANKS = [
     mark: "BNI",
     color: "#00697C",
     markClass: "text-[15px] font-bold",
-    number: "98812 0000 2468 135",
   },
   {
     id: "mandiri",
+    channel: "mandiri",
     type: "bank",
     name: "Mandiri Virtual Account",
     shortName: "Mandiri",
@@ -64,13 +68,13 @@ const BANKS = [
     mark: "mandiri",
     color: "#003D79",
     markClass: "text-[11px] font-bold italic",
-    number: "89508 0000 1357 924",
   },
 ];
 
 const EWALLETS = [
   {
     id: "dana",
+    channel: "dana",
     type: "ewallet",
     name: "DANA",
     shortName: "DANA",
@@ -78,10 +82,10 @@ const EWALLETS = [
     mark: "DANA",
     color: "#108EE9",
     markClass: "text-[11px] font-extrabold tracking-[0.12em]",
-    number: "0813 6331 4897",
   },
   {
     id: "gopay",
+    channel: "gopay",
     type: "ewallet",
     name: "GoPay",
     shortName: "GoPay",
@@ -89,10 +93,10 @@ const EWALLETS = [
     mark: "gopay",
     color: "#00AED6",
     markClass: "text-[12px] font-bold",
-    number: "0813 6331 4897",
   },
   {
     id: "shopeepay",
+    channel: "shopeepay",
     type: "ewallet",
     name: "ShopeePay",
     shortName: "ShopeePay",
@@ -100,13 +104,13 @@ const EWALLETS = [
     mark: "ShopeePay",
     color: "#EE4D2D",
     markClass: "text-[10px] font-bold",
-    number: "0813 6331 4897",
   },
 ];
 
 const QRIS = [
   {
     id: "qris",
+    channel: "qris",
     type: "qris",
     name: "Qris",
     shortName: "QRIS",
@@ -114,7 +118,6 @@ const QRIS = [
     mark: "QRIS",
     color: "#111111",
     markClass: "text-[13px] font-black tracking-tight",
-    number: "",
   },
 ];
 
@@ -122,21 +125,54 @@ const PAYMENT_METHODS = [...BANKS, ...EWALLETS, ...QRIS];
 
 const STEPS = ["Detail Pesanan", "Tinjauan", "Pilih Metode Bayar"];
 
-const ORDER_ID = "202611273458";
-const TOTAL_PRICE = "IDR 5,000";
-const INITIAL_SECONDS = 15 * 60;
+function formatCurrency(value) {
+  return `IDR ${formatPrice(Number(value) || 0)}`;
+}
 
-/* Instruksi menyesuaikan metode yang dipilih */
-function getInstructions(method) {
+function toDateInputValue(value) {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function toHourInputValue(value) {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getHours()).padStart(2, "0")}:00`;
+}
+
+function labelStatusPembayaran(status) {
+  const labels = {
+    menunggu_pembayaran: "Menunggu Pembayaran",
+    berhasil: "Berhasil",
+    gagal: "Gagal",
+    dibatalkan: "Dibatalkan",
+    kadaluwarsa: "Kedaluwarsa",
+  };
+  return labels[String(status ?? "")] || status || "-";
+}
+
+/* Instruksi menyesuaikan metode dan respons pembayaran dari Midtrans */
+function getInstructions(method, paymentInfo) {
+  const paymentNumber =
+    paymentInfo?.vaNumber || paymentInfo?.paymentCode || "";
+
   if (method.type === "bank") {
     return [
       {
         id: "mbanking",
         title: "Transfer Melalui mBanking",
         steps: [
-          "Buka aplikasi mBanking dan pilih menu m-Transfer.",
+          "Buka aplikasi mBanking dan pilih menu transfer Virtual Account.",
           `Pilih ${method.name} sebagai tujuan transfer.`,
-          `Masukkan nomor Virtual Account ${method.number}.`,
+          paymentNumber
+            ? `Masukkan nomor Virtual Account ${paymentNumber}.`
+            : "Masukkan nomor Virtual Account yang tampil di halaman ini.",
           "Periksa nominal pembayaran, lalu masukkan PIN mBanking.",
           "Simpan bukti pembayaran sebagai referensi.",
         ],
@@ -159,7 +195,9 @@ function getInstructions(method) {
           "Masukkan kartu ATM dan PIN kamu.",
           "Pilih Transaksi Lainnya, lalu Transfer.",
           `Pilih tujuan transfer ke ${method.name}.`,
-          `Masukkan nomor Virtual Account ${method.number}.`,
+          paymentNumber
+            ? `Masukkan nomor Virtual Account ${paymentNumber}.`
+            : "Masukkan nomor Virtual Account yang tampil di halaman ini.",
           "Konfirmasi nominal dan selesaikan pembayaran.",
         ],
       },
@@ -172,8 +210,9 @@ function getInstructions(method) {
         id: "app",
         title: `Bayar Melalui Aplikasi ${method.shortName}`,
         steps: [
-          `Buka aplikasi ${method.shortName} dan pilih menu Bayar / Transfer.`,
-          `Masukkan nomor pembayaran ${method.number}.`,
+          paymentInfo?.deeplink || paymentInfo?.redirectUrl
+            ? `Ketuk tombol pembayaran untuk membuka aplikasi ${method.shortName}.`
+            : `Buka aplikasi ${method.shortName} dan pilih menu Bayar / Transfer.`,
           "Periksa nominal pembayaran.",
           `Konfirmasi dengan PIN ${method.shortName} kamu.`,
           "Simpan bukti pembayaran sebagai referensi.",
@@ -228,7 +267,7 @@ function copyText(text) {
 
 /* ---------------- Bagian halaman ---------------- */
 
-function Breadcrumb() {
+function Breadcrumb({ roomName }) {
   return (
     <nav
       aria-label="Breadcrumb"
@@ -244,7 +283,7 @@ function Breadcrumb() {
           </Link>
         </li>
         <li aria-hidden="true">/</li>
-        <li>Individual Desk</li>
+        <li>{roomName || "Ruangan"}</li>
         <li aria-hidden="true">/</li>
         <li aria-current="page">Booking</li>
       </ol>
@@ -294,16 +333,27 @@ function Stepper() {
   );
 }
 
-function CountdownTimer() {
-  const [secondsLeft, setSecondsLeft] = useState(INITIAL_SECONDS);
+function CountdownTimer({ expiresAt, onExpire }) {
+  const hitungSisa = () => {
+    if (!expiresAt) return 0;
+    return Math.max(
+      0,
+      Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000),
+    );
+  };
+  const [secondsLeft, setSecondsLeft] = useState(hitungSisa);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setSecondsLeft((previous) => (previous > 0 ? previous - 1 : 0));
+      const sisa = hitungSisa();
+      setSecondsLeft(sisa);
+      if (sisa <= 0) onExpire?.();
     }, 1000);
 
     return () => clearInterval(interval);
-  }, []);
+    // hitungSisa dibaca dari expiresAt lewat key pada parent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expiresAt, onExpire]);
 
   const boxes = formatCountdown(secondsLeft);
 
@@ -367,13 +417,14 @@ function LogoBadge({ item, variant = "option" }) {
   );
 }
 
-function PaymentOption({ item, isActive, onSelect, fullWidth = false }) {
+function PaymentOption({ item, isActive, onSelect, fullWidth = false, disabled = false }) {
   return (
     <button
       type="button"
       aria-pressed={isActive}
+      disabled={disabled}
       onClick={() => onSelect(item.id)}
-      className={`flex h-[52px] cursor-pointer items-center gap-3 rounded-[10px] border px-3 text-left text-[14px] font-medium text-[#111111] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 ${
+      className={`flex h-[52px] cursor-pointer items-center gap-3 rounded-[10px] border px-3 text-left text-[14px] font-medium text-[#111111] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 disabled:cursor-not-allowed disabled:opacity-60 ${
         fullWidth ? "w-full" : "w-auto"
       } ${
         isActive
@@ -397,49 +448,75 @@ function SectionTitle({ children, className = "" }) {
   );
 }
 
-function PaymentMethods({ selectedId, onSelect, showMore, onToggleMore }) {
+function PaymentMethods({
+  selectedId,
+  onSelect,
+  showMore,
+  onToggleMore,
+  supportedChannels = null,
+  disabled = false,
+}) {
+  const tampilkan = (items) =>
+    supportedChannels == null
+      ? items
+      : items.filter((item) => supportedChannels.includes(item.channel));
+  const bankTersedia = tampilkan(BANKS);
+  const ewalletTersedia = tampilkan(EWALLETS);
+  const qrisTersedia = tampilkan(QRIS);
+
   return (
     <section className="rounded-[12px] border border-[#DCDCDC] bg-white p-5 lg:max-w-[680px]">
       <SectionTitle className="mb-4">
         Transfer Bank (Virtual Account)
       </SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {BANKS.map((bank) => (
+        {bankTersedia.map((bank) => (
           <PaymentOption
             key={bank.id}
             item={bank}
             fullWidth
             isActive={selectedId === bank.id}
             onSelect={onSelect}
+            disabled={disabled}
           />
         ))}
       </div>
 
       {showMore && (
         <>
-          <SectionTitle className="mb-3 mt-5">E-Wallet</SectionTitle>
-          <div className="flex flex-wrap gap-3">
-            {EWALLETS.map((wallet) => (
-              <PaymentOption
-                key={wallet.id}
-                item={wallet}
-                isActive={selectedId === wallet.id}
-                onSelect={onSelect}
-              />
-            ))}
-          </div>
+          {ewalletTersedia.length > 0 && (
+            <>
+              <SectionTitle className="mb-3 mt-5">E-Wallet</SectionTitle>
+              <div className="flex flex-wrap gap-3">
+                {ewalletTersedia.map((wallet) => (
+                  <PaymentOption
+                    key={wallet.id}
+                    item={wallet}
+                    isActive={selectedId === wallet.id}
+                    onSelect={onSelect}
+                    disabled={disabled}
+                  />
+                ))}
+              </div>
+            </>
+          )}
 
-          <SectionTitle className="mb-3 mt-5">Qris</SectionTitle>
-          <div className="flex flex-wrap gap-3">
-            {QRIS.map((qris) => (
-              <PaymentOption
-                key={qris.id}
-                item={qris}
-                isActive={selectedId === qris.id}
-                onSelect={onSelect}
-              />
-            ))}
-          </div>
+          {qrisTersedia.length > 0 && (
+            <>
+              <SectionTitle className="mb-3 mt-5">Qris</SectionTitle>
+              <div className="flex flex-wrap gap-3">
+                {qrisTersedia.map((qris) => (
+                  <PaymentOption
+                    key={qris.id}
+                    item={qris}
+                    isActive={selectedId === qris.id}
+                    onSelect={onSelect}
+                    disabled={disabled}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
@@ -463,17 +540,26 @@ function PaymentMethods({ selectedId, onSelect, showMore, onToggleMore }) {
   );
 }
 
-function OrderSummary({ onCheckStatus }) {
+function OrderSummary({
+  roomName,
+  orderId,
+  subtotal,
+  biayaLainnya,
+  totalBayar,
+  paymentStatus,
+  onCheckStatus,
+  checkingStatus = false,
+}) {
   return (
     <aside
       aria-label="Ringkasan pesanan"
       className="mt-6 rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 max-lg:px-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-start"
     >
       <p className="m-0 text-[12px] leading-5 text-[#555555]">
-        Order ID: {ORDER_ID}
+        Order ID: {orderId || "-"}
       </p>
       <h2 className="m-0 mt-1 text-[22px] font-bold leading-8 text-[#111111]">
-        Individual Desk
+        {roomName || "Ruangan"}
       </h2>
 
       <div className="mt-3 border-t border-[#DCDCDC]" />
@@ -482,23 +568,27 @@ function OrderSummary({ onCheckStatus }) {
         <dl className="m-0 space-y-1.5">
           <div className="flex items-center justify-between gap-4 leading-6">
             <dt>Subtotal</dt>
-            <dd className="m-0">IDR 5,000</dd>
+            <dd className="m-0">{formatCurrency(subtotal)}</dd>
           </div>
           <div className="flex items-center justify-between gap-4 leading-6">
             <dt>Biaya Lainnya</dt>
-            <dd className="m-0">IDR 0</dd>
+            <dd className="m-0">{formatCurrency(biayaLainnya)}</dd>
           </div>
-          <div className="flex items-center justify-between gap-4 leading-6">
-            <dt>Diskon</dt>
-            <dd className="m-0">0%</dd>
-          </div>
+          {paymentStatus && (
+            <div className="flex items-center justify-between gap-4 leading-6">
+              <dt>Status</dt>
+              <dd className="m-0">{labelStatusPembayaran(paymentStatus)}</dd>
+            </div>
+          )}
         </dl>
 
         <div className="mt-5 border-t border-dashed border-[#BDBDBD]" />
 
         <div className="mt-4 flex items-center justify-between gap-4">
           <span className="leading-7">Total bayar</span>
-          <span className="text-[20px] font-bold leading-7">{TOTAL_PRICE}</span>
+          <span className="text-[20px] font-bold leading-7">
+            {formatCurrency(totalBayar)}
+          </span>
         </div>
       </div>
 
@@ -506,16 +596,17 @@ function OrderSummary({ onCheckStatus }) {
         <button
           type="button"
           onClick={onCheckStatus}
-          className="h-11 w-full cursor-pointer rounded-[10px] bg-[#5B3FD9] px-5 text-[15px] font-medium text-white transition-colors hover:bg-[#4A32B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 sm:w-[220px]"
+          disabled={checkingStatus}
+          className="h-11 w-full cursor-pointer rounded-[10px] bg-[#5B3FD9] px-5 text-[15px] font-medium text-white transition-colors hover:bg-[#4A32B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-[220px]"
         >
-          Cek Status Pembayaran
+          {checkingStatus ? "Mengecek..." : "Cek Status Pembayaran"}
         </button>
       </div>
     </aside>
   );
 }
 
-function PaymentInstruction({ selectedMethod }) {
+function PaymentInstruction({ selectedMethod, paymentInfo }) {
   const [copied, setCopied] = useState(false);
   const [openInstruction, setOpenInstruction] = useState(null);
 
@@ -533,8 +624,11 @@ function PaymentInstruction({ selectedMethod }) {
   }, [copied]);
 
   async function handleCopy() {
+    const paymentNumber =
+      paymentInfo?.vaNumber || paymentInfo?.paymentCode || paymentInfo?.qrString || "";
+    if (!paymentNumber) return;
     try {
-      await copyText(selectedMethod.number);
+      await copyText(paymentNumber);
       setCopied(true);
     } catch {
       setCopied(false);
@@ -544,13 +638,17 @@ function PaymentInstruction({ selectedMethod }) {
   const isQris = selectedMethod.type === "qris";
   const numberLabel =
     selectedMethod.type === "bank" ? "No. Rekening" : "No. Pembayaran";
-  const instructions = getInstructions(selectedMethod);
+  const instructions = getInstructions(selectedMethod, paymentInfo);
+  const paymentNumber = paymentInfo?.vaNumber || paymentInfo?.paymentCode || "";
+  const paymentLink = paymentInfo?.deeplink || paymentInfo?.redirectUrl || "";
+  const totalPembayaran =
+    paymentInfo?.grossAmount ?? paymentInfo?.amount ?? 0;
 
   return (
     <section className="rounded-[12px] border border-[#DCDCDC] bg-white px-6 pb-4 pt-4 max-lg:px-5">
       <div className="flex items-center justify-between gap-4 border-b border-dashed border-[#BDBDBD] pb-3.5 text-[14px] leading-6 text-[#111111] sm:text-[15px]">
         <span>Total Pembayaran</span>
-        <span>{TOTAL_PRICE}</span>
+        <span>{formatCurrency(totalPembayaran)}</span>
       </div>
 
       <div className="mt-5 flex items-center gap-3">
@@ -565,37 +663,63 @@ function PaymentInstruction({ selectedMethod }) {
       </div>
 
       {isQris ? (
-        <div className="mt-3 flex h-[180px] items-center justify-center rounded-[10px] bg-[#F7F7F7]">
-          {/* Ganti dengan gambar QR asli: <img src="/payment/qris-code.png" ... /> */}
-          <div className="flex h-[140px] w-[140px] items-center justify-center rounded-[8px] border border-dashed border-[#BDBDBD] bg-white text-center text-[11px] text-[#777777]">
-            Kode QR
-            <br />
-            (placeholder)
-          </div>
+        <div className="mt-3 flex min-h-[180px] items-center justify-center rounded-[10px] bg-[#F7F7F7] p-4">
+          {paymentInfo?.qrUrl ? (
+            <img
+              src={paymentInfo.qrUrl}
+              alt="Kode QR pembayaran"
+              className="h-[180px] w-[180px] object-contain"
+            />
+          ) : paymentInfo?.qrString ? (
+            <p className="max-w-[360px] break-all text-center text-[11px] leading-5 text-[#555555]">
+              {paymentInfo.qrString}
+            </p>
+          ) : (
+            <div className="flex h-[140px] w-[140px] items-center justify-center rounded-[8px] border border-dashed border-[#BDBDBD] bg-white text-center text-[11px] text-[#777777]">
+              Kode QR
+              <br />
+              belum tersedia
+            </div>
+          )}
         </div>
       ) : (
-        <div className="mt-3 flex h-14 items-center justify-between gap-4 rounded-[10px] bg-[#F7F7F7] pl-3.5 pr-3.5">
-          <div className="min-w-0">
-            <p className="m-0 text-[11px] leading-4 text-[#777777]">
-              {numberLabel}
-            </p>
-            <p className="m-0 text-[15px] font-medium leading-6 tracking-[0.01em] text-[#111111]">
-              {selectedMethod.number}
-            </p>
-          </div>
+        <>
+          {paymentNumber && (
+            <div className="mt-3 flex h-14 items-center justify-between gap-4 rounded-[10px] bg-[#F7F7F7] pl-3.5 pr-3.5">
+              <div className="min-w-0">
+                <p className="m-0 text-[11px] leading-4 text-[#777777]">
+                  {numberLabel}
+                </p>
+                <p className="m-0 text-[15px] font-medium leading-6 tracking-[0.01em] text-[#111111]">
+                  {paymentNumber}
+                </p>
+              </div>
 
-          <button
-            type="button"
-            onClick={handleCopy}
-            aria-label="Salin nomor"
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#2B2B2B] transition-colors hover:bg-[#ECECEC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40"
-          >
-            <Icon
-              icon={copied ? "lucide:check" : "solar:copy-bold"}
-              className={`h-5 w-5 ${copied ? "text-[#5B3FD9]" : ""}`}
-            />
-          </button>
-        </div>
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label="Salin nomor"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#2B2B2B] transition-colors hover:bg-[#ECECEC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40"
+              >
+                <Icon
+                  icon={copied ? "lucide:check" : "solar:copy-bold"}
+                  className={`h-5 w-5 ${copied ? "text-[#5B3FD9]" : ""}`}
+                />
+              </button>
+            </div>
+          )}
+
+          {paymentLink && (
+            <a
+              href={paymentLink}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-[#5B3FD9] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[#4A32B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2"
+            >
+              Buka Pembayaran
+            </a>
+          )}
+        </>
       )}
 
       <span className="sr-only" aria-live="polite">
@@ -687,6 +811,10 @@ function PaymentStatusModal({ status, onClose, onRetry }) {
   const isPaid = status === "paid";
   const isPending = status === "pending";
   const isNoMethod = status === "nomethod";
+  const isFailed = status === "failed";
+  const isExpired = status === "expired";
+  const isCancelled = status === "cancelled";
+  const isError = status === "error";
 
   let title = "";
   let desc = "";
@@ -719,6 +847,30 @@ function PaymentStatusModal({ status, onClose, onRetry }) {
     icon = "lucide:info";
     iconColor = "text-[#5B3FD9]";
     bgColor = "bg-[#EFEDFF]";
+  } else if (isExpired) {
+    title = "Pembayaran Kedaluwarsa";
+    desc = "Batas waktu pembayaran sudah habis. Silakan buat pembayaran baru.";
+    icon = "lucide:clock";
+    iconColor = "text-[#DC2626]";
+    bgColor = "bg-[#FEE2E2]";
+  } else if (isFailed) {
+    title = "Pembayaran Gagal";
+    desc = "Pembayaran ditolak atau gagal diproses. Silakan coba metode lain.";
+    icon = "lucide:alert-circle";
+    iconColor = "text-[#DC2626]";
+    bgColor = "bg-[#FEE2E2]";
+  } else if (isCancelled) {
+    title = "Pembayaran Dibatalkan";
+    desc = "Transaksi pembayaran dibatalkan. Silakan buat pembayaran baru bila perlu.";
+    icon = "lucide:alert-circle";
+    iconColor = "text-[#D97706]";
+    bgColor = "bg-[#FEF3C7]";
+  } else if (isError) {
+    title = "Gagal Mengecek Status";
+    desc = "Terjadi gangguan saat memeriksa status pembayaran. Coba lagi sebentar lagi.";
+    icon = "lucide:alert-circle";
+    iconColor = "text-[#DC2626]";
+    bgColor = "bg-[#FEE2E2]";
   }
 
   return (
@@ -737,7 +889,7 @@ function PaymentStatusModal({ status, onClose, onRetry }) {
 
         {!isLoading && (
           <div className="mt-6 flex gap-3">
-            {isPending && (
+            {(isPending || isError) && (
               <button
                 type="button"
                 onClick={onRetry}
@@ -761,29 +913,286 @@ function PaymentStatusModal({ status, onClose, onRetry }) {
 }
 
 function MetodePembayaran() {
+  const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, loading: authLoading, authFetch } = useAuth();
+  const reservationState = location.state ?? {};
+  const roomFromState = reservationState.room ?? null;
+  const bookingIdDariUrl =
+    new URLSearchParams(location.search).get("bookingId") || null;
+  const [restoredBooking, setRestoredBooking] = useState(null);
+  const roomId =
+    id || roomFromState?.id || restoredBooking?.ruanganId || "";
+  const roomName =
+    roomFromState?.nama || restoredBooking?.room?.name || "Ruangan";
+
+  const subtotalAwal =
+    restoredBooking?.grossAmount ??
+    reservationState.subtotal ??
+    reservationState.total ??
+    (roomFromState?.harga && reservationState.duration
+      ? roomFromState.harga * reservationState.duration
+      : 0);
+  const biayaLainnya = reservationState.biayaLainnya ?? 0;
+  const totalAwal =
+    restoredBooking?.grossAmount ??
+    reservationState.totalBayar ??
+    subtotalAwal + biayaLainnya;
+
   // null = belum ada metode dipilih -> tampilan awal (hanya kartu bank)
   const [selectedMethodId, setSelectedMethodId] = useState(null);
   const [showMore, setShowMore] = useState(false);
+  const [statusModal, setStatusModal] = useState(null);
+  const [paymentInfo, setPaymentInfo] = useState(null);
+  const paymentExpiredRef = useRef(false);
+  const statusPollingRef = useRef(false);
+  const [creatingMethodId, setCreatingMethodId] = useState(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+  const [supportedChannels, setSupportedChannels] = useState(null);
 
   const selectedMethod =
     PAYMENT_METHODS.find((method) => method.id === selectedMethodId) ?? null;
-  const [statusModal, setStatusModal] = useState(null);
-  const attemptRef = useRef(0);
 
-  function checkPaymentStatus() {
-    attemptRef.current += 1;
-    const result = attemptRef.current >= 2 ? "paid" : "pending";
-    return new Promise((resolve) => setTimeout(() => resolve(result), 1200));
+  useEffect(() => {
+    let active = true;
+
+    apiRequest("/pembayaran/metode")
+      .then((response) => {
+        if (!active) return;
+        const data = Array.isArray(response?.data) ? response.data : [];
+        setSupportedChannels(data.map((method) => method.id));
+      })
+      .catch(() => {
+        if (active) setSupportedChannels(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!bookingIdDariUrl || authLoading || !user) return undefined;
+
+    let active = true;
+
+    async function loadBooking() {
+      try {
+        const response = await authFetch(`/reservasi/${bookingIdDariUrl}`);
+        const data = response?.data ?? response;
+        if (active) setRestoredBooking(data);
+      } catch {
+        if (active) setRestoredBooking(null);
+      }
+    }
+
+    loadBooking();
+
+    return () => {
+      active = false;
+    };
+  }, [bookingIdDariUrl, user, authLoading, authFetch]);
+
+  function simpanDraftDanKeLogin() {
+    navigate("/login", {
+      state: {
+        from: {
+          pathname: `${location.pathname}${location.search}`,
+          state: reservationState,
+        },
+      },
+    });
+  }
+
+  async function handlePaymentExpired() {
+    if (paymentExpiredRef.current) return;
+    paymentExpiredRef.current = true;
+
+    const orderId = paymentInfo?.midtransOrderId;
+    if (orderId && user) {
+      try {
+        const response = await authFetch(`/pembayaran/${orderId}/cancel`, {
+          method: "POST",
+        });
+        const data = response?.data ?? response;
+        if (data?.paymentStatus === "berhasil") {
+          setPaymentInfo((current) =>
+            current ? { ...current, ...data } : data,
+          );
+          setStatusModal("paid");
+          paymentExpiredRef.current = false;
+          return;
+        }
+      } catch {
+        // Backend tetap menjadi sumber kebenaran; redirect tetap dilakukan.
+      }
+    }
+
+    navigate("/ruangan", { replace: true });
+  }
+
+  async function buatCharge(methodId) {
+    const dateValue = restoredBooking
+      ? toDateInputValue(restoredBooking.startAt)
+      : toDateInputValue(reservationState.date);
+    const startTimeValue = restoredBooking
+      ? toHourInputValue(restoredBooking.startAt)
+      : reservationState.startTime;
+    const endTimeValue = restoredBooking
+      ? toHourInputValue(restoredBooking.endAt)
+      : reservationState.endTime;
+    const unitCode =
+      restoredBooking?.nomorUnit ||
+      reservationState.selectedSeat ||
+      reservationState.seat ||
+      "";
+
+    if (!roomId || !dateValue || !startTimeValue || !endTimeValue || !unitCode) {
+      setPaymentError("Data reservasi belum lengkap. Silakan kembali ke halaman sebelumnya.");
+      return;
+    }
+
+    setCreatingMethodId(methodId);
+    setPaymentError("");
+    setPaymentInfo(null);
+
+    try {
+      let bookingIdToUse =
+        paymentInfo?.bookingId ||
+        restoredBooking?.id ||
+        bookingIdDariUrl ||
+        reservationState.bookingId ||
+        null;
+
+      if (!bookingIdToUse) {
+        const bookingResponse = await authFetch("/reservasi", {
+          method: "POST",
+          body: {
+            ruanganId: roomId,
+            date: dateValue,
+            startTime: startTimeValue,
+            endTime: endTimeValue,
+            unitCode,
+          },
+        });
+        const booking = bookingResponse?.data ?? bookingResponse;
+        bookingIdToUse = booking.id;
+      }
+
+      const response = await authFetch("/pembayaran/charge", {
+        method: "POST",
+        body: {
+          bookingId: bookingIdToUse,
+          channel: methodId,
+        },
+      });
+      const data = response?.data ?? response;
+      setPaymentInfo(data);
+    } catch (err) {
+      if (err?.code === "RESERVATION_TIME_PASSED") {
+        await handlePaymentExpired();
+        return;
+      }
+      setPaymentError(err?.message || "Gagal membuat transaksi pembayaran.");
+    } finally {
+      setCreatingMethodId(null);
+    }
+  }
+
+  async function handleSelectMethod(methodId) {
+    setSelectedMethodId(methodId);
+    setPaymentError("");
+
+    if (authLoading) return;
+    if (!user) {
+      simpanDraftDanKeLogin();
+      return;
+    }
+
+    await buatCharge(methodId);
+  }
+
+  function modalDariStatus(status) {
+    if (status === "berhasil") return "paid";
+    if (status === "kadaluwarsa") return "expired";
+    if (status === "dibatalkan") return "cancelled";
+    if (status === "gagal") return "failed";
+    return "pending";
   }
 
   async function handleCheckStatus() {
-    if (!selectedMethod) {
+    if (!selectedMethod || !paymentInfo?.midtransOrderId) {
       setStatusModal("nomethod");
       return;
     }
+    if (!user) {
+      simpanDraftDanKeLogin();
+      return;
+    }
+
+    setCheckingStatus(true);
     setStatusModal("loading");
-    const result = await checkPaymentStatus();
-    setStatusModal(result);
+
+    try {
+      const response = await authFetch(
+        `/pembayaran/${paymentInfo.midtransOrderId}/status`,
+      );
+      const data = response?.data ?? response;
+      setPaymentInfo((current) => (current ? { ...current, ...data } : data));
+      setStatusModal(modalDariStatus(data?.paymentStatus));
+    } catch {
+      setStatusModal("error");
+    } finally {
+      setCheckingStatus(false);
+    }
+  }
+
+  // Polling otomatis: status bisa terkonfirmasi dari webhook/backend
+  // tanpa user harus menekan tombol cek status.
+  useEffect(() => {
+    const orderId = paymentInfo?.midtransOrderId;
+    if (!orderId || !user || paymentInfo?.paymentStatus !== "menunggu_pembayaran") {
+      return undefined;
+    }
+
+    let active = true;
+
+    async function periksaSekali() {
+      if (statusPollingRef.current) return;
+      statusPollingRef.current = true;
+
+      try {
+        const response = await authFetch(`/pembayaran/${orderId}/status`);
+        const data = response?.data ?? response;
+        if (!active) return;
+
+        setPaymentInfo((current) =>
+          current ? { ...current, ...data } : data,
+        );
+        if (data?.paymentStatus === "berhasil") setStatusModal("paid");
+        else if (data?.paymentStatus === "kadaluwarsa") setStatusModal("expired");
+        else if (data?.paymentStatus === "dibatalkan") setStatusModal("cancelled");
+        else if (data?.paymentStatus === "gagal") setStatusModal("failed");
+      } catch {
+        // Polling berikutnya akan mencoba lagi.
+      } finally {
+        statusPollingRef.current = false;
+      }
+    }
+
+    periksaSekali();
+    const interval = setInterval(periksaSekali, 5000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [paymentInfo?.midtransOrderId, paymentInfo?.paymentStatus, user, authFetch]);
+
+  if (!roomId) {
+    return <Navigate to="/ruangan" replace />;
   }
 
   return (
@@ -792,11 +1201,17 @@ function MetodePembayaran() {
 
       <main className="flex-1">
         <div className="mx-auto w-full max-w-[1180px] px-5 pb-16 pt-10 lg:pb-[120px] lg:pt-[56px]">
-          <Breadcrumb />
+          <Breadcrumb roomName={roomName} />
           <Stepper />
 
-          {/* Timer baru muncul setelah user memilih metode pembayaran */}
-          {selectedMethod && <CountdownTimer />}
+          {/* Timer berdasarkan batas waktu dari backend/Midtrans */}
+          {selectedMethod && paymentInfo?.expiresAt && (
+            <CountdownTimer
+              key={paymentInfo.expiresAt}
+              expiresAt={paymentInfo.expiresAt}
+              onExpire={handlePaymentExpired}
+            />
+          )}
 
           <h1
             className={`m-0 mb-4 text-[20px] font-medium leading-7 text-[#111111] sm:text-[22px] ${
@@ -814,30 +1229,56 @@ function MetodePembayaran() {
           */}
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,684fr)_minmax(0,478fr)] lg:gap-x-[17px]">
             <div className="lg:col-start-1">
+              {paymentError && (
+                <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-500/20 bg-red-500/[0.04] px-4 py-3 text-[13px] font-medium leading-[1.5] text-red-600">
+                  <Icon
+                    icon="lucide:alert-circle"
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                  />
+                  <span>{paymentError}</span>
+                </div>
+              )}
               <PaymentMethods
                 selectedId={selectedMethodId}
-                onSelect={setSelectedMethodId}
+                onSelect={handleSelectMethod}
                 showMore={showMore}
                 onToggleMore={() => setShowMore((previous) => !previous)}
+                supportedChannels={supportedChannels}
+                disabled={Boolean(creatingMethodId)}
               />
             </div>
 
-            <OrderSummary onCheckStatus={handleCheckStatus} />
+            <OrderSummary
+              roomName={roomName}
+              orderId={paymentInfo?.midtransOrderId || reservationState.midtransOrderId || "-"}
+              subtotal={paymentInfo?.grossAmount ?? subtotalAwal}
+              biayaLainnya={biayaLainnya}
+              totalBayar={paymentInfo?.grossAmount ?? totalAwal}
+              paymentStatus={paymentInfo?.paymentStatus}
+              onCheckStatus={handleCheckStatus}
+              checkingStatus={checkingStatus}
+            />
 
-            {selectedMethod && (
-              <>
+            {selectedMethod && creatingMethodId === selectedMethod.id && (
+              <div className="mt-8 flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#BDBDBD] bg-white px-6 py-2.5 text-[12px] text-[#333333] lg:col-start-1 lg:mt-6">
+                <Icon icon="lucide:loader-2" className="h-4 w-4 animate-spin text-[#5B3FD9]" />
+                Membuat pembayaran...
+              </div>
+            )}
+
+            {selectedMethod &&
+              paymentInfo &&
+              paymentInfo.channel === selectedMethod.channel && (
                 <div className="mt-8 lg:col-start-1 lg:mt-6">
                   <h2 className="m-0 mb-3.5 text-[20px] font-bold leading-7 text-[#111111] sm:text-[22px]">
                     Instruksi Pembayaran
                   </h2>
-                  <PaymentInstruction selectedMethod={selectedMethod} />
+                  <PaymentInstruction
+                    selectedMethod={selectedMethod}
+                    paymentInfo={paymentInfo}
+                  />
                 </div>
-
-                {/* <div className="mt-5 flex min-h-[42px] items-center rounded-[10px] border border-dashed border-[#BDBDBD] bg-white px-6 py-2.5 text-[12px] italic text-[#333333] max-lg:px-5 lg:col-start-1">
-                  Pembayaran ini hanya simulasi!
-                </div> */}
-              </>
-            )}
+              )}
           </div>
         </div>
       </main>

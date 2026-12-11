@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Icon as IconifyIcon } from "@iconify/react";
 import heroImage from "../../assets/img/tentang-hero.png";
+import { apiRequest } from "../../context/api.js";
+import { formatPrice } from "../../data/rooms.js";
 
 const ICON_NAMES = {
   image: "bx:image",
@@ -56,29 +58,21 @@ const KEUNGGULAN = [
   },
 ];
 
-const RUANGAN = [
-  {
-    name: "Individual Desk",
-    text: "Meja pribadi untuk fokus belajar atau bekerja sendiri.",
-    img: IMG.individual,
-  },
-  {
-    name: "Meeting Room",
-    text: "Ruang rapat nyaman untuk diskusi dan kolaborasi tim.",
-    img: IMG.meeting,
-  },
-  {
-    name: "Focus Room",
-    text: "Ruang tenang untuk konsentrasi penuh mengerjakan tugas.",
-    img: IMG.focus,
-  },
-  {
-    name: "Group Study Room",
-    text: "Ruang belajar kelompok untuk diskusi dan kerja bareng.",
-    img: IMG.group,
-  },
-];
-// TODO: sesuaikan daftar ruangan dengan data ruangan yang sebenarnya.
+function mapFeaturedRoom(item) {
+  const photos = (Array.isArray(item?.photos) ? item.photos : [])
+    .slice()
+    .sort((a, b) => Number(a?.position ?? 0) - Number(b?.position ?? 0))
+    .map((photo) => photo?.url)
+    .filter(Boolean);
+
+  return {
+    id: String(item?.id ?? ""),
+    nama: String(item?.name ?? "").trim(),
+    jenis: String(item?.jenis_name ?? "").trim(),
+    harga: Number(item?.price_per_hour) || 0,
+    imageUrl: photos[0] || IMG.individual,
+  };
+}
 
 function Photo({ src, alt, className = "" }) {
   const [failed, setFailed] = useState(false);
@@ -118,6 +112,8 @@ function SectionTitle({ title, text }) {
 
 export default function TentangKami() {
   const { hash } = useLocation();
+  const [featuredRooms, setFeaturedRooms] = useState([]);
+  const [loadingRooms, setLoadingRooms] = useState(true);
 
   useEffect(() => {
     if (hash === "#visi-misi") {
@@ -126,6 +122,34 @@ export default function TentangKami() {
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [hash]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadRooms() {
+      try {
+        const data = await apiRequest("/ruangan");
+        if (!active) return;
+
+        const daftar = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.data)
+            ? data.data
+            : [];
+        setFeaturedRooms(daftar.slice(0, 3).map(mapFeaturedRoom));
+      } catch {
+        if (active) setFeaturedRooms([]);
+      } finally {
+        if (active) setLoadingRooms(false);
+      }
+    }
+
+    loadRooms();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen w-full bg-white text-left font-sans text-slate-700">
@@ -290,34 +314,66 @@ export default function TentangKami() {
               title="Pilih Ruang Sesuai Kebutuhanmu"
               text="Mulai dari belajar mandiri, berdiskusi bersama, hingga rapat tim."
             />
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {RUANGAN.map((room) => (
-                <article
-                  key={room.name}
-                  className="flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200 transition-shadow hover:shadow-lg"
-                >
-                  <Photo
-                    src={room.img}
-                    alt={`Ruang ${room.name}`}
-                    className="aspect-4/3 w-full"
-                  />
-                  <div className="flex flex-1 flex-col p-5">
-                    <h3 className="text-lg font-semibold text-slate-900">
-                      {room.name}
-                    </h3>
-                    <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">
-                      {room.text}
-                    </p>
-                    <Link
-                      to="/ruangan"
-                      className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-navy"
-                    >
-                      Lihat ruangan
-                      <Icon name="arrow" className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </article>
-              ))}
+            {loadingRooms ? (
+              <p className="text-center text-sm text-slate-500">
+                Memuat ruangan...
+              </p>
+            ) : featuredRooms.length === 0 ? (
+              <p className="text-center text-sm text-slate-500">
+                Belum ada ruangan yang tersedia.
+              </p>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {featuredRooms.map((room) => (
+                  <article
+                    key={room.id}
+                    className="flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200 transition-shadow hover:shadow-lg"
+                  >
+                    <Photo
+                      src={room.imageUrl}
+                      alt={`Ruang ${room.nama}`}
+                      className="aspect-4/3 w-full"
+                    />
+                    <div className="flex flex-1 flex-col p-5">
+                      <h3 className="text-lg font-semibold text-slate-900">
+                        {room.nama}
+                      </h3>
+                      {room.jenis && (
+                        <p className="mb-4 mt-1 text-sm text-slate-500">
+                          {room.jenis}
+                        </p>
+                      )}
+                      <div className="mt-auto flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
+                        <div>
+                          <p className="text-xs text-slate-500">Mulai dari</p>
+                          <p className="text-base font-bold text-slate-900">
+                            IDR {formatPrice(room.harga)}
+                            <span className="ml-1 text-xs font-normal text-slate-500">
+                              /jam
+                            </span>
+                          </p>
+                        </div>
+                        <Link
+                          to={`/ruangan/${room.id}`}
+                          className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
+                        >
+                          Lihat
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-8 text-center">
+              <Link
+                to="/ruangan"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-navy"
+              >
+                Lihat semua
+                <Icon name="arrow" className="h-4 w-4" />
+              </Link>
             </div>
           </div>
         </section>

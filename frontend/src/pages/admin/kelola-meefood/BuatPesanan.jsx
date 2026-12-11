@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useMeeFood } from "../../../context/useMeeFood.js";
+import { useAuth } from "../../../context/authContext.js";
 import {
   calculateOrderTotal,
   formatRupiah,
@@ -98,7 +99,8 @@ function MenuOptionCard({ menu, jumlah, onSelect, onDecrease, onIncrease }) {
 }
 
 export default function BuatPesanan() {
-  const { menus, addOrder } = useMeeFood();
+  const { menus } = useMeeFood();
+  const { authFetch } = useAuth();
   const navigate = useNavigate();
 
   const [namaPemesan, setNamaPemesan] = useState("");
@@ -106,6 +108,7 @@ export default function BuatPesanan() {
   const [quantities, setQuantities] = useState({});
   const [metodePembayaran, setMetodePembayaran] = useState("");
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
   const clearError = (field) => {
     setErrors((current) => {
@@ -152,8 +155,10 @@ export default function BuatPesanan() {
     }));
   const subtotal = calculateOrderTotal(selectedItems);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
+
     const nextErrors = {};
 
     if (!namaPemesan.trim()) {
@@ -172,13 +177,26 @@ export default function BuatPesanan() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    addOrder({
-      namaPemesan: namaPemesan.trim(),
-      meja: meja.trim(),
-      items: selectedItems,
-      metodePembayaran,
-    });
-    navigate("/admin/kelola-mee-food");
+    setSubmitting(true);
+
+    try {
+      await authFetch("/admin/meefood/orders", {
+        method: "POST",
+        body: {
+          namaPemesan: namaPemesan.trim(),
+          meja: meja.trim(),
+          metodePembayaran,
+          items: selectedItems.map((item) => ({
+            menuId: item.menuId,
+            jumlah: item.jumlah,
+          })),
+        },
+      });
+      navigate("/admin/kelola-mee-food");
+    } catch (err) {
+      setErrors({ submit: err?.message || "Gagal membuat pesanan." });
+      setSubmitting(false);
+    }
   };
 
   const renderMenuSection = (title, kategori) => {
@@ -335,12 +353,18 @@ export default function BuatPesanan() {
                   {formatRupiah(subtotal)}
                 </span>
               </div>
+              {errors.submit && (
+                <p className="mt-3 text-[12px] font-medium text-red-600">
+                  {errors.submit}
+                </p>
+              )}
               <button
                 type="submit"
-                className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
+                disabled={submitting}
+                className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Icon icon="lucide:shopping-bag" className="h-4 w-4" />
-                Pesan Sekarang
+                {submitting ? "Memproses..." : "Pesan Sekarang"}
               </button>
               </div>
             </div>

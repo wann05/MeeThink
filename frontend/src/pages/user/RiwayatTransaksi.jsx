@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
+import { useAuth } from "../../context/authContext.js";
 
 const PER_PAGE = 10;
 
@@ -9,13 +10,16 @@ const STATUS_OPTIONS = [
   "Menunggu Pembayaran",
   "Berhasil",
   "Gagal",
+  "Dibatalkan",
+  "Kadaluwarsa",
 ];
-const METODE_OPTIONS = ["Semua Metode", "QRIS", "Cash"];
 
 const STATUS_BADGE_STYLES = {
   "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
   Berhasil: "bg-emerald-50 text-emerald-700",
   Gagal: "bg-red-50 text-red-600",
+  Dibatalkan: "bg-black/5 text-black/60",
+  Kadaluwarsa: "bg-red-50 text-red-600",
 };
 
 const JENIS_BADGE_STYLES = {
@@ -51,22 +55,14 @@ const NAMA_BULAN = [
 
 const pad = (value) => String(value).padStart(2, "0");
 
-const loadedAt = new Date();
-
-function dateAt(dayOffset, hour, minute) {
-  const date = new Date(loadedAt);
-  date.setDate(date.getDate() + dayOffset);
-  date.setHours(hour, minute, 0, 0);
-  return date;
-}
-
-function dateKey(date) {
-  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(
-    date.getDate(),
-  )}`;
+function toDate(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function formatTanggal(date) {
+  if (!date) return "-";
   return `${pad(date.getDate())} ${NAMA_BULAN[date.getMonth()]} ${date.getFullYear()}`;
 }
 
@@ -74,283 +70,33 @@ function formatRupiah(value) {
   return `Rp ${Number(value).toLocaleString("id-ID")}`;
 }
 
-function makeCode(prefix, date, seq) {
-  return `${prefix}-${dateKey(date)}-${String(seq).padStart(3, "0")}`;
+function mapTransaction(row) {
+  return {
+    id: row?.id || "-",
+    tanggal: toDate(row?.tanggal),
+    jenis: row?.jenis || "-",
+    metode: row?.metode || "-",
+    status: row?.status || "-",
+    total: Number(row?.total) || 0,
+    kodeSumber: row?.kodeSumber || row?.id || "-",
+    booking: row?.booking
+      ? {
+          ...row.booking,
+          tanggalPenggunaan: toDate(row.booking.tanggalPenggunaan),
+        }
+      : undefined,
+    pesanan: row?.pesanan
+      ? {
+          ...row.pesanan,
+          items: (row.pesanan.items || []).map((item) => ({
+            nama: item?.nama || "-",
+            jumlah: Number(item?.jumlah) || 0,
+            harga: Number(item?.harga) || 0,
+          })),
+        }
+      : undefined,
+  };
 }
-
-const RAW_TRANSACTIONS = [
-  {
-    tanggal: dateAt(0, 18, 12),
-    jenis: "Mee Food",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 66000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(0, 18, 12), 1),
-      meja: "Meja 12",
-      items: [
-        { nama: "Nasi Goreng", jumlah: 2, harga: 25000 },
-        { nama: "Es Teh", jumlah: 2, harga: 8000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(0, 14, 20),
-    jenis: "Booking Ruangan",
-    metode: "QRIS",
-    status: "Menunggu Pembayaran",
-    total: 400000,
-    booking: {
-      kode: makeCode("MT", dateAt(2, 10, 0), 5),
-      ruangan: "Conference Room B",
-      tanggalPenggunaan: dateAt(2, 10, 0),
-      mulai: "10:00",
-      selesai: "12:00",
-      durasi: "2 jam",
-    },
-  },
-  {
-    tanggal: dateAt(0, 13, 20),
-    jenis: "Mee Food",
-    metode: "Cash",
-    status: "Berhasil",
-    total: 102000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(0, 13, 20), 3),
-      meja: "Meja 05",
-      items: [
-        { nama: "Ayam Geprek", jumlah: 1, harga: 28000 },
-        { nama: "Air Mineral", jumlah: 2, harga: 6000 },
-        { nama: "Jus Jeruk", jumlah: 1, harga: 15000 },
-        { nama: "Roti Bakar", jumlah: 1, harga: 15000 },
-        { nama: "Pisang Goreng", jumlah: 2, harga: 16000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(0, 11, 5),
-    jenis: "Booking Ruangan",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 20000,
-    booking: {
-      kode: makeCode("MT", dateAt(0, 13, 0), 2),
-      ruangan: "Individual Desk B12",
-      tanggalPenggunaan: dateAt(0, 13, 0),
-      mulai: "13:00",
-      selesai: "15:00",
-      durasi: "2 jam",
-    },
-  },
-  {
-    tanggal: dateAt(0, 9, 30),
-    jenis: "Mee Food",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 51000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(0, 9, 30), 5),
-      meja: "Meja 03",
-      items: [
-        { nama: "Kopi Susu", jumlah: 2, harga: 18000 },
-        { nama: "Roti Bakar", jumlah: 1, harga: 15000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(-1, 19, 10),
-    jenis: "Mee Food",
-    metode: "Cash",
-    status: "Berhasil",
-    total: 54000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(-1, 19, 10), 6),
-      meja: "Meja 15",
-      items: [
-        { nama: "Mie Goreng", jumlah: 2, harga: 24000 },
-        { nama: "Air Mineral", jumlah: 1, harga: 6000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(-1, 15, 0),
-    jenis: "Booking Ruangan",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 200000,
-    booking: {
-      kode: makeCode("MT", dateAt(-1, 10, 0), 7),
-      ruangan: "Meeting Room B",
-      tanggalPenggunaan: dateAt(-1, 10, 0),
-      mulai: "10:00",
-      selesai: "12:00",
-      durasi: "2 jam",
-    },
-  },
-  {
-    tanggal: dateAt(-1, 14, 45),
-    jenis: "Mee Food",
-    metode: "QRIS",
-    status: "Menunggu Pembayaran",
-    total: 80000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(-1, 14, 45), 7),
-      meja: "Meeting Room B",
-      items: [
-        { nama: "Ayam Geprek", jumlah: 2, harga: 28000 },
-        { nama: "Es Teh", jumlah: 3, harga: 8000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(-1, 10, 15),
-    jenis: "Booking Ruangan",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 120000,
-    booking: {
-      kode: makeCode("MT", dateAt(-1, 8, 0), 4),
-      ruangan: "Discussion Room",
-      tanggalPenggunaan: dateAt(-1, 8, 0),
-      mulai: "08:00",
-      selesai: "10:00",
-      durasi: "2 jam",
-    },
-  },
-  {
-    tanggal: dateAt(-2, 16, 5),
-    jenis: "Booking Ruangan",
-    metode: "QRIS",
-    status: "Gagal",
-    total: 80000,
-    booking: {
-      kode: makeCode("MT", dateAt(1, 13, 0), 12),
-      ruangan: "Group Desk 1",
-      tanggalPenggunaan: dateAt(1, 13, 0),
-      mulai: "13:00",
-      selesai: "15:00",
-      durasi: "2 jam",
-    },
-  },
-  {
-    tanggal: dateAt(-2, 10, 15),
-    jenis: "Mee Food",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 61000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(-2, 10, 15), 8),
-      meja: "Meja 07",
-      items: [
-        { nama: "Nasi Goreng", jumlah: 1, harga: 25000 },
-        { nama: "Kentang Goreng", jumlah: 1, harga: 18000 },
-        { nama: "Kopi Susu", jumlah: 1, harga: 18000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(-3, 12, 30),
-    jenis: "Mee Food",
-    metode: "Cash",
-    status: "Gagal",
-    total: 48000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(-3, 12, 30), 9),
-      meja: "Meja 02",
-      items: [
-        { nama: "Pisang Goreng", jumlah: 2, harga: 16000 },
-        { nama: "Es Teh", jumlah: 2, harga: 8000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(-3, 15, 0),
-    jenis: "Booking Ruangan",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 105000,
-    booking: {
-      kode: makeCode("MT", dateAt(-3, 15, 0), 9),
-      ruangan: "Study Room A",
-      tanggalPenggunaan: dateAt(-3, 15, 0),
-      mulai: "15:00",
-      selesai: "18:00",
-      durasi: "3 jam",
-    },
-  },
-  {
-    tanggal: dateAt(-6, 15, 50),
-    jenis: "Mee Food",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 60000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(-6, 15, 50), 10),
-      meja: "Meja 11",
-      items: [
-        { nama: "Roti Bakar", jumlah: 2, harga: 15000 },
-        { nama: "Jus Jeruk", jumlah: 2, harga: 15000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(-10, 9, 0),
-    jenis: "Booking Ruangan",
-    metode: "Cash",
-    status: "Berhasil",
-    total: 800000,
-    booking: {
-      kode: makeCode("MT", dateAt(-10, 9, 0), 11),
-      ruangan: "Conference Room A",
-      tanggalPenggunaan: dateAt(-10, 9, 0),
-      mulai: "09:00",
-      selesai: "13:00",
-      durasi: "4 jam",
-    },
-  },
-  {
-    tanggal: dateAt(-12, 11, 20),
-    jenis: "Mee Food",
-    metode: "QRIS",
-    status: "Berhasil",
-    total: 90000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(-12, 11, 20), 11),
-      meja: "Study Room C",
-      items: [
-        { nama: "Mie Goreng", jumlah: 3, harga: 24000 },
-        { nama: "Air Mineral", jumlah: 3, harga: 6000 },
-      ],
-    },
-  },
-  {
-    tanggal: dateAt(-20, 16, 5),
-    jenis: "Mee Food",
-    metode: "Cash",
-    status: "Berhasil",
-    total: 36000,
-    pesanan: {
-      kode: makeCode("MF", dateAt(-20, 16, 5), 12),
-      meja: "Meja 09",
-      items: [
-        { nama: "Ayam Geprek", jumlah: 1, harga: 28000 },
-        { nama: "Es Teh", jumlah: 1, harga: 8000 },
-      ],
-    },
-  },
-];
-
-const INITIAL_TRANSACTIONS = (() => {
-  const counters = {};
-  return RAW_TRANSACTIONS.map((seed) => {
-    const key = dateKey(seed.tanggal);
-    counters[key] = (counters[key] ?? 0) + 1;
-    return {
-      ...seed,
-      id: `TRX-${key}-${String(counters[key]).padStart(3, "0")}`,
-    };
-  });
-})();
 
 function JenisBadge({ jenis }) {
   return (
@@ -380,14 +126,12 @@ function SummaryCard({ label, value, icon }) {
   return (
     <article className="rounded-xl border border-black/10 bg-white p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium leading-[1.5] text-black/50">
+        <p className="m-0 text-sm font-medium leading-[1.4] text-black/50">
           {label}
         </p>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-thin-purple text-primary">
-          <Icon icon={icon} aria-hidden="true" className="h-4 w-4" />
-        </span>
+        <Icon icon={icon} aria-hidden="true" className="h-5 w-5 text-primary" />
       </div>
-      <p className="mt-3 text-[26px] font-bold leading-none tracking-tight text-black">
+      <p className="m-0 mt-4 whitespace-nowrap text-[24px] font-bold leading-none tracking-tight text-black xl:text-[26px]">
         {value}
       </p>
     </article>
@@ -524,27 +268,27 @@ function TransactionDetail({ transaction, onClose }) {
             <div className="space-y-2.5">
               <InfoRow
                 label="Kode Booking"
-                value={transaction.booking.kode}
+                value={transaction.booking?.kode || "-"}
               />
               <InfoRow
                 label="Nama Ruangan"
-                value={transaction.booking.ruangan}
+                value={transaction.booking?.ruangan || "-"}
               />
               <InfoRow
                 label="Tanggal Penggunaan"
-                value={formatTanggal(transaction.booking.tanggalPenggunaan)}
+                value={formatTanggal(transaction.booking?.tanggalPenggunaan)}
               />
               <InfoRow
                 label="Waktu Mulai"
-                value={transaction.booking.mulai}
+                value={transaction.booking?.mulai || "-"}
               />
               <InfoRow
                 label="Waktu Selesai"
-                value={transaction.booking.selesai}
+                value={transaction.booking?.selesai || "-"}
               />
               <InfoRow
                 label="Durasi Penggunaan"
-                value={transaction.booking.durasi}
+                value={transaction.booking?.durasi || "-"}
               />
             </div>
           </section>
@@ -556,30 +300,36 @@ function TransactionDetail({ transaction, onClose }) {
             <div className="space-y-2.5">
               <InfoRow
                 label="Kode Pesanan"
-                value={transaction.pesanan.kode}
+                value={transaction.pesanan?.kode || "-"}
               />
               <InfoRow
                 label="Nomor Meja/Ruangan"
-                value={transaction.pesanan.meja}
+                value={transaction.pesanan?.meja || "-"}
               />
 
               <div className="divide-y divide-black/10 rounded-lg border border-black/10 px-3.5">
-                {transaction.pesanan.items.map((item) => (
-                  <div
-                    key={item.nama}
-                    className="flex items-start justify-between gap-4 py-2.5 text-[14px] leading-[1.5]"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-black">{item.nama}</p>
-                      <p className="text-xs font-medium text-black/50">
-                        {item.jumlah} x {formatRupiah(item.harga)}
+                {(transaction.pesanan?.items || []).length > 0 ? (
+                  transaction.pesanan.items.map((item, index) => (
+                    <div
+                      key={`${item.nama}-${index}`}
+                      className="flex items-start justify-between gap-4 py-2.5 text-[14px] leading-[1.5]"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-black">{item.nama}</p>
+                        <p className="text-xs font-medium text-black/50">
+                          {item.jumlah} x {formatRupiah(item.harga)}
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-semibold text-black">
+                        {formatRupiah(item.harga * item.jumlah)}
                       </p>
                     </div>
-                    <p className="shrink-0 font-semibold text-black">
-                      {formatRupiah(item.harga * item.jumlah)}
-                    </p>
-                  </div>
-                ))}
+                  ))
+                ) : (
+                  <p className="py-2.5 text-[13px] font-medium text-black/50">
+                    Belum ada rincian item.
+                  </p>
+                )}
               </div>
 
               <InfoRow
@@ -601,13 +351,56 @@ function TransactionDetail({ transaction, onClose }) {
 }
 
 export default function RiwayatTransaksi() {
-  const [transactions] = useState(INITIAL_TRANSACTIONS);
+  const { authFetch } = useAuth();
+  const [transactions, setTransactions] = useState([]);
+  const [loadingTransactions, setLoadingTransactions] = useState(true);
+  const [transactionsError, setTransactionsError] = useState("");
   const [search, setSearch] = useState("");
   const [jenis, setJenis] = useState("Semua Jenis");
   const [status, setStatus] = useState("Semua Status");
   const [metode, setMetode] = useState("Semua Metode");
   const [page, setPage] = useState(1);
   const [detailTarget, setDetailTarget] = useState(null);
+
+  const fetchTransactions = useCallback(async () => {
+    const response = await authFetch("/transaksi/saya");
+    const data = Array.isArray(response?.data) ? response.data : [];
+    return data.map(mapTransaction);
+  }, [authFetch]);
+
+  const loadTransactions = useCallback(async () => {
+    try {
+      setTransactions(await fetchTransactions());
+      setTransactionsError("");
+    } catch (err) {
+      setTransactionsError(err?.message || "Gagal memuat riwayat transaksi.");
+    } finally {
+      setLoadingTransactions(false);
+    }
+  }, [fetchTransactions]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function muatTransaksi() {
+      try {
+        const data = await fetchTransactions();
+        if (!active) return;
+        setTransactions(data);
+        setTransactionsError("");
+      } catch (err) {
+        if (active) setTransactionsError(err?.message || "Gagal memuat riwayat transaksi.");
+      } finally {
+        if (active) setLoadingTransactions(false);
+      }
+    }
+
+    muatTransaksi();
+
+    return () => {
+      active = false;
+    };
+  }, [fetchTransactions]);
 
   const summary = useMemo(() => {
     return transactions.reduce(
@@ -623,12 +416,25 @@ export default function RiwayatTransaksi() {
     );
   }, [transactions]);
 
+  const metodeOptions = useMemo(() => {
+    return [
+      ...new Set(
+        transactions
+          .map((transaction) => transaction.metode)
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b)),
+      ),
+    ];
+  }, [transactions]);
+
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
     return transactions
       .filter((transaction) => {
         const matchSearch =
-          !query || transaction.id.toLowerCase().includes(query);
+          !query ||
+          transaction.id.toLowerCase().includes(query) ||
+          transaction.kodeSumber.toLowerCase().includes(query);
         const matchJenis = jenis === "Semua Jenis" || transaction.jenis === jenis;
         const matchStatus =
           status === "Semua Status" || transaction.status === status;
@@ -637,7 +443,7 @@ export default function RiwayatTransaksi() {
 
         return matchSearch && matchJenis && matchStatus && matchMetode;
       })
-      .sort((a, b) => b.tanggal.getTime() - a.tanggal.getTime());
+      .sort((a, b) => (b.tanggal?.getTime() || 0) - (a.tanggal?.getTime() || 0));
   }, [transactions, search, jenis, status, metode]);
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
@@ -753,7 +559,8 @@ export default function RiwayatTransaksi() {
               }}
               label="Filter metode pembayaran"
             >
-              {METODE_OPTIONS.map((option) => (
+              <option value="Semua Metode">Semua Metode</option>
+              {metodeOptions.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
@@ -778,7 +585,37 @@ export default function RiwayatTransaksi() {
       </div>
 
       <section className="mt-6 overflow-hidden rounded-xl border border-black/10 bg-white">
-        {rows.length === 0 ? (
+        {loadingTransactions ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <Icon
+              icon="lucide:loader-circle"
+              className="h-7 w-7 animate-spin text-primary"
+            />
+            <p className="mt-4 text-sm font-semibold text-black">
+              Memuat transaksi...
+            </p>
+          </div>
+        ) : transactionsError && rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+              <Icon icon="bx:error" aria-hidden="true" className="h-5 w-5 text-red-500" />
+            </div>
+            <p className="mt-4 text-sm font-semibold text-black">
+              Gagal memuat transaksi
+            </p>
+            <p className="mt-1 text-sm font-medium text-black/50">
+              {transactionsError}
+            </p>
+            <button
+              type="button"
+              onClick={loadTransactions}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-black/5"
+            >
+              <Icon icon="bx:refresh" aria-hidden="true" className="h-4 w-4" />
+              Coba Lagi
+            </button>
+          </div>
+        ) : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-thin-purple">
               <Icon
@@ -888,7 +725,7 @@ export default function RiwayatTransaksi() {
                   onClick={() => setPage((current) => Math.max(1, current - 1))}
                   disabled={currentPage === 1}
                   aria-label="Halaman sebelumnya"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/10 disabled:hover:text-black/50"
                 >
                   <Icon icon="bx:chevron-left" className="h-4 w-4" />
                 </button>
@@ -919,7 +756,7 @@ export default function RiwayatTransaksi() {
                   }
                   disabled={currentPage === totalPages}
                   aria-label="Halaman berikutnya"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/10 disabled:hover:text-black/50"
                 >
                   <Icon icon="bx:chevron-right" className="h-4 w-4" />
                 </button>

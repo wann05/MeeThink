@@ -130,11 +130,13 @@ function MenuActionsMenu({ menu, onEdit, onDelete }) {
 function MenuFormModal({ menu, onSubmit, onClose }) {
   const [nama, setNama] = useState(menu?.nama ?? "");
   const [kategori, setKategori] = useState(menu?.kategori ?? "Makanan");
-  const [deskripsi, setDeskripsi] = useState(menu?.deskripsi ?? "");
   const [harga, setHarga] = useState(menu ? String(menu.harga) : "");
   const [status, setStatus] = useState(menu?.status ?? "Tersedia");
   const [foto, setFoto] = useState(menu?.foto ?? "");
+  const [fotoFile, setFotoFile] = useState(null);
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const fileInputRef = useRef(null);
 
   const clearError = (field) => {
@@ -169,9 +171,11 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
     const reader = new FileReader();
     reader.onload = () => {
       setFoto(typeof reader.result === "string" ? reader.result : "");
+      setFotoFile(file);
       clearError("foto");
     };
     reader.onerror = () => {
+      setFotoFile(null);
       setErrors((current) => ({
         ...current,
         foto: "Foto gagal dimuat. Silakan coba lagi.",
@@ -180,14 +184,11 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const nextErrors = {};
 
     if (!nama.trim()) nextErrors.nama = "Nama menu wajib diisi.";
-    if (!deskripsi.trim()) {
-      nextErrors.deskripsi = "Deskripsi menu wajib diisi.";
-    }
     const hargaNumber = Number(harga);
     if (!harga.trim()) {
       nextErrors.harga = "Harga menu wajib diisi.";
@@ -198,14 +199,22 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    onSubmit({
-      nama: nama.trim(),
-      kategori,
-      deskripsi: deskripsi.trim(),
-      harga: hargaNumber,
-      status,
-      foto,
-    });
+    setSubmitError("");
+    setSubmitting(true);
+
+    try {
+      await onSubmit({
+        nama: nama.trim(),
+        kategori,
+        harga: hargaNumber,
+        status,
+        foto,
+        fotoFile,
+      });
+    } catch (err) {
+      setSubmitError(err?.message || "Gagal menyimpan menu.");
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -292,31 +301,6 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
             </div>
 
             <div className="sm:col-span-2">
-              <label
-                htmlFor="menu-deskripsi"
-                className="mb-1.5 block text-[13px] font-semibold text-black"
-              >
-                Deskripsi <span className="text-red-500">*</span>
-              </label>
-              <textarea
-                id="menu-deskripsi"
-                value={deskripsi}
-                onChange={(event) => {
-                  setDeskripsi(event.target.value);
-                  clearError("deskripsi");
-                }}
-                rows={3}
-                placeholder="Jelaskan bahan atau keunikan menu ini"
-                className={`${fieldClass} resize-none`}
-              />
-              {errors.deskripsi && (
-                <p className="mt-1 text-[12px] font-medium text-red-600">
-                  {errors.deskripsi}
-                </p>
-              )}
-            </div>
-
-            <div className="sm:col-span-2">
               <label className="mb-1.5 block text-[13px] font-semibold text-black">
                 Status Menu <span className="text-red-500">*</span>
               </label>
@@ -374,6 +358,7 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
                         type="button"
                         onClick={() => {
                           setFoto("");
+                          setFotoFile(null);
                           clearError("foto");
                         }}
                         className="inline-flex items-center gap-1.5 self-start rounded-lg px-1 py-1 text-[12px] font-semibold text-red-500 transition-colors hover:text-red-600"
@@ -397,27 +382,35 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 className="hidden"
                 onChange={handleFileChange}
               />
             </div>
           </div>
+
+          {submitError && (
+            <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[12px] font-medium text-red-600">
+              {submitError}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-black/10 px-5 py-4 sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-black/25 hover:text-black"
+            disabled={submitting}
+            className="rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-black/25 hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
           >
             Batal
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
+            disabled={submitting}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-deep-purple disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Simpan
+            {submitting ? "Menyimpan..." : "Simpan"}
           </button>
         </div>
       </form>
@@ -426,7 +419,15 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
 }
 
 export default function KelolaMenu() {
-  const { menus, addMenu, updateMenu, deleteMenu } = useMeeFood();
+  const {
+    menus,
+    menusLoading,
+    menusError,
+    refreshMenus,
+    addMenu,
+    updateMenu,
+    deleteMenu,
+  } = useMeeFood();
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
@@ -435,6 +436,8 @@ export default function KelolaMenu() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingMenu, setEditingMenu] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -467,24 +470,45 @@ export default function KelolaMenu() {
     setFormOpen(true);
   };
 
+  const openDelete = (menu) => {
+    setDeleteTarget(menu);
+    setDeleteError("");
+  };
+
   const closeForm = () => {
     setFormOpen(false);
     setEditingMenu(null);
   };
 
-  const handleSave = (data) => {
+  const closeDelete = () => {
+    if (deleting) return;
+    setDeleteTarget(null);
+    setDeleteError("");
+  };
+
+  const handleSave = async (data) => {
     if (editingMenu) {
-      updateMenu(editingMenu.id, data);
+      await updateMenu(editingMenu.id, data);
     } else {
-      addMenu(data);
+      await addMenu(data);
     }
     closeForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
-    deleteMenu(deleteTarget.id);
-    setDeleteTarget(null);
+
+    setDeleting(true);
+    setDeleteError("");
+
+    try {
+      await deleteMenu(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(err?.message || "Gagal menghapus menu.");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -578,33 +602,82 @@ export default function KelolaMenu() {
           </div>
         </div>
 
-        {rows.length === 0 ? (
+        {menusLoading ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03]">
-              <Icon icon="lucide:search-x" className="h-6 w-6 text-black/30" />
-            </div>
+            <Icon
+              icon="lucide:loader-2"
+              className="h-6 w-6 animate-spin text-primary"
+            />
             <p className="mt-4 text-[15px] font-semibold text-black">
-              Menu tidak ditemukan
+              Memuat menu
             </p>
             <p className="mt-1 text-[13px] font-medium text-black/50">
-              Coba ubah kata kunci pencarian atau filter yang dipilih.
+              Mengambil daftar menu dari database.
+            </p>
+          </div>
+        ) : menusError ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+              <Icon
+                icon="lucide:alert-circle"
+                className="h-6 w-6 text-red-500"
+              />
+            </div>
+            <p className="mt-4 text-[15px] font-semibold text-black">
+              Gagal memuat menu
+            </p>
+            <p className="mt-1 text-[13px] font-medium text-black/50">
+              {menusError}
             </p>
             <button
               type="button"
-              onClick={resetFilters}
+              onClick={refreshMenus}
               className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
             >
-              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
-              Reset Filter
+              <Icon icon="lucide:refresh-cw" className="h-3.5 w-3.5" />
+              Coba Lagi
+            </button>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03]">
+              <Icon
+                icon={menus.length === 0 ? "lucide:utensils" : "lucide:search-x"}
+                className="h-6 w-6 text-black/30"
+              />
+            </div>
+            <p className="mt-4 text-[15px] font-semibold text-black">
+              {menus.length === 0 ? "Belum ada menu" : "Menu tidak ditemukan"}
+            </p>
+            <p className="mt-1 text-[13px] font-medium text-black/50">
+              {menus.length === 0
+                ? "Tambahkan menu pertama untuk mulai mengelola Mee Food."
+                : "Coba ubah kata kunci pencarian atau filter yang dipilih."}
+            </p>
+            <button
+              type="button"
+              onClick={menus.length === 0 ? openCreate : resetFilters}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
+            >
+              <Icon
+                icon={
+                  menus.length === 0 ? "lucide:plus" : "lucide:rotate-ccw"
+                }
+                className="h-3.5 w-3.5"
+              />
+              {menus.length === 0 ? "Tambah Menu" : "Reset Filter"}
             </button>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse">
+            <table className="w-full min-w-[880px] border-collapse">
               <thead>
                 <tr className="border-b border-black/10 bg-black/[0.015]">
                   <th scope="col" className={thClass}>
                     Menu
+                  </th>
+                  <th scope="col" className={thClass}>
+                    Kategori
                   </th>
                   <th scope="col" className={thClass}>
                     Harga
@@ -626,8 +699,15 @@ export default function KelolaMenu() {
                     <td className={tdClass}>
                       <div className="flex items-center gap-3">
                         <MenuImage menu={menu} />
-                        <span className="font-semibold">{menu.nama}</span>
+                        <div className="min-w-0 max-w-[280px]">
+                          <p className="truncate font-semibold">{menu.nama}</p>
+                        </div>
                       </div>
+                    </td>
+                    <td className={tdClass}>
+                      <span className="inline-flex items-center rounded-full bg-black/[0.04] px-2.5 py-1 text-[11px] font-semibold text-black/60">
+                        {menu.kategori}
+                      </span>
                     </td>
                     <td className={tdClass}>{formatRupiah(menu.harga)}</td>
                     <td className={tdClass}>
@@ -637,7 +717,7 @@ export default function KelolaMenu() {
                       <MenuActionsMenu
                         menu={menu}
                         onEdit={() => openEdit(menu)}
-                        onDelete={() => setDeleteTarget(menu)}
+                        onDelete={() => openDelete(menu)}
                       />
                     </td>
                   </tr>
@@ -661,7 +741,7 @@ export default function KelolaMenu() {
         <AdminModal
           open
           title="Hapus Menu"
-          onClose={() => setDeleteTarget(null)}
+          onClose={closeDelete}
           width="max-w-sm"
         >
           <div className="px-5 py-5 sm:px-6">
@@ -672,21 +752,28 @@ export default function KelolaMenu() {
               </span>
               ? Tindakan ini tidak dapat dibatalkan.
             </p>
+            {deleteError && (
+              <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[12px] font-medium text-red-600">
+                {deleteError}
+              </p>
+            )}
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-black/10 px-5 py-4 sm:px-6">
             <button
               type="button"
-              onClick={() => setDeleteTarget(null)}
-              className="rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-black/25 hover:text-black"
+              onClick={closeDelete}
+              disabled={deleting}
+              className="rounded-lg border border-black/15 px-4 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-black/25 hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="button"
               onClick={handleDelete}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700"
+              disabled={deleting}
+              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Hapus
+              {deleting ? "Menghapus..." : "Hapus"}
             </button>
           </div>
         </AdminModal>
