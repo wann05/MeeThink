@@ -882,16 +882,16 @@ function SummaryCard({
     <aside className="self-start lg:sticky lg:top-24">
       <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
         <h2 className="text-2xl font-bold text-black">{room.nama}</h2>
-        <div className="my-4 border-t border-gray-200" />
+        <div className="mb-4 mt-2 border-t border-gray-200" />
 
         {/* Kotak abu-abu 1 */}
-        <div className="rounded-xl bg-gray-50 p-4">
-          <p className="flex items-center gap-2 text-sm text-gray-600">
-            <Icon icon="lucide:users" className="h-4 w-4 text-[#5B3FD9]" />
+        <div className="rounded-xl bg-[#F7F7F7] p-5">
+          <p className="flex items-center gap-2.5 text-sm font-semibold text-black">
+            <Icon icon="lucide:users" className="h-6 w-6 text-[#2D1F7A]" />
             {getCapacityLabel(room)}
           </p>
-          <p className="mt-2">
-            <span className="text-lg font-bold text-gray-900">
+          <p className="mt-4">
+            <span className="text-2xl font-medium text-black">
               IDR {formatPrice(room.harga)}
             </span>
             <span className="ml-1 text-xs text-gray-500">
@@ -901,42 +901,43 @@ function SummaryCard({
         </div>
 
         {/* Kotak abu-abu 2 */}
-        <div className="mt-4 rounded-xl bg-gray-50 p-4">
-          <h3 className="text-sm font-semibold text-gray-900">
+        <div className="mt-3 rounded-xl bg-[#F7F7F7] p-5">
+          <h3 className="text-sm font-normal text-black">
             Waktu dan {selectionLabel}
           </h3>
           <div className="mt-3 space-y-2">
-            <div className="rounded-lg bg-white px-3 py-2 text-sm text-gray-800">
+            <div className="rounded-lg bg-white px-4 py-2.5 text-sm text-black">
               {formatDateDisplay(date) || "-"}
             </div>
             <div className="flex items-stretch gap-2">
-              <div className="flex flex-1 items-center rounded-lg bg-white px-3 py-2 text-sm text-gray-800">
-                {startTime} - {endTime}
+              <div className="flex flex-1 items-center justify-center rounded-lg bg-white px-3 py-2.5 text-sm text-black">
+                {formatHourLabel(startTime)} - {formatHourLabel(endTime)}
               </div>
-              <div className="flex w-14 items-center justify-center rounded-lg bg-white text-sm font-semibold text-gray-800">
+              <div className="flex w-16 items-center justify-center rounded-lg bg-white text-sm text-black">
                 {selectedSeat || "-"}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Kotak abu-abu 3 */}
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-gray-50 px-4 py-3">
-          <span className="text-sm text-gray-500">Total</span>
-          <span className="text-lg font-bold text-gray-900">
+        {/* Total */}
+        <div className="mt-3 flex items-center justify-between rounded-xl bg-[#F7F7F7] px-4 py-3">
+          <span className="text-sm text-black">Total</span>
+          <span className="text-xl font-medium text-black">
             IDR {formatPrice(total)}
           </span>
         </div>
 
-        <div className="mt-5 flex justify-end">
+        <div className="mt-4 flex justify-end">
           <button
             type="button"
             onClick={onContinue}
             disabled={!canContinue}
-            className={`inline-flex items-center justify-center rounded-lg px-6 py-2.5 text-sm font-semibold font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${canContinue
+            className={`inline-flex items-center justify-center rounded-lg px-6 py-2.5 text-sm font-semibold font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${
+              canContinue
                 ? "bg-[#5B3FD9] text-white hover:bg-[#4A32B8]"
                 : "cursor-not-allowed bg-gray-200 text-gray-500"
-              }`}
+            }`}
           >
             Lanjutkan
           </button>
@@ -1052,7 +1053,7 @@ export default function DetailPesanan() {
           Informasi Ruangan
         </h2>
 
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[630fr_543fr] lg:items-start lg:gap-6">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[70fr_49fr] lg:items-start lg:gap-6">
           {/* Kolom kiri */}
           <div className="min-w-0 space-y-6">
             {/* A. Informasi Ruangan */}
