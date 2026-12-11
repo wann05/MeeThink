@@ -881,7 +881,7 @@ function SummaryCard({
   return (
     <aside className="self-start lg:sticky lg:top-24">
       <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-        <h2 className="text-xl font-bold text-gray-900">{room.nama}</h2>
+        <h2 className="text-2xl font-bold text-black">{room.nama}</h2>
         <div className="my-4 border-t border-gray-200" />
 
         {/* Kotak abu-abu 1 */}
@@ -1022,24 +1022,24 @@ export default function DetailPesanan() {
   };
 
   return (
-    <div className="w-full bg-white text-left">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+  <div className="w-full bg-white font-sans text-left text-black">
+    <div className="mx-auto max-w-[1200px] px-5 pb-20 pt-10 md:px-8 lg:pb-24 lg:pt-16 xl:px-0">
        {/* 1. Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="text-sm text-black sm:text-base lg:text-lg">
+        <nav aria-label="Breadcrumb" className="text-base text-black">
           <Link
             to="/ruangan"
             className="transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
           >
             Ruangan
           </Link>
-          <span className="mx-1.5 text-black">/</span>
+          <span className="mx-1 text-black">/</span>
           <Link
             to={`/ruangan/${id}`}
             className="transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
           >
             {room.nama}
           </Link>
-          <span className="mx-1.5 text-black">/</span>
+          <span className="mx-1 text-black">/</span>
           <span className="text-black">Booking</span>
         </nav>
         {/* 2. Stepper */}
@@ -1047,35 +1047,34 @@ export default function DetailPesanan() {
           <Stepper />
         </div>
 
-        {/* 3. Konten 2 kolom */}
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+                {/* 3. Judul + konten 2 kolom */}
+        <h2 className="mb-3 mt-8 text-[21px] font-bold text-black">
+          Informasi Ruangan
+        </h2>
+
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[630fr_543fr] lg:items-start lg:gap-6">
           {/* Kolom kiri */}
           <div className="min-w-0 space-y-6">
             {/* A. Informasi Ruangan */}
-            <section>
-              <h2 className="mb-3 text-lg font-bold text-black">
-                Informasi Ruangan
-              </h2>
-              <div className="rounded-xl border border-gray-200 bg-white px-5 py-4 sm:px-6 sm:py-5">
-                <h3 className="pb-4 text-xl font-bold text-black">{room.nama}</h3>
-                <p className="flex items-center gap-2.5 text-sm font-semibold text-black">
-                  <Icon icon="lucide:users" className="h-6 w-6 text-[#2D1F7A]" />
-                  {getCapacityLabel(room)}
-                </p>
-                <p className="pt-2">
-                  <span className="text-lg font-medium text-black">
-                    IDR {formatPrice(room.harga)}
-                  </span>
-                  <span className="ml-1 text-xs text-gray-500">
-                    {room.priceUnit || "/jam/meja"}
-                  </span>
-                </p>
-              </div>
-            </section>
+            <div className="rounded-xl border border-gray-200 bg-white px-5 py-4 sm:px-6 sm:py-5">
+              <h3 className="pb-4 text-2xl font-bold text-black">{room.nama}</h3>
+              <p className="flex items-center gap-2.5 text-sm font-semibold text-black">
+                <Icon icon="lucide:users" className="h-6 w-6 text-[#2D1F7A]" />
+                {getCapacityLabel(room)}
+              </p>
+              <p className="pt-2">
+                <span className="text-lg font-medium text-black">
+                  IDR {formatPrice(room.harga)}
+                </span>
+                <span className="ml-1 text-xs text-gray-500">
+                  {room.priceUnit || "/jam/meja"}
+                </span>
+              </p>
+            </div>
 
             {/* B. Jadwal Penggunaan */}
             <section>
-              <h2 className="mb-3 text-lg font-bold text-black">
+              <h2 className="mb-3 text-[21px] font-bold text-black">
                 Jadwal Penggunaan
               </h2>
               <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
@@ -1144,7 +1143,7 @@ export default function DetailPesanan() {
 
             {/* C. Layanan Tambahan */}
             <section>
-              <h2 className="mb-3 text-lg font-bold text-black">
+              <h2 className="mb-3 text-[21px] font-bold text-black">
                 Layanan Tambahan
               </h2>
               {/* TODO: harga layanan tambahan */}
@@ -1158,12 +1157,14 @@ export default function DetailPesanan() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleServiceToggle(service.id)}
-                      className={`flex items-center justify-start gap-3 rounded-lg border px-4 py-3 text-sm font-normal font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${active
+                      className={`flex items-center justify-start gap-3 rounded-lg border px-4 py-3 text-base font-normal font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${active
                           ? "border-[#5B3FD9] bg-[#F1EEFF] text-[#5B3FD9]"
                           : "border-gray-300 bg-white text-black hover:border-[#5B3FD9]/60"
                         }`}
                     >
+                    <span className="flex h-[25px] w-[25px] shrink-0 items-center justify-center">
                       <ServiceIcon name={service.icon} />
+                    </span>
                       {service.label}
                     </button>
                   );
@@ -1173,12 +1174,12 @@ export default function DetailPesanan() {
 
             {/* D. Catatan Reservasi */}
             <section>
-              <h2 className="mb-3 text-lg font-bold text-black">
+              <h2 className="mb-3 text-[21px] font-bold text-black">
                 Catatan Reservasi
               </h2>
               <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
                 <div>
-                  <h3 className="text-sm font-bold text-black">
+                  <h3 className="text-base font-bold text-black">
                     Pembayaran
                   </h3>
                   <div className="mt-2 space-y-1 text-sm leading-relaxed text-gray-700">
@@ -1195,7 +1196,7 @@ export default function DetailPesanan() {
                 </div>
 
                 <div className="mt-5">
-                  <h3 className="text-sm font-bold text-black">
+                  <h3 className="text-base font-bold text-black">
                     Penggunaan Ruangan
                   </h3>
                   <div className="mt-2 space-y-1 text-sm leading-relaxed text-gray-700">
