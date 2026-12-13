@@ -897,11 +897,8 @@ export default function DetailPesanan() {
           <div className="min-w-0 space-y-6">
             {/* A. Informasi Ruangan */}
             <section>
-              <h2 className="mb-3 text-lg font-bold text-black">
-                Informasi Ruangan
-              </h2>
               <div className="rounded-xl border border-gray-200 bg-white px-5 py-4 sm:px-6 sm:py-5">
-                <h3 className="pb-4 text-xl font-bold text-black">{room.nama}</h3>
+                <h3 className="pb-4 text-2xl font-bold text-black">{room.nama}</h3>
                 <p className="flex items-center gap-2.5 text-sm font-semibold text-black">
                   <Icon icon="lucide:users" className="h-6 w-6 text-[#2D1F7A]" />
                   {labelKapasitas(room)}
