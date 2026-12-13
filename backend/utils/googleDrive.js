@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { OAuth2Client } from "google-auth-library";
 import AppError from "./AppError.js";
+import { konversiKeWebp } from "./konversiWebp.js";
 const EKSTENSI_MIME = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
@@ -271,18 +272,120 @@ export async function hapusFileGoogleDrive(fileIds) {
   return hapusFileGoogleDriveDenganLaporan(fileIds);
 }
 
+/**
+ * Unduh isi file dari Drive memakai kredensial OAuth backend.
+ * Dipakai endpoint proxy gambar agar browser tidak bergantung pada
+ * URL publik Drive (thumbnail/lh3) yang kerap kena 429/kedaluwarsa.
+ */
+export async function unduhFileGoogleDrive(fileId) {
+  const config = ambilKonfigurasi();
+  const accessToken = await ambilAccessToken(config);
+  const headers = { Authorization: `Bearer ${accessToken}` };
+
+  const metaRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=id,name,mimeType,md5Checksum,size,modifiedTime`,
+    { headers },
+  );
+  if (metaRes.status === 404) return null;
+  if (!metaRes.ok) {
+    throw new AppError(
+      "Gagal membaca metadata foto dari Google Drive",
+      502,
+      "DRIVE_DOWNLOAD_FAILED",
+    );
+  }
+  const meta = await metaRes.json();
+
+  const mediaRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
+    { headers },
+  );
+  if (mediaRes.status === 404) return null;
+  if (!mediaRes.ok) {
+    throw new AppError(
+      "Gagal mengunduh foto dari Google Drive",
+      502,
+      "DRIVE_DOWNLOAD_FAILED",
+    );
+  }
+
+  const buffer = Buffer.from(await mediaRes.arrayBuffer());
+  return {
+    buffer,
+    mimeType: meta.mimeType || mediaRes.headers.get("content-type") || "image/webp",
+    etag: meta.md5Checksum
+      ? `"${meta.md5Checksum}"`
+      : meta.modifiedTime
+        ? `"${fileId}-${meta.modifiedTime}"`
+        : null,
+  };
+}
+
+/**
+ * Kembalikan file dari sampah Drive (trashed=false). Dipakai untuk
+ * memperbaiki file yang terlanjur masuk trash padahal masih direferensikan
+ * database; file di trash akan dihapus permanen Google setelah 30 hari.
+ */
+export async function kembalikanFileDariSampah(fileIds) {
+  const hasil = { dikembalikan: [], sudahNormal: [], gagal: [] };
+  const ids = normalisasiDaftarFileId(fileIds);
+  if (!ids.length) return hasil;
+
+  const config = ambilKonfigurasi();
+  const accessToken = await ambilAccessToken(config);
+
+  for (const fileId of ids) {
+    try {
+      const cekRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=id,name,trashed`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      if (!cekRes.ok) throw new Error(`HTTP ${cekRes.status}`);
+      const meta = await cekRes.json();
+
+      if (!meta.trashed) {
+        hasil.sudahNormal.push(fileId);
+        continue;
+      }
+
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ trashed: false }),
+        },
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      hasil.dikembalikan.push(fileId);
+    } catch (err) {
+      console.error("Gagal mengembalikan file dari sampah:", fileId, err.message);
+      hasil.gagal.push(fileId);
+    }
+  }
+
+  return hasil;
+}
+
 export async function uploadKeGoogleDrive(file) {
   if (!file?.buffer?.length) {
     throw new AppError("File foto kosong", 400, "VALIDATION_ERROR");
   }
+
+  // Semua gambar yang disimpan dikonversi dulu ke WebP (format asli
+  // apa pun) supaya lebih ringan dan cepat di-fetch.
+  const { bufferWebp } = await konversiKeWebp(file.buffer);
 
   const config = ambilKonfigurasi();
   const accessToken = await ambilAccessToken(config);
   const hasil = await unggahFile({
     accessToken,
     folderId: config.folderId,
-    buffer: file.buffer,
-    mimetype: file.mimetype,
+    buffer: bufferWebp,
+    mimetype: "image/webp",
     originalName: file.originalname,
   });
 
@@ -292,6 +395,58 @@ export async function uploadKeGoogleDrive(file) {
     fileId: hasil.id,
     name: hasil.name,
     webViewLink: hasil.webViewLink,
-    url: `https://drive.google.com/thumbnail?id=${encodeURIComponent(hasil.id)}&sz=w1600`,
+    // URL lh3 jauh lebih konsisten di browser dibanding endpoint
+    // drive.google.com/thumbnail yang berperilaku tak menentu.
+    url: `https://lh3.googleusercontent.com/d/${hasil.id}=w1600`,
+  };
+}
+
+/**
+ * Unduh file yang sudah ada di Drive, konversi ke WebP, lalu upload ulang
+ * sebagai file baru. Fungsi ini hanya membuat salinan WebP; penghapusan
+ * file lama adalah tanggung jawab pemanggil setelah data berhasil disimpan.
+ */
+export async function unduhFileDriveSebagaiWebp(fileId) {
+  const config = ambilKonfigurasi();
+  const accessToken = await ambilAccessToken(config);
+
+  let buffer;
+  try {
+    const response = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    buffer = Buffer.from(await response.arrayBuffer());
+  } catch (err) {
+    console.error("Google Drive unduh gagal:", err.message);
+    throw new AppError(
+      "Gagal mengunduh foto lama dari Google Drive",
+      502,
+      "DRIVE_DOWNLOAD_FAILED",
+    );
+  }
+
+  const { bufferWebp } = await konversiKeWebp(buffer);
+
+  const hasil = await unggahFile({
+    accessToken,
+    folderId: config.folderId,
+    buffer: bufferWebp,
+    mimetype: "image/webp",
+    originalName: "foto.webp",
+  });
+
+  await aturPublik(accessToken, hasil.id);
+
+  return {
+    fileId: hasil.id,
+    name: hasil.name,
+    webViewLink: hasil.webViewLink,
+    url: `https://lh3.googleusercontent.com/d/${hasil.id}=w1600`,
   };
 }

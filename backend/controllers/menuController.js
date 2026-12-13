@@ -8,6 +8,8 @@ import {
 import {
   uploadKeGoogleDrive,
   hapusFileGoogleDrive,
+  ambilFileIdDriveDariUrl,
+  unduhFileDriveSebagaiWebp,
 } from "../utils/googleDrive.js";
 
 function siapkanPayload(req, photoUrl) {
@@ -76,17 +78,36 @@ export async function create(req, res, next) {
 
 export async function update(req, res, next) {
   let uploadedFileIds = [];
+  let fileIdLama = null;
 
   try {
+    const menuLama = await ambilMenuById(req.params.id).catch(() => null);
+    fileIdLama = ambilFileIdDriveDariUrl(menuLama?.photo_url);
+
     let photoUrl;
     if (req.file) {
       const hasil = await uploadKeGoogleDrive(req.file);
       uploadedFileIds = [hasil.fileId];
       photoUrl = hasil.url;
+    } else if (fileIdLama) {
+      // Edit tanpa mengganti gambar: gambar lama di-upload ulang sebagai
+      // WebP agar hasil edit selalu tersimpan sebagai WebP.
+      try {
+        const hasil = await unduhFileDriveSebagaiWebp(fileIdLama);
+        uploadedFileIds = [hasil.fileId];
+        photoUrl = hasil.url;
+      } catch (err) {
+        console.error("Konversi ulang foto menu lama gagal:", err.message);
+      }
     }
 
     const data = await ubahMenu(req.params.id, siapkanPayload(req, photoUrl));
     uploadedFileIds = [];
+
+    // Gambar baru sudah tersimpan; hapus file lama dari Drive.
+    if (fileIdLama && photoUrl) {
+      await hapusFileGoogleDrive([fileIdLama]);
+    }
 
     res.status(200).json({
       message: "Menu berhasil diperbarui",

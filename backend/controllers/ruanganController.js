@@ -16,6 +16,7 @@ import {
   hapusFileGoogleDrive,
   hapusFileGoogleDriveDenganLaporan,
   ambilFileIdDriveDariUrl,
+  unduhFileDriveSebagaiWebp,
 } from "../utils/googleDrive.js";
 import AppError from "../utils/AppError.js";
 
@@ -53,10 +54,29 @@ async function prosesFotoRuangan(req) {
         uploadedFileIds.push(hasil.fileId);
         photos.push({ url: hasil.url, fileId: hasil.fileId });
       } else if (existing) {
-        photos.push({
-          url: existing,
-          fileId: ambilFileIdDriveDariUrl(existing),
-        });
+        // Foto yang dipertahankan saat edit juga di-upload ulang sebagai
+        // WebP; file lama bersih oleh bersihkanFotoLamaSetelahUpdate
+        // (khusus update) atau tetap dipakai ruangan lain (create).
+        const fileIdLama = ambilFileIdDriveDariUrl(existing);
+        let dikonversi = false;
+
+        if (fileIdLama) {
+          try {
+            const hasil = await unduhFileDriveSebagaiWebp(fileIdLama);
+            uploadedFileIds.push(hasil.fileId);
+            photos.push({ url: hasil.url, fileId: hasil.fileId });
+            dikonversi = true;
+          } catch (err) {
+            console.error(
+              "Konversi ulang foto ruangan lama gagal:",
+              err.message,
+            );
+          }
+        }
+
+        if (!dikonversi) {
+          photos.push({ url: existing, fileId: fileIdLama });
+        }
       }
     }
 
@@ -100,7 +120,19 @@ async function saringFileIdUntukDihapus(fileIds, roomId, keepFileIds = new Set()
 
 async function bersihkanFotoLamaSetelahUpdate(roomId, fotoLama) {
   try {
-    const fotoBaru = await ambilFotoRuangan(roomId).catch(() => []);
+    // Jika daftar foto terbaru gagal dimuat, batalkan pembersihan.
+    // Memperlakukan kegagalan sebagai daftar kosong akan ikut menghapus
+    // foto yang sebenarnya masih dipakai ruangan ini.
+    let fotoBaru;
+    try {
+      fotoBaru = await ambilFotoRuangan(roomId);
+    } catch (err) {
+      console.error(
+        "Pembersihan foto lama dibatalkan, gagal memuat foto terbaru:",
+        err.message,
+      );
+      return;
+    }
     const fileIdTetapDipakai = new Set(kumpulkanFileId(fotoBaru));
     const kandidat = await saringFileIdUntukDihapus(
       kumpulkanFileId(fotoLama),

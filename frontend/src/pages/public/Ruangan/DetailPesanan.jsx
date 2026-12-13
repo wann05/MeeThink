@@ -597,40 +597,40 @@ function SummaryCard({
 }) {
   return (
     <aside className="self-start lg:sticky lg:top-24">
-      <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-        <h2 className="text-2xl font-bold text-black">{room.nama}</h2>
-        <div className="mb-4 mt-2 border-t border-gray-200" />
+      <div className="rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 text-left max-lg:px-5">
+        <h2 className="m-0 mt-1 text-[21px] font-bold leading-[1.18] tracking-[-0.24px] text-[#111111]">{room.nama}</h2>
+        <div className="mt-3 border-t border-[#DCDCDC]" />
 
         {/* Kotak abu-abu 1 */}
-        <div className="rounded-xl bg-gray-50 p-4">
-          <p className="flex items-center gap-2 text-sm text-gray-600">
+        <div className="mt-4 rounded-[12px] bg-[#F5F5F5] px-5 pb-5 pt-4">
+          <p className="flex items-center gap-2 text-[14px] leading-6 text-[#111111] sm:text-[15px]">
             <Icon icon="lucide:users" className="h-4 w-4 text-[#5B3FD9]" />
             {labelKapasitas(room)}
           </p>
           <p className="mt-4">
-            <span className="text-2xl font-medium text-black">
+            <span className="text-[20px] font-bold leading-7 text-[#111111]">
               IDR {formatPrice(room.harga)}
             </span>
-            <span className="ml-1 text-xs text-gray-500">
+            <span className="ml-1 text-[12px] leading-5 text-[#555555]">
               {room.priceUnit || "/jam/meja"}
             </span>
           </p>
         </div>
 
         {/* Kotak abu-abu 2 */}
-        <div className="mt-3 rounded-xl bg-[#F7F7F7] p-5">
-          <h3 className="text-sm font-normal text-black">
+        <div className="mt-4 rounded-[12px] bg-[#F5F5F5] px-5 pb-5 pt-4">
+          <h3 className="text-[14px] font-normal leading-6 text-[#111111] sm:text-[15px]">
             Waktu dan {selectionLabel}
           </h3>
           <div className="mt-3 space-y-2">
-            <div className="rounded-lg bg-white px-4 py-2.5 text-sm text-black">
+            <div className="rounded-lg bg-white px-4 py-2.5 text-[14px] leading-6 text-[#111111] sm:text-[15px]">
               {formatDateDisplay(date) || "-"}
             </div>
             <div className="flex items-stretch gap-2">
-              <div className="flex flex-1 items-center justify-center rounded-lg bg-white px-3 py-2.5 text-sm text-black">
+              <div className="flex flex-1 items-center justify-center rounded-lg bg-white px-3 py-2.5 text-[14px] leading-6 text-[#111111] sm:text-[15px]">
                 {formatHourLabel(startTime)} - {formatHourLabel(endTime)}
               </div>
-              <div className="flex w-16 items-center justify-center rounded-lg bg-white text-sm text-black">
+              <div className="flex w-16 items-center justify-center rounded-lg bg-white text-[14px] leading-6 text-[#111111] sm:text-[15px]">
                 {selectedSeat || "-"}
               </div>
             </div>
@@ -638,9 +638,9 @@ function SummaryCard({
         </div>
 
         {/* Total */}
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-[#F7F7F7] px-4 py-3">
-          <span className="text-sm text-black">Total</span>
-          <span className="text-xl font-medium text-black">
+        <div className="mt-4 flex items-center justify-between rounded-[12px] bg-[#F5F5F5] px-5 py-4">
+          <span className="text-[14px] leading-7 text-[#111111] sm:text-[15px]">Total</span>
+          <span className="text-[20px] font-bold leading-7 text-[#111111]">
             IDR {formatPrice(total)}
           </span>
         </div>
@@ -650,10 +650,10 @@ function SummaryCard({
             type="button"
             onClick={onContinue}
             disabled={!canContinue}
-            className={`inline-flex items-center justify-center rounded-lg px-6 py-2.5 text-sm font-semibold font-[inherit] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 ${
+            className={`inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] px-5 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-[220px] ${
               canContinue
                 ? "bg-[#5B3FD9] text-white hover:bg-[#4A32B8]"
-                : "cursor-not-allowed bg-gray-200 text-gray-500"
+                : "bg-gray-200 text-gray-500"
             }`}
           >
             Lanjutkan
@@ -897,17 +897,18 @@ export default function DetailPesanan() {
           <div className="min-w-0 space-y-6">
             {/* A. Informasi Ruangan */}
             <section>
-              <div className="rounded-xl border border-gray-200 bg-white px-5 py-4 sm:px-6 sm:py-5">
-                <h3 className="pb-4 text-2xl font-bold text-black">{room.nama}</h3>
-                <p className="flex items-center gap-2.5 text-sm font-semibold text-black">
-                  <Icon icon="lucide:users" className="h-6 w-6 text-[#2D1F7A]" />
+              <div className="rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 max-lg:px-5">
+                <h3 className="m-0 mt-1 text-[21px] font-bold leading-[1.18] tracking-[-0.24px] text-[#111111]">{room.nama}</h3>
+                <div className="mt-3 border-t border-[#DCDCDC]" />
+                <p className="mt-4 flex items-center gap-2 text-[14px] font-normal leading-6 text-[#111111] sm:text-[15px]">
+                  <Icon icon="lucide:users" className="h-4 w-4 text-[#5B3FD9]" />
                   {labelKapasitas(room)}
                 </p>
-                <p className="pt-2">
-                  <span className="text-lg font-medium text-black">
+                <p className="mt-4">
+                  <span className="text-[20px] font-bold leading-7 text-[#111111]">
                     IDR {formatPrice(room.harga)}
                   </span>
-                  <span className="ml-1 text-xs text-gray-500">
+                  <span className="ml-1 text-[12px] leading-5 text-[#555555]">
                     {room.priceUnit || "/jam/meja"}
                   </span>
                 </p>

@@ -362,11 +362,11 @@ export default function TinjauanPesanan() {
             </div>
 
             <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
-              <h3 className="text-2xl font-bold text-black">Rincian Harga</h3>
+              <h3 className="text-[21px] font-bold leading-[1.18] tracking-[-0.24px] text-[#111111]">Rincian Harga</h3>
               <div className="mt-3 border-t border-gray-300" />
 
               <div className="mt-4 rounded-xl bg-[#F7F7F7] px-5 py-4">
-                <div className="flex flex-col gap-1.5 text-sm text-black">
+                <div className="flex flex-col gap-1.5 text-[14px] leading-6 text-[#111111] sm:text-[15px]">
                   <div className="flex items-center justify-between gap-4">
                     <span>Subtotal</span>
                     <span>{formatCurrency(subtotal)}</span>
@@ -380,8 +380,8 @@ export default function TinjauanPesanan() {
                 <div className="my-5 border-t border-dashed border-gray-400" />
 
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-sm text-black">Total bayar</span>
-                  <span className="text-[21px] font-bold text-black">
+                  <span className="text-[14px] leading-7 text-[#111111] sm:text-[15px]">Total bayar</span>
+                  <span className="text-[20px] font-bold leading-7 text-[#111111]">
                     {formatCurrency(totalBayar)}
                   </span>
                 </div>
@@ -398,7 +398,7 @@ export default function TinjauanPesanan() {
                   type="button"
                   onClick={handlePilihMetodeBayar}
                   disabled={isCreatingBooking || authLoading}
-                  className="inline-flex items-center justify-center rounded-xl bg-[#5B3FD9] px-5 py-2.5 text-base font-medium text-white transition-colors hover:bg-[#4A32B8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center rounded-xl bg-[#5B3FD9] px-5 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-[#4A32B8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isCreatingBooking ? "Menyimpan..." : "Pilih Metode Bayar"}
                 </button>

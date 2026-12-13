@@ -29,6 +29,8 @@ import AppError from "../utils/AppError.js";
 import {
   uploadKeGoogleDrive,
   hapusFileGoogleDrive,
+  ambilFileIdDriveDariUrl,
+  unduhFileDriveSebagaiWebp,
 } from "../utils/googleDrive.js";
 
 function dataUser(user) {
@@ -207,8 +209,14 @@ export async function resetPassword(req, res, next) {
 
 export async function updateProfile(req, res, next) {
   let uploadedFileIds = [];
+  let fileIdLama = null;
+  let photoUrlLama = null;
 
   try {
+    const profilLama = await getProfil(req.user.sub).catch(() => null);
+    photoUrlLama = profilLama?.photo_url || null;
+    fileIdLama = ambilFileIdDriveDariUrl(photoUrlLama);
+
     let photoUrl;
     let hasPhotoUrl = false;
 
@@ -220,6 +228,28 @@ export async function updateProfile(req, res, next) {
     } else if (req.body?.photo_url !== undefined) {
       photoUrl = req.body.photo_url;
       hasPhotoUrl = true;
+
+      // URL foto yang sama dengan yang tersimpan diupload ulang sebagai WebP.
+      if (fileIdLama && photoUrl === photoUrlLama) {
+        try {
+          const hasil = await unduhFileDriveSebagaiWebp(fileIdLama);
+          uploadedFileIds = [hasil.fileId];
+          photoUrl = hasil.url;
+        } catch (err) {
+          console.error("Konversi ulang foto profil lama gagal:", err.message);
+        }
+      }
+    } else if (fileIdLama) {
+      // Edit profil tanpa menyentuh foto: foto lama tetap diupload ulang
+      // sebagai WebP agar hasil edit selalu tersimpan sebagai WebP.
+      try {
+        const hasil = await unduhFileDriveSebagaiWebp(fileIdLama);
+        uploadedFileIds = [hasil.fileId];
+        photoUrl = hasil.url;
+        hasPhotoUrl = true;
+      } catch (err) {
+        console.error("Konversi ulang foto profil lama gagal:", err.message);
+      }
     }
 
     const user = await updateProfil(req.user.sub, {
@@ -229,6 +259,11 @@ export async function updateProfile(req, res, next) {
       hasPhotoUrl,
     });
     uploadedFileIds = [];
+
+    // Foto profil sudah terganti; hapus file lama dari Drive.
+    if (fileIdLama && hasPhotoUrl && photoUrl !== photoUrlLama) {
+      await hapusFileGoogleDrive([fileIdLama]);
+    }
 
     // Refresh token tetap memakai email/role yang sama; access token baru
     // dikembalikan tidak wajib karena sesi user tetap berjalan.

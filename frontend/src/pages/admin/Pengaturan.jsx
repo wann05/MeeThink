@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
+import { urlGambarDrive, tanganiErrorGambar } from "../../utils/urlGambar.js";
 
 function mapUser(row) {
   return {
@@ -738,8 +739,9 @@ export default function Pengaturan() {
                 <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-thin-purple">
                   {displayedPhoto ? (
                     <img
-                      src={displayedPhoto}
+                      src={urlGambarDrive(displayedPhoto)}
                       alt={`Foto profil ${admin.name}`}
+                      onError={tanganiErrorGambar}
                       className="h-full w-full object-cover"
                     />
                   ) : (

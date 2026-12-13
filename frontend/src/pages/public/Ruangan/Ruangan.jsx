@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { apiRequest } from "../../../context/api.js";
 import { formatPrice } from "../../../data/rooms.js";
+import { urlGambarDrive, tanganiErrorGambar } from "../../../utils/urlGambar.js";
 
 // ============================================================
 // Halaman Ruangan — MeeThink (platform reservasi ruang belajar/kerja)
@@ -472,8 +473,9 @@ function RoomCard({ room, onOpen }) {
       <div className="aspect-video w-full overflow-hidden rounded-t-xl bg-gray-100">
         {room.imageUrl ? (
           <img
-            src={room.imageUrl}
+            src={urlGambarDrive(room.imageUrl)}
             alt={room.nama}
+            onError={tanganiErrorGambar}
             className="h-full w-full object-cover"
             loading="lazy"
           />
