@@ -604,10 +604,11 @@ export default function KelolaTransaksi() {
             type="button"
             onClick={resetFilters}
             disabled={!filtersActive}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70 xl:w-auto"
+            aria-label="Reset filter"
+            title="Reset filter"
+            className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center justify-self-start rounded-lg border border-black/15 text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70"
           >
             <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
-            Reset
           </button>
         </div>
 
