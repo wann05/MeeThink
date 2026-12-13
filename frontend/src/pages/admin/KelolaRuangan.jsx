@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
 import { urlGambarDrive, tanganiErrorGambar } from "../../utils/urlGambar.js";
+import DropdownSelect from "../../components/cummon/DropdownSelect.jsx";
 
 const STATUS_OPTIONS = [
   { value: "tersedia", label: "Tersedia" },
@@ -25,6 +26,8 @@ const tdClass =
 const fieldClass =
   "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 const selectClass = `${fieldClass} cursor-pointer appearance-none pr-9`;
+const compactSelectClass =
+  "w-full cursor-pointer rounded-lg border border-black/15 bg-white px-3 py-1.5 text-left text-[12px] font-semibold text-black focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 const labelClass = "mb-1.5 block text-[13px] font-semibold text-black/70";
 
 function normalisasiTeks(value) {
@@ -104,28 +107,20 @@ function StatusSelect({
   disabled = false,
 }) {
   return (
-    <div className={compact ? "relative w-[150px]" : "relative"}>
-      <span className="sr-only">{`Ubah status ${roomName || "ruangan"}`}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
-        className={`${selectClass} ${
-          compact ? "py-1.5 text-[12px] font-semibold" : ""
-        } disabled:cursor-not-allowed disabled:opacity-60`}
-      >
-        {STATUS_OPTIONS.map((status) => (
-          <option key={status.value} value={status.value}>
-            {status.label}
-          </option>
-        ))}
-      </select>
-      <Icon
-        icon="lucide:chevron-down"
-        aria-hidden="true"
-        className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-black/40"
-      />
-    </div>
+    <DropdownSelect
+      value={value}
+      onChange={onChange}
+      label={`Ubah status ${roomName || "ruangan"}`}
+      disabled={disabled}
+      className={compact ? "w-[150px]" : ""}
+      triggerClassName={compact ? compactSelectClass : selectClass}
+    >
+      {STATUS_OPTIONS.map((status) => (
+        <option key={status.value} value={status.value}>
+          {status.label}
+        </option>
+      ))}
+    </DropdownSelect>
   );
 }
 
@@ -438,26 +433,20 @@ function RoomForm({
             <label htmlFor="ruangan-kategori" className={labelClass}>
               Kategori Ruangan <span className="text-red-500">*</span>
             </label>
-            <div className="relative">
-              <select
-                id="ruangan-kategori"
-                value={form.categoryId}
-                onChange={(event) => handleCategoryChange(event.target.value)}
-                className={selectClass}
-              >
-                <option value="">Pilih kategori</option>
-                {kategoriOptions.map((kategori) => (
-                  <option key={kategori.id} value={kategori.id}>
-                    {kategori.name}
-                  </option>
-                ))}
-              </select>
-              <Icon
-                icon="lucide:chevron-down"
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
-              />
-            </div>
+            <DropdownSelect
+              id="ruangan-kategori"
+              value={form.categoryId}
+              onChange={handleCategoryChange}
+              label="Kategori Ruangan"
+              triggerClassName={selectClass}
+            >
+              <option value="">Pilih kategori</option>
+              {kategoriOptions.map((kategori) => (
+                <option key={kategori.id} value={kategori.id}>
+                  {kategori.name}
+                </option>
+              ))}
+            </DropdownSelect>
             {errors.categoryId && (
               <p className="mt-1 text-[12px] font-medium text-red-500">
                 {errors.categoryId}
@@ -469,26 +458,20 @@ function RoomForm({
             <label htmlFor="ruangan-jenis" className={labelClass}>
               Jenis Ruangan <span className="text-red-500">*</span>
             </label>
-            <div className="relative">
-              <select
-                id="ruangan-jenis"
-                value={form.jenisId}
-                onChange={(event) => setField("jenisId", event.target.value)}
-                className={selectClass}
-              >
-                <option value="">Pilih jenis</option>
-                {jenisOptions.map((jenis) => (
-                  <option key={jenis.id} value={jenis.id}>
-                    {jenis.name}
-                  </option>
-                ))}
-              </select>
-              <Icon
-                icon="lucide:chevron-down"
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
-              />
-            </div>
+            <DropdownSelect
+              id="ruangan-jenis"
+              value={form.jenisId}
+              onChange={(value) => setField("jenisId", value)}
+              label="Jenis Ruangan"
+              triggerClassName={selectClass}
+            >
+              <option value="">Pilih jenis</option>
+              {jenisOptions.map((jenis) => (
+                <option key={jenis.id} value={jenis.id}>
+                  {jenis.name}
+                </option>
+              ))}
+            </DropdownSelect>
             {errors.jenisId && (
               <p className="mt-1 text-[12px] font-medium text-red-500">
                 {errors.jenisId}
@@ -580,25 +563,19 @@ function RoomForm({
             <label htmlFor="ruangan-status" className={labelClass}>
               Status Ketersediaan
             </label>
-            <div className="relative">
-              <select
-                id="ruangan-status"
-                value={form.status}
-                onChange={(event) => setField("status", event.target.value)}
-                className={selectClass}
-              >
-                {STATUS_OPTIONS.map((status) => (
-                  <option key={status.value} value={status.value}>
-                    {status.label}
-                  </option>
-                ))}
-              </select>
-              <Icon
-                icon="lucide:chevron-down"
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
-              />
-            </div>
+            <DropdownSelect
+              id="ruangan-status"
+              value={form.status}
+              onChange={(value) => setField("status", value)}
+              label="Status Ketersediaan"
+              triggerClassName={selectClass}
+            >
+              {STATUS_OPTIONS.map((status) => (
+                <option key={status.value} value={status.value}>
+                  {status.label}
+                </option>
+              ))}
+            </DropdownSelect>
           </div>
         </div>
 
@@ -1260,53 +1237,41 @@ export default function KelolaRuangan() {
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative w-full sm:w-48">
-              <select
-                value={categoryFilter}
-                onChange={(event) => {
-                  setCategoryFilter(event.target.value);
-                  setPage(1);
-                }}
-                aria-label="Filter kategori"
-                className={filterSelectClass}
-              >
-                <option value="semua">Semua Kategori</option>
-                {kategoriOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-              <Icon
-                icon="lucide:chevron-down"
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
-              />
-            </div>
+            <DropdownSelect
+              value={categoryFilter}
+              onChange={(value) => {
+                setCategoryFilter(value);
+                setPage(1);
+              }}
+              label="Filter kategori"
+              className="w-full sm:w-48"
+              triggerClassName={filterSelectClass}
+            >
+              <option value="semua">Semua Kategori</option>
+              {kategoriOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </DropdownSelect>
 
-            <div className="relative w-full sm:w-44">
-              <select
-                value={statusFilter}
-                onChange={(event) => {
-                  setStatusFilter(event.target.value);
-                  setPage(1);
-                }}
-                aria-label="Filter status ketersediaan"
-                className={filterSelectClass}
-              >
-                <option value="semua">Semua Status</option>
-                {STATUS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <Icon
-                icon="lucide:chevron-down"
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
-              />
-            </div>
+            <DropdownSelect
+              value={statusFilter}
+              onChange={(value) => {
+                setStatusFilter(value);
+                setPage(1);
+              }}
+              label="Filter status ketersediaan"
+              className="w-full sm:w-44"
+              triggerClassName={filterSelectClass}
+            >
+              <option value="semua">Semua Status</option>
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </DropdownSelect>
           </div>
         </div>
 

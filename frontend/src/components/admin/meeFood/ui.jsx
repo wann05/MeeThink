@@ -95,31 +95,7 @@ export function MenuImage({ menu, className = "h-10 w-10 rounded-lg" }) {
   );
 }
 
-export function FilterSelect({
-  value,
-  onChange,
-  label,
-  children,
-  className = "",
-}) {
-  return (
-    <div className={`relative ${className}`}>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={label}
-        className={`${fieldClass} cursor-pointer appearance-none pr-9`}
-      >
-        {children}
-      </select>
-      <Icon
-        icon="lucide:chevron-down"
-        aria-hidden="true"
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
-      />
-    </div>
-  );
-}
+export { default as FilterSelect } from "../../cummon/DropdownSelect.jsx";
 
 export function AdminModal({
   open,
