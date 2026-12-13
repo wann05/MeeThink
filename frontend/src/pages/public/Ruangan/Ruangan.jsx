@@ -522,7 +522,7 @@ function RoomCard({ room, onOpen }) {
                   key={`${facility.id}-${facility.name}`}
                   title={facility.name}
                   aria-label={facility.name}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-gray-300 bg-white text-[#2D1F7A]"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#2D1F7A]"
                 >
                   <Icon
                     icon={

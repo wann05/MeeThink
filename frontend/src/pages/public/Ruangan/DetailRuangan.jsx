@@ -306,8 +306,8 @@ export default function DetailRuangan() {
 
           {/* ---------- KANAN: card sticky (tidak ikut scroll) ---------- */}
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-2xl border border-gray-300 bg-white p-6 lg:p-8">
-              <h2 className="text-2xl font-semibold text-black lg:text-[28px]">
+            <div className="rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 max-lg:px-5">
+              <h2 className="m-0 mt-1 text-[21px] font-bold leading-[1.18] tracking-[-0.24px] text-[#111111]">
                 {room.nama}
               </h2>
               <div className="mt-3 border-t border-[#DCDCDC]" />
