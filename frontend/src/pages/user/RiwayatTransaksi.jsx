@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
+import DropdownSelect from "../../components/cummon/DropdownSelect.jsx";
 
 const PER_PAGE = 10;
 
@@ -138,24 +139,8 @@ function SummaryCard({ label, value, icon }) {
   );
 }
 
-function FilterSelect({ value, onChange, label, children }) {
-  return (
-    <div className="relative w-full">
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={label}
-        className={`${INPUT_CLASS} cursor-pointer appearance-none pr-10`}
-      >
-        {children}
-      </select>
-      <Icon
-        icon="bx:chevron-down"
-        aria-hidden="true"
-        className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/40"
-      />
-    </div>
-  );
+function FilterSelect(props) {
+  return <DropdownSelect {...props} triggerClassName={INPUT_CLASS} />;
 }
 
 function Modal({ title, description, onClose, children }) {
