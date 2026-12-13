@@ -74,7 +74,7 @@ function labelKapasitas(room) {
 // Warna brand MeeThink
 const ICON_COLOR = "text-[#3B2BA8]";
 const BTN =
-  "bg-[#5B43DE] hover:bg-[#4A33C8] focus-visible:ring-[#5B43DE]/50";
+  "bg-[#5B3FD9] hover:bg-[#4A32B8] focus-visible:ring-[#5B3FD9]/40";
 
 /* ---------- Halaman ---------- */
 
@@ -304,32 +304,32 @@ export default function DetailRuangan() {
 
           {/* ---------- KANAN: card sticky (tidak ikut scroll) ---------- */}
           <aside className="lg:sticky lg:top-6 lg:self-start">
-            <div className="rounded-2xl border border-gray-300 bg-white p-6 lg:p-8">
-              <h2 className="text-2xl font-semibold text-black lg:text-[28px]">
+            <div className="rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 max-lg:px-5">
+              <h2 className="m-0 mt-1 text-[21px] font-bold leading-[1.18] tracking-[-0.24px] text-[#111111]">
                 {room.nama}
               </h2>
-              <div className="my-4 border-t border-gray-300" />
+              <div className="mt-3 border-t border-[#DCDCDC]" />
 
               {/* Kotak abu muda: ikon + kapasitas, lalu harga */}
-              <div className="rounded-xl flex flex-col justify-between bg-[#F8F8F8] p-5 lg:px-6 lg:py-6 ">
-                <p className="flex items-center gap-3 text-base font-medium text-black lg:text-lg">
-                  <Icon icon="lucide:users" className={`h-7 w-7 ${ICON_COLOR}`} />
+              <div className="mt-4 flex flex-col justify-between rounded-[12px] bg-[#F5F5F5] px-5 pb-5 pt-4">
+                <p className="flex items-center gap-2 text-[14px] leading-6 text-[#111111] sm:text-[15px]">
+                  <Icon icon="lucide:users" className="h-4 w-4 text-[#5B3FD9]" />
                   {capacity}
                 </p>
-                <p className="mt-4 text-3xl text-black lg:text-lg font-semibold">
+                <p className="mt-4 text-[20px] font-bold leading-7 text-[#111111]">
                   {price}
-                  <span className="ml-2 text-sm font-medium text-[#666666] lg:text-base">
+                  <span className="ml-1 text-[12px] font-normal leading-5 text-[#555555]">
                     {room.priceUnit}
                   </span>
                 </p>
               </div>
 
               {/* Tombol Lanjutkan — kanan bawah card */}
-              <div className="mt-6 flex justify-end">
+              <div className="mt-4 flex justify-end">
                 <button
                   type="button"
                   onClick={() => navigate(`/ruangan/${id}/pesan`, { state: { room } })}
-                  className={`h-10 min-w-[150px] rounded-xl px-5 text-base font-medium text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 lg:text-sm ${BTN}`}
+                  className={`h-11 w-full cursor-pointer rounded-[10px] px-5 text-[15px] font-medium text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:w-[220px] ${BTN}`}
                 >
                   Lanjutkan
                 </button>
