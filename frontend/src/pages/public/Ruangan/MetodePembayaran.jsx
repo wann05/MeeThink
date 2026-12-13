@@ -292,28 +292,32 @@ function Breadcrumb({ roomName }) {
 }
 
 function Stepper() {
+  const lastIndex = STEPS.length - 1;
+
   return (
-    <ol className="m-0 mx-auto mt-9 flex w-fit list-none items-start p-0">
+    <ol className="mx-auto mb-0 mt-9 flex w-full max-w-[400px] list-none items-start px-0 pb-9">
       {STEPS.map((label, index) => {
-        const isActive = index === STEPS.length - 1;
-        const isLast = index === STEPS.length - 1;
+        const isActive = index === lastIndex;
+        const isLast = index === lastIndex;
 
         return (
-          <li key={label} className="flex items-start">
-            {/* Lebar kolom = lebar lingkaran; label dibiarkan meluber & tetap di tengah */}
-            <div className="flex w-9 shrink-0 flex-col items-center">
+          <li
+            key={label}
+            className={`flex items-start ${isLast ? "" : "flex-1"}`}
+          >
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center sm:h-[41px] sm:w-[41px]">
               <span
-                className={`flex h-9 w-9 items-center justify-center rounded-full text-[15px] ${
+                className={`flex h-full w-full items-center justify-center rounded-full border text-sm font-bold sm:text-base ${
                   isActive
-                    ? "bg-[#5B3FD9] font-medium text-white"
-                    : "border border-[#CFCFCF] bg-white text-[#7A7A7A]"
+                    ? "border-[#5B3FD9] bg-[#5B3FD9] text-white"
+                    : "border-gray-300 bg-white text-gray-400"
                 }`}
               >
                 {index + 1}
               </span>
               <span
-                className={`mt-1.5 whitespace-nowrap text-[12px] leading-5 sm:text-[15px] ${
-                  isActive ? "text-[#111111]" : "text-[#8A8A8A]"
+                className={`absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap text-xs sm:text-base ${
+                  isActive ? "font-medium text-black" : "text-gray-400"
                 }`}
               >
                 {label}
@@ -321,10 +325,7 @@ function Stepper() {
             </div>
 
             {!isLast && (
-              <span
-                aria-hidden="true"
-                className="mx-3 mt-[18px] h-px w-8 shrink-0 bg-[#CFCFCF] sm:w-[80px]"
-              />
+              <div className="mx-2 mt-[18px] h-px flex-1 bg-gray-300 sm:mx-4 sm:mt-5" />
             )}
           </li>
         );
@@ -553,7 +554,7 @@ function OrderSummary({
   return (
     <aside
       aria-label="Ringkasan pesanan"
-      className="mt-6 rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 max-lg:px-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-start"
+      className="mt-6 rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 text-left max-lg:px-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-start"
     >
       <p className="m-0 text-[12px] leading-5 text-[#555555]">
         Order ID: {orderId || "-"}
@@ -1214,7 +1215,7 @@ function MetodePembayaran() {
           )}
 
           <h1
-            className={`m-0 mb-4 text-[20px] font-medium leading-7 text-[#111111] sm:text-[22px] ${
+            className={`m-0 mb-4 text-left text-[20px] font-medium leading-7 text-[#111111] sm:text-[22px] ${
               selectedMethod ? "mt-7" : "mt-12"
             }`}
           >
