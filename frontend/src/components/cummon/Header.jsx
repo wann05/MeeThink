@@ -19,8 +19,22 @@ function Header() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 24);
-    handleScroll();
+    let ticking = false;
+
+    const update = () => {
+      const y = window.scrollY;
+      // Hysteresis: nyala di >32px, mati di <8px, di antaranya tetap
+      setScrolled((prev) => (prev ? y > 8 : y > 32));
+      ticking = false;
+    };
+
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    };
+
+    update();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -44,11 +58,10 @@ function Header() {
         scrolled ? "shadow-[0_4px_20px_rgba(0,0,0,0.08)]" : "shadow-none"
       }`}
     >
+      {/* Tinggi konstan (py-3 / md:h-[72px]) -> tidak ada layout shift saat scroll */}
       <div
-        className={`mx-auto flex flex-wrap items-center justify-between gap-y-2 px-5 transition-all duration-300 ease-out md:grid md:grid-cols-[1fr_auto_1fr] md:gap-0 ${
-          scrolled
-            ? "max-w-full py-2 md:h-16 md:px-8 md:py-0"
-            : "max-w-7xl py-3 md:h-20 md:py-0"
+        className={`mx-auto flex flex-wrap items-center justify-between gap-y-2 px-5 py-3 transition-[max-width,padding] duration-300 ease-out md:grid md:h-[72px] md:grid-cols-[1fr_auto_1fr] md:gap-0 md:py-0 ${
+          scrolled ? "max-w-full md:px-8" : "max-w-7xl"
         }`}
       >
         <Link to="/" className="flex items-center">
