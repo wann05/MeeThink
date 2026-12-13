@@ -699,21 +699,18 @@ export default function MeeFood() {
   };
 
   return (
-    <div
-      className="min-h-screen w-full bg-white text-[#111113]"
-      style={{ fontFamily: "Outfit, ui-sans-serif, system-ui, sans-serif" }}
-    >
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');`}</style>
-      <main className="mx-auto w-full max-w-[990px] px-4 pb-10 pt-[33px] md:pl-[30px] md:pr-[16px]">
+    <section className="w-full font-sans text-black">
         {page === "tiket" ? (
           <>
-            <h1 className="text-[26px] font-semibold leading-[36px] text-[#18181B]">
-              Nikmati Hidangan Favoritmu
-            </h1>
-            <p className="mt-1 text-[14px] leading-[20px] text-[#6F6F76]">
-              Pilih tiket aktif di bawah ini untuk melakukan pemesanan makanan
-              dan minuman
-            </p>
+            <div className="mb-8">
+              <h2 className="m-0 text-2xl font-bold leading-[1.2] tracking-tight text-black">
+                Nikmati Hidangan Favoritmu
+              </h2>
+              <p className="mt-2 text-sm font-medium leading-[1.5] text-black/50">
+                Pilih tiket aktif di bawah ini untuk melakukan pemesanan makanan
+                dan minuman
+              </p>
+            </div>
 
             {loadingTickets ? (
               <p className="mt-[30px] text-sm font-medium text-black/50">
@@ -1032,7 +1029,6 @@ export default function MeeFood() {
             </form>
           </section>
         )}
-      </main>
 
       {paymentOrder && (
         <PaymentModal
@@ -1048,6 +1044,6 @@ export default function MeeFood() {
           onClose={() => setDetailOrder(null)}
         />
       )}
-    </div>
+    </section>
   );
 }
