@@ -269,24 +269,17 @@ function copyText(text) {
 
 function Breadcrumb({ roomName }) {
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className="text-[14px] text-[#111111] sm:text-[16px]"
-    >
-      <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 leading-6">
-        <li>
-          <Link
-            to="/ruangan"
-            className="transition-colors hover:text-[#5B3FD9]"
-          >
-            Ruangan
-          </Link>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li>{roomName || "Ruangan"}</li>
-        <li aria-hidden="true">/</li>
-        <li aria-current="page">Booking</li>
-      </ol>
+    <nav aria-label="Breadcrumb" className="text-base text-black">
+      <Link
+        to="/ruangan"
+        className="transition-colors hover:text-[#5B3FD9] focus:outline-none focus-visible:text-[#5B3FD9]"
+      >
+        Ruangan
+      </Link>
+      <span className="mx-1 text-black">/</span>
+      <span>{roomName || "Ruangan"}</span>
+      <span className="mx-1 text-black">/</span>
+      <span className="text-black">Booking</span>
     </nav>
   );
 }
@@ -295,7 +288,7 @@ function Stepper() {
   const lastIndex = STEPS.length - 1;
 
   return (
-    <ol className="mx-auto mb-0 mt-9 flex w-full max-w-[400px] list-none items-start px-0 pb-9">
+    <ol className="mx-auto flex w-full max-w-[400px] items-start pb-9">
       {STEPS.map((label, index) => {
         const isActive = index === lastIndex;
         const isLast = index === lastIndex;
@@ -466,7 +459,7 @@ function PaymentMethods({
   const qrisTersedia = tampilkan(QRIS);
 
   return (
-    <section className="rounded-[12px] border border-[#DCDCDC] bg-white p-5 lg:max-w-[680px]">
+    <section className="rounded-[12px] border border-[#DCDCDC] bg-white p-5">
       <SectionTitle className="mb-4">
         Transfer Bank (Virtual Account)
       </SectionTitle>
@@ -554,12 +547,12 @@ function OrderSummary({
   return (
     <aside
       aria-label="Ringkasan pesanan"
-      className="mt-6 rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 text-left max-lg:px-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:self-start"
+      className="rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 text-left max-lg:px-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start"
     >
       <p className="m-0 text-[12px] leading-5 text-[#555555]">
         Order ID: {orderId || "-"}
       </p>
-      <h2 className="m-0 mt-1 text-[22px] font-bold leading-8 text-[#111111]">
+      <h2 className="m-0 mt-1 text-[21px] font-bold leading-[1.18] tracking-[-0.24px] text-[#111111]">
         {roomName || "Ruangan"}
       </h2>
 
@@ -1235,9 +1228,11 @@ function MetodePembayaran() {
       <Header />
 
       <main className="flex-1">
-        <div className="mx-auto w-full max-w-[1180px] px-5 pb-16 pt-10 lg:pb-[120px] lg:pt-[56px]">
+        <div className="mx-auto w-full max-w-[1200px] px-5 pb-20 pt-10 text-left md:px-8 lg:pb-24 lg:pt-16 xl:px-0">
           <Breadcrumb roomName={roomName} />
-          <Stepper />
+          <div className="mt-6">
+            <Stepper />
+          </div>
 
           {/* Timer berdasarkan batas waktu dari backend/Midtrans */}
           {timerExpiresAt && (
@@ -1248,11 +1243,7 @@ function MetodePembayaran() {
             />
           )}
 
-          <h1
-            className={`m-0 mb-4 text-left text-[20px] font-medium leading-7 text-[#111111] sm:text-[22px] ${
-              selectedMethod ? "mt-7" : "mt-12"
-            }`}
-          >
+          <h1 className="mb-3 mt-8 text-[21px] font-bold leading-[1.18] tracking-[-0.24px] text-black">
             Metode Pembayaran
           </h1>
 
@@ -1262,7 +1253,7 @@ function MetodePembayaran() {
             Jangan beri overflow-hidden pada elemen induknya, karena itu
             mematikan sticky.
           */}
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,684fr)_minmax(0,478fr)] lg:gap-x-[17px]">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[70fr_49fr] lg:items-start lg:gap-6">
             <div className="lg:col-start-1">
               {paymentError && (
                 <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-500/20 bg-red-500/[0.04] px-4 py-3 text-[13px] font-medium leading-[1.5] text-red-600">
