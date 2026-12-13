@@ -11,7 +11,7 @@ function UserLayout() {
   );
 
   return (
-    <div className="flex h-screen w-full items-start gap-4 bg-[#F4F5F7] p-4 font-sans text-left text-[#1F1F2E]">
+    <div className="flex h-screen w-full items-start gap-3 bg-[#F4F5F7] p-3 font-sans text-left text-[#1F1F2E] min-[1440px]:gap-4 min-[1440px]:p-4">
       <Sidebar />
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-5">
         <Header title={currentMenu?.label ?? "Dashboard"} />

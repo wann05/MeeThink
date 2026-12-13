@@ -90,6 +90,38 @@
   }
 }
 
+/*
+ * Skala ukuran berbasis rem untuk lebar layar laptop.
+ * Utilitas Tailwind berbasis rem (spacing, lebar sidebar, ukuran teks
+ * standar) ikut mengecil di laptop yang lebih kecil dari 1920px, supaya
+ * proporsi tampilan tetap sama. Di 1920px ke atas tetap 18px seperti
+ * semula. Media query di bawah sengaja dibatasi min-width 1025px agar
+ * tampilan HP/tablet (<=1024px) tidak berubah.
+ */
+@media (min-width: 1025px) and (max-width: 1279px) {
+  :root {
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1439px) {
+  :root {
+    font-size: 15.5px;
+  }
+}
+
+@media (min-width: 1440px) and (max-width: 1599px) {
+  :root {
+    font-size: 16.5px;
+  }
+}
+
+@media (min-width: 1600px) and (max-width: 1919px) {
+  :root {
+    font-size: 17.5px;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --text: #9ca3af;
@@ -123,6 +155,9 @@
   body {
     margin: 0;
     font-family: "Gilroy", sans-serif;
+    /* Cegah scroll horizontal liar dari elemen dekoratif di layar laptop
+       yang lebih kecil; `clip` tidak merusak position: sticky. */
+    overflow-x: clip;
   }
 
   /* #root {

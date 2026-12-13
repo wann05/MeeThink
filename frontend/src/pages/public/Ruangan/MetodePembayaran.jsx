@@ -923,6 +923,11 @@ function MetodePembayaran() {
   const bookingIdDariUrl =
     new URLSearchParams(location.search).get("bookingId") || null;
   const [restoredBooking, setRestoredBooking] = useState(null);
+  const [restoreSelesaiUntuk, setRestoreSelesaiUntuk] = useState(null);
+  const restoringBooking =
+    Boolean(bookingIdDariUrl) &&
+    restoreSelesaiUntuk !== bookingIdDariUrl &&
+    (authLoading || Boolean(user));
   const roomId =
     id || roomFromState?.id || restoredBooking?.ruanganId || "";
   const roomName =
@@ -986,6 +991,8 @@ function MetodePembayaran() {
         if (active) setRestoredBooking(data);
       } catch {
         if (active) setRestoredBooking(null);
+      } finally {
+        if (active) setRestoreSelesaiUntuk(bookingIdDariUrl);
       }
     }
 
@@ -1011,7 +1018,8 @@ function MetodePembayaran() {
     if (paymentExpiredRef.current) return;
     paymentExpiredRef.current = true;
 
-    const orderId = paymentInfo?.midtransOrderId;
+    const orderId =
+      paymentInfo?.midtransOrderId || restoredBooking?.midtransOrderId;
     if (orderId && user) {
       try {
         const response = await authFetch(`/pembayaran/${orderId}/cancel`, {
@@ -1031,7 +1039,10 @@ function MetodePembayaran() {
       }
     }
 
-    navigate("/ruangan", { replace: true });
+    navigate(
+      bookingIdDariUrl ? `/user/tiket-saya/${bookingIdDariUrl}` : "/ruangan",
+      { replace: true },
+    );
   }
 
   async function buatCharge(methodId) {
@@ -1192,6 +1203,29 @@ function MetodePembayaran() {
     };
   }, [paymentInfo?.midtransOrderId, paymentInfo?.paymentStatus, user, authFetch]);
 
+  // Batas waktu pembayaran dihitung dari transaksi pertama kali dibuat;
+  // backend memakai ulang expires_at yang sama saat user memilih metode
+  // pembayaran lain untuk booking yang sama.
+  const timerExpiresAt =
+    paymentInfo?.expiresAt ||
+    (restoredBooking?.paymentStatus === "menunggu_pembayaran"
+      ? restoredBooking.expiresAt
+      : null);
+
+  if (!roomId && restoringBooking) {
+    return (
+      <div className="flex min-h-screen w-full flex-col bg-white text-[#111111]">
+        <Header />
+        <main className="flex flex-1 items-center justify-center px-5 py-16">
+          <p className="text-sm font-medium text-black/50">
+            Memuat pembayaran...
+          </p>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   if (!roomId) {
     return <Navigate to="/ruangan" replace />;
   }
@@ -1206,10 +1240,10 @@ function MetodePembayaran() {
           <Stepper />
 
           {/* Timer berdasarkan batas waktu dari backend/Midtrans */}
-          {selectedMethod && paymentInfo?.expiresAt && (
+          {timerExpiresAt && (
             <CountdownTimer
-              key={paymentInfo.expiresAt}
-              expiresAt={paymentInfo.expiresAt}
+              key={timerExpiresAt}
+              expiresAt={timerExpiresAt}
               onExpire={handlePaymentExpired}
             />
           )}

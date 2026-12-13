@@ -82,12 +82,47 @@ function mapTicket(row) {
     paymentStatus: row?.paymentStatus || null,
     date: formatTanggal(row?.startAt),
     qrToken: row?.qrToken || "",
+    expiresAt: row?.expiresAt || null,
+    amount:
+      row?.grossAmount ?? row?.amount ?? null,
   };
 }
 
-function QrCode({ value }) {
-  if (value) {
+function formatJam(value) {
+  if (!value) return "-";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  const time = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(date);
+  return time.replace(":", ".");
+}
+
+function formatBatasBayar(value) {
+  if (!value) return null;
+  return `Bayar sebelum ${formatTanggal(value)} ${formatJam(value)} WIB`;
+}
+
+function QrCode({ value, available = true }) {
+  if (available && value) {
     return <QRCode value={value} size={60} />;
+  }
+
+  // QR check-in baru tersedia setelah pembayaran berhasil.
+  if (!available) {
+    return (
+      <span
+        role="img"
+        aria-label="QR belum tersedia"
+        title="QR belum tersedia"
+        className="flex h-full w-full items-center justify-center"
+      >
+        <Icon icon="lucide:x" aria-hidden="true" className="h-8 w-8 text-red-500" />
+      </span>
+    );
   }
 
   return (
@@ -193,39 +228,71 @@ export default function TiketSaya() {
             </div>
           ) : (
             <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
-              {activeTickets.map((ticket) => (
-                <button
-                  key={ticket.id}
-                  type="button"
-                  onClick={() => navigate(`/user/tiket-saya/${ticket.id}`)}
-                  className="flex min-h-23 w-full cursor-pointer items-stretch rounded-xl border border-black/10 px-5 py-2 text-left"
-                >
-                  <div className="flex w-20 shrink-0 items-center justify-center">
-                    <div className="h-15 w-auto">
-                      <QrCode value={ticket.qrToken} />
-                    </div>
-                  </div>
+              {activeTickets.map((ticket) => {
+                const isPending = ticket.status === "Pending";
+                const qrAvailable = ticket.paymentStatus === "berhasil";
+                const batasBayar = isPending
+                  ? formatBatasBayar(ticket.expiresAt)
+                  : null;
 
-                  <div className="flex min-w-0 flex-1 flex-col justify-center border-black/10">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <h3 className="m-0 text-[20px] font-semibold leading-[1.3] text-black">
-                          {ticket.room}
-                        </h3>
-                        <p className="mt-1 text-[16px] font-medium leading-[1.4] text-black/40">
-                          {ticket.desk}
-                        </p>
+                return (
+                  <div
+                    key={ticket.id}
+                    className="flex w-full flex-col overflow-hidden rounded-xl border border-black/10 bg-white"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/user/tiket-saya/${ticket.id}`)}
+                      className="flex min-h-23 w-full cursor-pointer items-stretch px-5 py-2 text-left"
+                    >
+                      <div className="flex w-20 shrink-0 items-center justify-center">
+                        <div className="h-15 w-auto">
+                          <QrCode value={ticket.qrToken} available={qrAvailable} />
+                        </div>
                       </div>
 
-                      <StatusBadge status={ticket.status} />
-                    </div>
+                      <div className="flex min-w-0 flex-1 flex-col justify-center border-black/10">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <h3 className="m-0 text-[20px] font-semibold leading-[1.3] text-black">
+                              {ticket.room}
+                            </h3>
+                            <p className="mt-1 text-[16px] font-medium leading-[1.4] text-black/40">
+                              {ticket.desk}
+                            </p>
+                          </div>
 
-                    <p className="mt-10 text-right text-[13px] font-medium leading-[1.4] text-black/40">
-                      {ticket.date}
-                    </p>
+                          <StatusBadge status={ticket.status} />
+                        </div>
+
+                        <p className="mt-10 text-right text-[13px] font-medium leading-[1.4] text-black/40">
+                          {ticket.date}
+                        </p>
+                      </div>
+                    </button>
+
+                    {isPending && (
+                      <div className="flex items-center justify-between gap-3 border-t border-black/10 px-5 py-3">
+                        <span className="min-w-0 text-[12px] font-medium leading-[1.4] text-black/50">
+                          {batasBayar ||
+                            "Selesaikan pembayaran agar QR check-in tersedia."}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/metode-pembayaran?bookingId=${ticket.id}`)
+                          }
+                          aria-label={`Bayar tiket ${ticket.room} ${ticket.desk}`}
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-deep-purple"
+                        >
+                          <Icon icon="lucide:wallet" className="h-4 w-4" />
+                          Bayar Sekarang
+                        </button>
+                      </div>
+                    )}
                   </div>
-                </button>
-              ))}
+                );
+              })}
             </div>
           )}
 

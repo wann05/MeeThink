@@ -852,8 +852,13 @@ export async function buatPesananMeefoodUser(user, payload) {
     if (String(booking.user_id) !== String(userId) && user?.role !== "admin") {
       throw new AppError("Akses ditolak", 403, "FORBIDDEN");
     }
-    if (booking.ticket_status !== "check_in") {
-      throw new AppError("Tiket belum check-in", 400, "TICKET_NOT_CHECKED_IN");
+    // Tiket yang sudah dibayar boleh dipakai pesan Mee Food sebelum
+    // check-in, selama tiketnya belum kedaluwarsa.
+    if (
+      booking.ticket_status !== "check_in" &&
+      booking.ticket_status !== "belum_check_in"
+    ) {
+      throw new AppError("Tiket belum aktif", 400, "TICKET_NOT_ACTIVE");
     }
 
     const transaksiBooking = await Pembayaran.findTransaksiByBookingId(bookingId, client);
@@ -862,12 +867,8 @@ export async function buatPesananMeefoodUser(user, payload) {
     }
 
     const now = new Date();
-    if (now < new Date(booking.start_at) || now >= new Date(booking.end_at)) {
-      throw new AppError(
-        "Di luar jam pemakaian tiket",
-        400,
-        "TICKET_OUTSIDE_USAGE_WINDOW",
-      );
+    if (now >= new Date(booking.end_at)) {
+      throw new AppError("Tiket sudah kedaluwarsa", 400, "TICKET_EXPIRED");
     }
 
     userPayment = await Pembayaran.findPenggunaPaymentById(userId, client);

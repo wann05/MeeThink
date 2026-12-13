@@ -169,7 +169,7 @@ export default function DetailRuangan() {
         </nav>
 
         {/* 2. Judul + deskripsi */}
-        <h1 className="text-3xl font-bold leading-tight text-black md:text-4xl lg:mt-14 lg:text-[40px]">
+        <h1 className="text-3xl font-bold leading-tight text-black md:text-4xl lg:mt-14 lg:text-[34px] xl:text-[40px]">
           {room.nama}
         </h1>
         <p className="text-base text-[#666666] lg:text-base">
@@ -178,7 +178,7 @@ export default function DetailRuangan() {
 
         {/* 3. Galeri: kiri 1 foto besar (kotak), kanan 2 foto bertumpuk */}
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[630fr_543fr]">
-          <div className="h-72 overflow-hidden rounded-[20px] sm:h-96 lg:h-[630px]">
+          <div className="h-72 overflow-hidden rounded-[20px] sm:h-96 lg:h-[440px] xl:h-[520px] min-[1920px]:h-[630px]">
             <img
               src={galleryPhotos[0]}
               alt={`Ruangan ${room.nama} — foto utama`}
@@ -186,7 +186,7 @@ export default function DetailRuangan() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-6 lg:h-[630px] lg:grid-cols-1 lg:grid-rows-2">
+          <div className="grid grid-cols-2 gap-6 lg:h-[440px] lg:grid-cols-1 lg:grid-rows-2 xl:h-[520px] min-[1920px]:h-[630px]">
             {galleryPhotos.slice(1, 3).map((photo, index) => (
               <div
                 key={`${photo}-${index}`}

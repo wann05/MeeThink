@@ -60,15 +60,29 @@ function toDate(value) {
 }
 
 function mapTicket(row) {
+  const ticketStatus = row?.ticketStatus || row?.status || "";
   return {
     id: String(row?.id ?? ""),
     room: row?.roomName || row?.jenisName || "Ruangan",
     desk: row?.nomorUnit || "-",
-    status: "Check-in",
+    status: ticketStatus === "check_in" ? "Check-in" : "Belum check-in",
     date: formatTanggal(row?.startAt),
     qrToken: row?.qrToken || "",
-    ticketStatus: row?.ticketStatus || "",
+    ticketStatus,
+    paymentStatus: row?.paymentStatus || null,
   };
+}
+
+// Tiket yang sudah dibayar dan belum kedaluwarsa boleh dipakai pesan
+// Mee Food, baik yang sudah check-in maupun yang belum check-in.
+function isTiketAktifMeeFood(row, now = new Date()) {
+  const ticketStatus = row?.ticketStatus || row?.status || "";
+  if (ticketStatus !== "check_in" && ticketStatus !== "belum_check_in") {
+    return false;
+  }
+  if (row?.paymentStatus !== "berhasil") return false;
+  const endAt = toDate(row?.endAt);
+  return !endAt || now < endAt;
 }
 
 function statusDariPaymentStatus(paymentStatus, status) {
@@ -441,15 +455,7 @@ export default function MeeFood() {
     const response = await authFetch("/reservasi");
     const data = Array.isArray(response?.data) ? response.data : [];
     const now = new Date();
-    return data
-      .filter((row) => {
-        if (row?.ticketStatus !== "check_in") return false;
-        if (row?.paymentStatus !== "berhasil") return false;
-        const startAt = toDate(row?.startAt);
-        const endAt = toDate(row?.endAt);
-        return startAt && endAt && now >= startAt && now < endAt;
-      })
-      .map(mapTicket);
+    return data.filter((row) => isTiketAktifMeeFood(row, now)).map(mapTicket);
   }, [authFetch]);
 
   const fetchOrders = useCallback(async () => {
@@ -724,7 +730,8 @@ export default function MeeFood() {
                   Tidak ada tiket aktif
                 </p>
                 <p className="mt-1 text-[13px] font-medium text-black/50">
-                  Check-in terlebih dahulu untuk memesan Mee Food.
+                  Pastikan kamu punya tiket yang sudah dibayar dan belum
+                  kedaluwarsa untuk memesan Mee Food.
                 </p>
               </div>
             ) : (
