@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
+import { urlGambarDrive, tanganiErrorGambar } from "../../utils/urlGambar.js";
 
 const NAMA_BULAN = [
   "Januari",
@@ -347,8 +348,9 @@ export default function Profil() {
                 <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-thin-purple">
                   {displayedPhoto ? (
                     <img
-                      src={displayedPhoto}
+                      src={urlGambarDrive(displayedPhoto)}
                       alt={`Foto profil ${user.name}`}
+                      onError={tanganiErrorGambar}
                       className="h-full w-full object-cover"
                     />
                   ) : (

@@ -1,5 +1,9 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
+import {
+  urlGambarDrive,
+  urlGambarLangsungDrive,
+} from "../../../utils/urlGambar.js";
 
 export const fieldClass =
   "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
@@ -50,14 +54,34 @@ export function OrderStatusBadge({ status }) {
 }
 
 export function MenuImage({ menu, className = "h-10 w-10 rounded-lg" }) {
+  const sumberFoto = menu.foto ? urlGambarDrive(menu.foto) : "";
+  const [srcFoto, setSrcFoto] = useState(sumberFoto);
+  const [gagalFoto, setGagalFoto] = useState(false);
+  const [sumberSebelumnya, setSumberSebelumnya] = useState(sumberFoto);
+
+  if (sumberFoto !== sumberSebelumnya) {
+    setSumberSebelumnya(sumberFoto);
+    setSrcFoto(sumberFoto);
+    setGagalFoto(false);
+  }
+
   return (
     <div
       className={`flex shrink-0 items-center justify-center overflow-hidden border border-black/10 bg-black/[0.02] text-black/30 ${className}`}
     >
-      {menu.foto ? (
+      {srcFoto && !gagalFoto ? (
         <img
-          src={menu.foto}
+          src={srcFoto}
           alt={menu.nama}
+          loading="lazy"
+          onError={() => {
+            const langsung = urlGambarLangsungDrive(srcFoto);
+            if (langsung !== srcFoto) {
+              setSrcFoto(langsung);
+            } else {
+              setGagalFoto(true);
+            }
+          }}
           className="h-full w-full object-cover"
         />
       ) : (

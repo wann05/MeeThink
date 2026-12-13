@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
 import { Icon } from "@iconify/react";
 import { apiRequest } from "../../../context/api.js";
 import { formatPrice } from "../../../data/rooms.js";
+import { urlGambarDrive, tanganiErrorGambar } from "../../../utils/urlGambar.js";
 
 const FALLBACK_ROOM_IMAGE = "/images/individualroom.jpg";
 
@@ -180,8 +181,9 @@ export default function DetailRuangan() {
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[630fr_543fr]">
           <div className="h-72 overflow-hidden rounded-[20px] sm:h-96 lg:h-[440px] xl:h-[520px] min-[1920px]:h-[630px]">
             <img
-              src={galleryPhotos[0]}
+              src={urlGambarDrive(galleryPhotos[0])}
               alt={`Ruangan ${room.nama} — foto utama`}
+              onError={tanganiErrorGambar}
               className="h-full w-full object-cover"
             />
           </div>
@@ -193,8 +195,9 @@ export default function DetailRuangan() {
                 className="h-40 overflow-hidden rounded-[20px] sm:h-56 lg:h-full"
               >
                 <img
-                  src={photo}
+                  src={urlGambarDrive(photo)}
                   alt={`Ruangan ${room.nama} — foto ${index + 2}`}
+                  onError={tanganiErrorGambar}
                   className="h-full w-full object-cover"
                 />
               </div>
