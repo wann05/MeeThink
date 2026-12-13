@@ -2,7 +2,15 @@ import multer from "multer";
 import AppError from "../utils/AppError.js";
 
 const MAKS_UKURAN_FOTO = 5 * 1024 * 1024;
-const MIME_DIIZINKAN = new Set(["image/jpeg", "image/png", "image/webp"]);
+// Format yang bisa dibaca sharp; semuanya dikonversi ke WebP sebelum disimpan.
+const MIME_DIIZINKAN = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+  "image/tiff",
+]);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -11,7 +19,7 @@ const upload = multer({
     if (!MIME_DIIZINKAN.has(file.mimetype)) {
       return callback(
         new AppError(
-          "Format foto harus JPG, PNG, atau WEBP",
+          "Format foto harus JPG, PNG, WEBP, GIF, AVIF, atau TIFF",
           400,
           "UPLOAD_INVALID_TYPE",
         ),

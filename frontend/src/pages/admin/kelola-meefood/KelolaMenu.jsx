@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useMeeFood } from "../../../context/useMeeFood.js";
+import { urlGambarDrive, tanganiErrorGambar } from "../../../utils/urlGambar.js";
 import {
   formatRupiah,
   KATEGORI_MENU_OPTIONS,
@@ -331,8 +332,9 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
                 >
                   {foto ? (
                     <img
-                      src={foto}
+                      src={urlGambarDrive(foto)}
                       alt="Pratinjau foto menu"
+                      onError={tanganiErrorGambar}
                       className="h-full w-full object-cover"
                     />
                   ) : (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
+import { urlGambarDrive, tanganiErrorGambar } from "../../utils/urlGambar.js";
 
 const STATUS_OPTIONS = [
   { value: "tersedia", label: "Tersedia" },
@@ -643,7 +644,7 @@ function RoomForm({
                 {slot.url ? (
                   <>
                     <img
-                      src={slot.url}
+                      src={urlGambarDrive(slot.url)}
                       alt={`Foto ${index + 1} ruangan`}
                       onError={() => tandaiPreviewGagal(index)}
                       onLoad={() => tandaiPreviewBerhasil(index)}
@@ -1374,9 +1375,10 @@ export default function KelolaRuangan() {
                           <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/[0.04]">
                             {room.photos[0] ? (
                               <img
-                                src={room.photos[0]}
+                                src={urlGambarDrive(room.photos[0])}
                                 alt={room.name}
                                 loading="lazy"
+                                onError={tanganiErrorGambar}
                                 className="h-full w-full object-cover"
                               />
                             ) : (

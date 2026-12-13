@@ -9,6 +9,7 @@ import ruanganRoutes, {
 } from "./routes/ruanganRoutes.js";
 import menuRoutes, { publicMenuRouter } from "./routes/menuRoutes.js";
 import pembayaranRoutes, { reservasiRouter, adminBookingRouter, adminTransaksiRouter, adminMeefoodRouter, adminDashboardRouter, meefoodRouter, transaksiRouter } from "./routes/pembayaranRoutes.js";
+import gambarRoutes from "./routes/gambarRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 const app = express();
@@ -30,6 +31,7 @@ app.use("/api/admin/meefood", adminMeefoodRouter);
 app.use("/api/admin/dashboard", adminDashboardRouter);
 app.use("/api/meefood", meefoodRouter);
 app.use("/api/transaksi", transaksiRouter);
+app.use("/api/gambar", gambarRoutes);
 app.use("/api/pembayaran", pembayaranRoutes);
 app.use("/api/admin", adminRoutes);
 

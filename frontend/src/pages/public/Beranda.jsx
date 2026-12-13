@@ -4,6 +4,7 @@ import { Icon as IconifyIcon } from "@iconify/react";
 import heroImage from "../../assets/img/tentang-hero.png";
 import { apiRequest } from "../../context/api.js";
 import { formatPrice } from "../../data/rooms.js";
+import { urlGambarDrive } from "../../utils/urlGambar.js";
 
 const ICON_NAMES = {
   image: "bx:image",
@@ -90,7 +91,7 @@ function Photo({ src, alt, className = "" }) {
   }
   return (
     <img
-      src={src}
+      src={urlGambarDrive(src)}
       alt={alt}
       loading="lazy"
       onError={() => setFailed(true)}
