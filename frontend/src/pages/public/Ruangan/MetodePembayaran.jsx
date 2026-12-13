@@ -547,7 +547,7 @@ function OrderSummary({
   return (
     <aside
       aria-label="Ringkasan pesanan"
-      className="rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 text-left max-lg:px-5 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:self-start"
+      className="rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 text-left max-lg:px-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:self-start"
     >
       <p className="m-0 text-[12px] leading-5 text-[#555555]">
         Order ID: {orderId || "-"}
