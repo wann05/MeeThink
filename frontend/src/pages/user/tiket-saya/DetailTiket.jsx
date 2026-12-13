@@ -165,6 +165,8 @@ export default function DetailTiket() {
 
   const room = ticket?.room ?? {};
   const ticketStatusLabel = labelStatusTiket(ticket);
+  const isPending = ticketStatusLabel === "Pending";
+  const qrBelumTersedia = ticket?.paymentStatus !== "berhasil";
   const canShowQr =
     ticket?.paymentStatus === "berhasil" &&
     Boolean(ticket?.qrToken) &&
@@ -257,6 +259,12 @@ export default function DetailTiket() {
                   ticket.paymentType,
                 )}
               />
+              {isPending && ticket.expiresAt && (
+                <InfoRow
+                  label="Batas Pembayaran"
+                  value={`${formatTanggal(ticket.expiresAt)} ${formatWaktu(ticket.expiresAt)} WIB`}
+                />
+              )}
             </InfoCard>
           </div>
 
@@ -272,6 +280,21 @@ export default function DetailTiket() {
                     size={224}
                     style={{ width: "100%", height: "100%" }}
                   />
+                ) : qrBelumTersedia ? (
+                  <div
+                    role="img"
+                    aria-label="QR belum tersedia"
+                    className="flex h-full w-full flex-col items-center justify-center gap-3"
+                  >
+                    <Icon
+                      icon="lucide:x"
+                      aria-hidden="true"
+                      className="h-20 w-20 text-red-500"
+                    />
+                    <span className="text-center text-[13px] font-semibold text-black/50">
+                      QR belum tersedia
+                    </span>
+                  </div>
                 ) : (
                   <Icon
                     icon="carbon:qr-code"
@@ -288,6 +311,26 @@ export default function DetailTiket() {
                   ? "QR tidak dapat digunakan karena masa pemakaian tiket sudah habis."
                   : "QR check-in akan tersedia setelah pembayaran berhasil."}
             </p>
+            {isPending && (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(`/metode-pembayaran?bookingId=${ticketId}`)
+                  }
+                  className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
+                >
+                  <Icon icon="lucide:wallet" className="h-4 w-4" />
+                  Bayar Sekarang
+                </button>
+                <p className="m-0 mt-2 text-center text-[12px] leading-[1.5] font-medium text-black/40">
+                  Pilih metode pembayaran apa pun.
+                  {ticket.expiresAt
+                    ? ` Batas waktu pembayaran tetap ${formatTanggal(ticket.expiresAt)} ${formatWaktu(ticket.expiresAt)} WIB.`
+                    : ""}
+                </p>
+              </div>
+            )}
           </section>
         </div>
       )}

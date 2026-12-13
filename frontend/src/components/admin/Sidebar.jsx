@@ -6,7 +6,7 @@ import { adminMenuItems } from "./menuItems.js";
 function Sidebar() {
 
   return (
-    <aside className="sticky top-4 flex h-[calc(100vh-2rem)] w-65 shrink-0 flex-col rounded-2xl bg-white px-4 py-6">
+    <aside className="sticky top-4 flex h-[calc(100vh-2rem)] w-60 shrink-0 flex-col rounded-2xl bg-white px-4 py-6 min-[1600px]:w-65">
       <NavLink
         to="/admin/dashboard"
         className="flex items-center justify-center px-2"

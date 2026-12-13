@@ -93,7 +93,7 @@ export default function ForgotPassword() {
         </div>
 
         <div className="relative z-10 mt-12">
-          <h1 className="m-0 text-[54px] font-bold leading-[1.12] tracking-tight text-black text-left">
+          <h1 className="m-0 text-[40px] font-bold leading-[1.12] tracking-tight text-black text-left min-[1440px]:text-[54px]">
             Your <span className="text-light-purple">Space</span>,
             <br />
             Your <span className="text-light-purple">Ideas</span>.
@@ -108,13 +108,13 @@ export default function ForgotPassword() {
           <img
             src={authImage}
             alt="Seseorang sedang belajar menggunakan laptop"
-            className="block w-full max-w-[450px] object-contain object-bottom"
+            className="block w-full max-w-[340px] object-contain object-bottom min-[1600px]:max-w-[450px]"
           />
         </div>
       </section>
 
       {/* KATA SANDI BARU */}
-      <section className="flex min-h-[560px] items-center justify-center px-6 bg-white py-14 lg:min-h-screen">
+      <section className="flex min-h-[480px] items-center justify-center px-6 bg-white py-14 lg:min-h-screen">
         <div className="w-full max-w-90">
           <h2 className="m-0 mb-3 text-center text-4xl font-bold leading-tight text-black">
             Buat Kata Sandi Baru

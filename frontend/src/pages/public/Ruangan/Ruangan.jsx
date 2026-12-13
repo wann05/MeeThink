@@ -101,7 +101,7 @@ function HeroSection({ onLihatRuangan }) {
         className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-cover object-right md:block"
       />
 
-      <div className="relative flex min-h-[460px] items-center px-6 py-12 md:min-h-[520px] lg:min-h-[640px] lg:px-[4%]">
+      <div className="relative flex min-h-[460px] items-center px-6 py-12 md:min-h-[520px] lg:min-h-[520px] lg:px-[4%] xl:min-h-[640px]">
         <div className="text-left">
           <h1 className="text-4xl font-semibold leading-tight tracking-tighter text-black sm:text-5xl lg:text-6xl">
             Temukan Ruang yang <span className={PRIMARY_TEXT}>Tepat</span>
@@ -211,7 +211,7 @@ function RoomFilter({
   ].join(" ");
 
   return (
-    <aside className="w-full space-y-4 lg:w-[300px]">
+    <aside className="w-full space-y-4 lg:w-[260px] xl:w-[300px]">
       <div className="flex flex-col gap-2">
         {/* a. Baris atas: Filter + reset */}
         <div className="flex items-center gap-2">
@@ -755,7 +755,7 @@ export default function Ruangan() {
         </div>
 
         {/* Layout: sidebar kiri + grid kanan */}
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]">
           {/* Sidebar filter */}
           <RoomFilter
             search={search}
