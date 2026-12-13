@@ -3,7 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { apiRequest } from "../../../context/api.js";
 import { formatPrice } from "../../../data/rooms.js";
-import { urlGambarDrive, tanganiErrorGambar } from "../../../utils/urlGambar.js";
+import {
+  urlGambarDrive,
+  tanganiErrorGambar,
+} from "../../../utils/urlGambar.js";
 
 // ============================================================
 // Halaman Ruangan — MeeThink (platform reservasi ruang belajar/kerja)
@@ -58,7 +61,7 @@ function mapRuangan(item) {
   )
     .map((aturan) =>
       String(
-        typeof aturan === "string" ? aturan : aturan?.aturan ?? "",
+        typeof aturan === "string" ? aturan : (aturan?.aturan ?? ""),
       ).trim(),
     )
     .filter(Boolean);
@@ -66,6 +69,7 @@ function mapRuangan(item) {
   return {
     id: String(item?.id ?? ""),
     nama: String(item?.name ?? "").trim(),
+    caption,
     deskripsi: [jenisName, shortDescription].filter(Boolean).join(" · "),
     deskripsiPanjang: description || shortDescription,
     kategori: String(item?.category_name ?? "").trim(),
@@ -158,7 +162,11 @@ function RoomFilter({
   };
 
   const handleMaxRange = (e) => {
-    const value = clamp(Number(e.target.value), kapasitasMin, kapasitasSliderMax);
+    const value = clamp(
+      Number(e.target.value),
+      kapasitasMin,
+      kapasitasSliderMax,
+    );
     onKapasitasMaxChange(value);
   };
 
@@ -175,7 +183,9 @@ function RoomFilter({
     if (raw === "") return;
     const value = Number(raw);
     if (Number.isNaN(value)) return;
-    onKapasitasMaxChange(clamp(Math.round(value), kapasitasMin, kapasitasSliderMax));
+    onKapasitasMaxChange(
+      clamp(Math.round(value), kapasitasMin, kapasitasSliderMax),
+    );
   };
 
   const panelClass = "flow-root rounded-xl bg-[#F8F8F8]";
@@ -467,7 +477,7 @@ function RoomCard({ room, onOpen }) {
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={handleKeyDown}
-      className="flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40"
+      className="flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40"
     >
       {/* Gambar 16:9 */}
       <div className="aspect-video w-full overflow-hidden rounded-t-xl bg-gray-100">
@@ -485,42 +495,49 @@ function RoomCard({ room, onOpen }) {
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        {/* Nama + deskripsi */}
-        <h3 className="text-lg font-semibold text-gray-900">{room.nama}</h3>
-        <p className="mt-1 text-sm text-gray-500">{room.deskripsi}</p>
+        <div className="flex flex-col gap-2">
+          {/* Nama + caption */}
+          <h3 className="text-lg font-semibold text-gray-900">{room.nama}</h3>
+          {room.caption && (
+            <p className="mt-1 text-sm text-gray-500">{room.caption}</p>
+          )}
+        </div>
 
-        {/* Kapasitas */}
-        <p className="mt-3 flex items-center gap-2 text-sm text-gray-600">
-          <Icon icon="lucide:users" className={`h-4 w-4 ${PRIMARY_TEXT}`} />
-          {room.kapasitasMin === room.kapasitasMax
-            ? `${room.kapasitasMin} orang`
-            : `${room.kapasitasMin}-${room.kapasitasMax} orang`}
-        </p>
+        {/* Grup bawah selalu menempel di dasar card agar semua card
+            sejajar tingginya walaupun caption berbeda panjang */}
+        <div className="mt-auto flex flex-col gap-2 pt-4">
+          {/* Kapasitas */}
+          <p className="flex items-center gap-2 text-sm text-gray-600">
+            <Icon icon="lucide:users" className={`h-4 w-4 ${PRIMARY_TEXT}`} />
+            {room.kapasitasMin === room.kapasitasMax
+              ? `${room.kapasitasMin} orang`
+              : `${room.kapasitasMin}-${room.kapasitasMax} orang`}
+          </p>
 
-        {/* Baris 4 kotak kecil ikon fasilitas */}
-        {room.fasilitasDetail.length > 0 && (
-          <div className="mt-3 flex items-center gap-2.5">
-            {room.fasilitasDetail.slice(0, 4).map((facility) => (
-              <span
-                key={`${facility.id}-${facility.name}`}
-                title={facility.name}
-                aria-label={facility.name}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-gray-300 bg-white text-[#2D1F7A]"
-              >
-                <Icon
-                  icon={
-                    facility.icon?.includes(":")
-                      ? facility.icon
-                      : "lucide:check"
-                  }
-                  className="h-[18px] w-[18px]"
-                />
-              </span>
-            ))}
-          </div>
-        )}
+          {/* Baris 4 kotak kecil ikon fasilitas */}
+          {room.fasilitasDetail.length > 0 && (
+            <div className="flex items-center gap-2.5">
+              {room.fasilitasDetail.slice(0, 4).map((facility) => (
+                <span
+                  key={`${facility.id}-${facility.name}`}
+                  title={facility.name}
+                  aria-label={facility.name}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-gray-300 bg-white text-[#2D1F7A]"
+                >
+                  <Icon
+                    icon={
+                      facility.icon?.includes(":")
+                        ? facility.icon
+                        : "lucide:check"
+                    }
+                    className="h-[18px] w-[18px]"
+                  />
+                </span>
+              ))}
+            </div>
+          )}
 
-        {/* Bagian bawah: harga + tombol Lihat */}
+          {/* Bagian bawah: harga + tombol Lihat */}
         <div className="mt-4 flex items-end justify-between gap-3 border-t border-gray-100 pt-4">
           <div>
             <p className="text-xs text-gray-500">Mulai dari</p>
@@ -537,6 +554,7 @@ function RoomCard({ room, onOpen }) {
           >
             Lihat
           </button>
+          </div>
         </div>
       </div>
     </article>
@@ -696,6 +714,7 @@ export default function Ruangan() {
         !query ||
         [
           room.nama,
+          room.caption,
           room.categoryName,
           room.jenisName,
           room.deskripsi,

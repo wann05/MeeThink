@@ -73,6 +73,7 @@ function mapRuangan(item) {
   return {
     id: String(item.id),
     name: item.name || "",
+    caption: item.caption || "",
     description: item.description || "",
     categoryId: item.category_id ? String(item.category_id) : "",
     categoryName: item.category_name || "",
@@ -196,6 +197,7 @@ function RoomForm({
     jenisId: initialRoom?.jenisId || "",
     capacityMax: initialRoom?.capacityMax ? String(initialRoom.capacityMax) : "",
     price: initialRoom?.price ? String(initialRoom.price) : "",
+    caption: initialRoom?.caption || "",
     description: initialRoom?.description || "",
     status: initialRoom?.status || "tersedia",
     fasilitas: Array.isArray(initialRoom?.fasilitasIds)
@@ -367,6 +369,7 @@ function RoomForm({
     formData.append("name", form.name.trim());
     formData.append("category_id", form.categoryId);
     formData.append("jenis_id", form.jenisId);
+    formData.append("caption", form.caption.trim());
     formData.append("description", form.description.trim());
     formData.append("capacity_max", String(Number(form.capacityMax)));
     formData.append("price_per_hour", String(parseRupiahInput(form.price)));
@@ -492,6 +495,25 @@ function RoomForm({
               </p>
             )}
           </div>
+        </div>
+
+        <div className="mt-4">
+          <label htmlFor="ruangan-caption" className={labelClass}>
+            Caption Ruangan
+          </label>
+          <input
+            id="ruangan-caption"
+            type="text"
+            maxLength={255}
+            value={form.caption}
+            onChange={(event) => setField("caption", event.target.value)}
+            placeholder="Contoh: Ruang tenang untuk fokus belajar dan bekerja"
+            className={fieldClass}
+          />
+          <p className="mt-1 text-[12px] font-medium text-black/40">
+            Kalimat pendek yang tampil di bawah nama ruangan pada daftar
+            ruangan dan halaman detail.
+          </p>
         </div>
 
         <div className="mt-4">
@@ -986,6 +1008,7 @@ export default function KelolaRuangan() {
         normalisasiTeks(
           [
             room.name,
+            room.caption,
             room.categoryName,
             room.jenisName,
             room.description,

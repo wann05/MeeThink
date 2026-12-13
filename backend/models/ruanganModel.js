@@ -109,12 +109,13 @@ export const findRuanganById = async (id, client = pool) => {
 export const createRuangan = async (data, client = pool) => {
   const { rows } = await client.query(
     `INSERT INTO ruangan
-       (category_id, name, description, capacity_max, price_per_hour, status, jenis_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+       (category_id, name, caption, description, capacity_max, price_per_hour, status, jenis_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING id`,
     [
       data.categoryId,
       data.name,
+      data.caption ?? null,
       data.description,
       data.capacityMax,
       data.pricePerHour,
@@ -130,17 +131,19 @@ export const updateRuangan = async (id, data, client = pool) => {
     `UPDATE ruangan
      SET category_id = $1,
          name = $2,
-         description = $3,
-         capacity_max = $4,
-         price_per_hour = $5,
-         status = $6,
-         jenis_id = $7,
+         caption = $3,
+         description = $4,
+         capacity_max = $5,
+         price_per_hour = $6,
+         status = $7,
+         jenis_id = $8,
          updated_at = now()
-     WHERE id = $8 AND deleted_at IS NULL
+     WHERE id = $9 AND deleted_at IS NULL
      RETURNING id`,
     [
       data.categoryId,
       data.name,
+      data.caption ?? null,
       data.description,
       data.capacityMax,
       data.pricePerHour,
