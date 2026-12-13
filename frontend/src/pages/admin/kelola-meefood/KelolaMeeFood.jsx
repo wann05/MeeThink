@@ -542,7 +542,7 @@ export default function KelolaMeeFood() {
 
       <section className="mt-6 rounded-xl border border-black/10 bg-white">
         <div className="flex flex-col gap-3 border-b border-black/10 p-5 xl:flex-row xl:items-center xl:justify-between">
-          <div className="relative w-full xl:max-w-xs">
+          <div className="relative w-full xl:max-w-none xl:flex-1">
             <Icon
               icon="lucide:search"
               aria-hidden="true"
@@ -558,7 +558,7 @@ export default function KelolaMeeFood() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <FilterSelect
               value={status}
               onChange={setStatus}
@@ -577,10 +577,11 @@ export default function KelolaMeeFood() {
               type="button"
               onClick={resetFilters}
               disabled={!filtersActive}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70"
+              aria-label="Reset filter"
+              title="Reset filter"
+              className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center self-start rounded-lg border border-black/15 text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70 sm:self-auto"
             >
               <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
-              Reset
             </button>
           </div>
         </div>
