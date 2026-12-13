@@ -39,6 +39,7 @@ function mapRoomDetail(item) {
   return {
     id: String(item?.id ?? ""),
     nama: String(item?.name ?? "").trim(),
+    caption,
     deskripsi: [jenisName, shortDescription].filter(Boolean).join(" · "),
     deskripsiPanjang: description || shortDescription,
     kategori: String(item?.category_name ?? "").trim(),
@@ -157,6 +158,7 @@ export default function DetailRuangan() {
   const capacity = labelKapasitas(room);
   const price = `IDR ${formatPrice(room.harga)}`;
   const description = room.deskripsiPanjang || room.deskripsi || "";
+  const subtitle = room.caption || description;
   const roomType = room.jenisName || room.jenis || room.kategori || "";
 
   return (
@@ -174,7 +176,7 @@ export default function DetailRuangan() {
           {room.nama}
         </h1>
         <p className="text-base text-[#666666] lg:text-base">
-          {description}
+          {subtitle}
         </p>
 
         {/* 3. Galeri: kiri 1 foto besar (kotak), kanan 2 foto bertumpuk */}

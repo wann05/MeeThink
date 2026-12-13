@@ -138,6 +138,15 @@ function validasiPayload(
     throw new AppError("Deskripsi ruangan wajib diisi", 400, "VALIDATION_ERROR");
   }
 
+  const caption = String(payload?.caption ?? "").trim();
+  if (caption.length > 255) {
+    throw new AppError(
+      "Caption ruangan maksimal 255 karakter",
+      400,
+      "VALIDATION_ERROR",
+    );
+  }
+
   const categoryId = normalisasiId(
     payload?.category_id ?? payload?.categoryId,
     "Kategori",
@@ -183,6 +192,7 @@ function validasiPayload(
 
   return {
     name,
+    caption: caption || null,
     description,
     categoryId,
     jenisId,
