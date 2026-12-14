@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import QRCode from "react-qr-code";
 import { useAuth } from "../../context/authContext.js";
@@ -6,14 +6,19 @@ import { apiRequest } from "../../context/api.js";
 import {
   calculateOrderTotal,
   formatRupiah,
+  STATUS_PESANAN_OPTIONS,
 } from "../../data/meeFood.js";
 import {
   AdminModal,
+  fieldClass,
+  FilterSelect,
   MenuImage,
   OrderStatusBadge,
   tdClass,
   thClass,
 } from "../../components/admin/meeFood/ui.jsx";
+import tiketGagalImage from "../../assets/img/tiket-gagal.png";
+import meefoodKosongImage from "../../assets/img/meefood-kosong.png";
 
 const MONTH_NAMES_ID = [
   "Januari",
@@ -442,6 +447,8 @@ export default function MeeFood() {
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [ordersError, setOrdersError] = useState("");
+  const [searchOrders, setSearchOrders] = useState("");
+  const [statusOrders, setStatusOrders] = useState("Semua Status");
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [cart, setCart] = useState({});
   const [metodePembayaran, setMetodePembayaran] = useState("");
@@ -672,6 +679,28 @@ export default function MeeFood() {
     loadOrders();
   };
 
+  const filteredOrders = useMemo(() => {
+    const query = searchOrders.trim().toLowerCase();
+    return orders.filter((order) => {
+      const matchSearch =
+        !query ||
+        order.id.toLowerCase().includes(query) ||
+        order.namaPemesan.toLowerCase().includes(query) ||
+        order.meja.toLowerCase().includes(query);
+      const matchStatus =
+        statusOrders === "Semua Status" || order.status === statusOrders;
+      return matchSearch && matchStatus;
+    });
+  }, [orders, searchOrders, statusOrders]);
+
+  const ordersFiltersActive =
+    searchOrders.trim() !== "" || statusOrders !== "Semua Status";
+
+  const resetOrderFilters = () => {
+    setSearchOrders("");
+    setStatusOrders("Semua Status");
+  };
+
   const renderMenuSection = (title, kategori) => {
     const options = menus.filter((menu) => menu.kategori === kategori);
     return (
@@ -721,14 +750,14 @@ export default function MeeFood() {
                 {ticketsError}
               </p>
             ) : tickets.length === 0 ? (
-              <div className="mt-[30px] flex max-w-[500px] flex-col items-center justify-center rounded-[16px] border border-dashed border-[#E4E4E7] bg-white px-6 py-10 text-center">
-                <Icon icon="lucide:ticket" className="h-8 w-8 text-black/30" />
-                <p className="mt-3 text-[16px] font-semibold text-[#18181B]">
-                  Tidak ada tiket aktif
-                </p>
-                <p className="mt-1 text-[13px] font-medium text-black/50">
-                  Pastikan kamu punya tiket yang sudah dibayar dan belum
-                  kedaluwarsa untuk memesan Mee Food.
+              <div className="mt-[30px] flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+                <img
+                  src={tiketGagalImage}
+                  alt=""
+                  className="h-auto w-40 max-w-full"
+                />
+                <p className="mt-4 text-sm font-medium text-black/60">
+                  Kamu belum punya tiket aktif
                 </p>
               </div>
             ) : (
@@ -780,18 +809,94 @@ export default function MeeFood() {
               </p>
 
               <div className="mt-4 overflow-hidden rounded-xl border border-black/10 bg-white">
+                <div className="flex flex-col gap-3 border-b border-black/10 p-5 xl:flex-row xl:items-center xl:justify-between">
+                  <div className="relative w-full xl:max-w-none xl:flex-1">
+                    <Icon
+                      icon="lucide:search"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/30"
+                    />
+                    <input
+                      type="text"
+                      value={searchOrders}
+                      onChange={(event) => setSearchOrders(event.target.value)}
+                      placeholder="Cari nama pemesan atau nomor meja..."
+                      aria-label="Cari nama pemesan atau nomor meja"
+                      className={`${fieldClass} pl-9`}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <FilterSelect
+                      value={statusOrders}
+                      onChange={setStatusOrders}
+                      label="Filter status pesanan"
+                      className="w-full sm:w-52"
+                    >
+                      <option value="Semua Status">Semua Status</option>
+                      {STATUS_PESANAN_OPTIONS.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </FilterSelect>
+
+                    <button
+                      type="button"
+                      onClick={resetOrderFilters}
+                      disabled={!ordersFiltersActive}
+                      aria-label="Reset filter"
+                      title="Reset filter"
+                      className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center self-start rounded-lg border border-black/15 text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70 sm:self-auto"
+                    >
+                      <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
                 {loadingOrders ? (
-                  <p className="px-6 py-10 text-center text-sm font-medium text-black/50">
-                    Memuat pesanan...
-                  </p>
-                ) : ordersError && orders.length === 0 ? (
-                  <p className="px-6 py-10 text-center text-sm font-medium text-red-600">
-                    {ordersError}
-                  </p>
-                ) : orders.length === 0 ? (
-                  <p className="px-6 py-10 text-center text-sm font-medium text-black/50">
-                    Belum ada pesanan Mee Food.
-                  </p>
+                  <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                    <Icon
+                      icon="lucide:loader-circle"
+                      className="h-7 w-7 animate-spin text-primary"
+                    />
+                    <p className="mt-4 text-lg font-semibold text-gray-900">
+                      Memuat pesanan...
+                    </p>
+                  </div>
+                ) : ordersError && filteredOrders.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+                      <Icon icon="lucide:alert-circle" className="h-6 w-6 text-red-500" />
+                    </div>
+                    <p className="mt-4 text-[15px] font-semibold text-black">
+                      Gagal memuat pesanan
+                    </p>
+                    <p className="mt-1 text-[13px] font-medium text-black/50">
+                      {ordersError}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={loadOrders}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
+                    >
+                      <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+                      Coba Lagi
+                    </button>
+                  </div>
+                ) : filteredOrders.length === 0 ? (
+                  <div className="m-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+                    <img
+                      src={meefoodKosongImage}
+                      alt=""
+                      className="h-auto w-40 max-w-full"
+                    />
+                    <p className="mt-4 text-sm font-medium text-black/60">
+                      {orders.length === 0
+                        ? "Kamu belum punya pesanan"
+                        : "Pesanan tidak ditemukan"}
+                    </p>
+                  </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[900px] border-collapse">
@@ -821,7 +926,7 @@ export default function MeeFood() {
                         </tr>
                       </thead>
                       <tbody>
-                        {orders.map((order) => (
+                        {filteredOrders.map((order) => (
                           <tr
                             key={order.pesananId || order.id}
                             className="border-b border-black/10 last:border-0"

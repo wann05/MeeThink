@@ -19,6 +19,26 @@ function Header() {
     user?.role === "admin" ? "/admin/dashboard" : "/user/dashboard";
   const [scrolled, setScrolled] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [tentangAktif, setTentangAktif] = useState(false);
+
+  // "Tentang Kami" aktif (ungu) hanya saat section Visi & Misi di Beranda
+  // sedang terlihat di viewport; Beranda tidak ikut aktif saat itu.
+  const tentangAktifDiBeranda =
+    location.pathname === "/" && tentangAktif;
+
+  useEffect(() => {
+    if (location.pathname !== "/") return;
+
+    const elemen = document.getElementById("visi-misi");
+    if (!elemen) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setTentangAktif(entry.isIntersecting),
+      { rootMargin: "-40% 0px -55% 0px" },
+    );
+    observer.observe(elemen);
+    return () => observer.disconnect();
+  }, [location.pathname]);
 
   const closeMobileNav = () => setMobileNavOpen(false);
 
@@ -72,6 +92,7 @@ function Header() {
   function handleTentangKami(event) {
     event.preventDefault();
     closeMobileNav();
+    setTentangAktif(true);
 
     if (location.pathname === "/") {
       document
@@ -123,7 +144,10 @@ function Header() {
                     <a
                       href="/#visi-misi"
                       onClick={handleTentangKami}
-                      className="text-sm font-medium no-underline text"
+                      aria-current={tentangAktifDiBeranda || undefined}
+                      className={`text-sm font-medium no-underline ${
+                        tentangAktifDiBeranda ? "text-bright-purple" : "text"
+                      }`}
                     >
                       {item.label}
                     </a>
@@ -133,7 +157,9 @@ function Header() {
                       end={item.to === "/"}
                       className={({ isActive }) =>
                         `text-sm font-medium no-underline ${
-                          isActive ? "text-bright-purple" : "text"
+                          isActive && !tentangAktifDiBeranda
+                            ? "text-bright-purple"
+                            : "text"
                         }`
                       }
                     >
@@ -223,7 +249,12 @@ function Header() {
                     <a
                       href="/#visi-misi"
                       onClick={handleTentangKami}
-                      className="flex items-center rounded-xl px-4 py-3 text-base font-medium text-gray-800 no-underline transition-colors hover:bg-thin-purple"
+                      aria-current={tentangAktifDiBeranda || undefined}
+                      className={`flex items-center rounded-xl px-4 py-3 text-base no-underline transition-colors ${
+                        tentangAktifDiBeranda
+                          ? "bg-thin-purple font-semibold text-bright-purple"
+                          : "font-medium text-gray-800 hover:bg-thin-purple"
+                      }`}
                     >
                       {item.label}
                     </a>
@@ -232,7 +263,13 @@ function Header() {
                       to={item.to}
                       end={item.to === "/"}
                       onClick={closeMobileNav}
-                      className={mobileNavLinkClass}
+                      className={({ isActive }) =>
+                        mobileNavLinkClass({
+                          isActive:
+                            isActive &&
+                            !(item.to === "/" && tentangAktifDiBeranda),
+                        })
+                      }
                     >
                       {item.label}
                     </NavLink>

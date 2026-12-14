@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./index.css";
@@ -69,9 +69,56 @@ export function GuestRoute({ children }) {
   return <Navigate to="/" replace />;
 }
 
+// Judul tab browser mengikuti halaman aktif. Urutan penting: pola yang
+// lebih spesifik (mis. /ruangan/:id/pesan) harus dicek sebelum pola umumnya.
+const JUDUL_RUTE = [
+  [/^\/$/, "Beranda"],
+  [/^\/ruangan\/[^/]+\/metode-pembayaran$/, "Metode Pembayaran"],
+  [/^\/metode-pembayaran$/, "Metode Pembayaran"],
+  [/^\/ruangan\/[^/]+\/pesan$/, "Detail Pesanan"],
+  [/^\/ruangan\/[^/]+\/tinjauan$/, "Tinjauan Pesanan"],
+  [/^\/ruangan\/[^/]+$/, "Detail Ruangan"],
+  [/^\/ruangan$/, "Ruangan"],
+  [/^\/kontak$/, "Kontak"],
+  [/^\/tentang-kami$/, "Tentang Kami"],
+  [/^\/login$/, "Login"],
+  [/^\/register$/, "Register"],
+  [/^\/verifikasi-email$/, "Verifikasi Email"],
+  [/^\/verifikasi-sukses$/, "Verifikasi Berhasil"],
+  [/^\/forgot-password$/, "Lupa Kata Sandi"],
+  [/^\/user(?:\/dashboard)?$/, "Dashboard"],
+  [/^\/user\/tiket-saya\/[^/]+$/, "Detail Tiket"],
+  [/^\/user\/tiket-saya$/, "Tiket Saya"],
+  [/^\/user\/meefood$/, "meeFood"],
+  [/^\/user\/riwayat-transaksi$/, "Riwayat Transaksi"],
+  [/^\/user\/profil$/, "Profil"],
+  [/^\/user\/pengaturan$/, "Pengaturan"],
+  [/^\/admin(?:\/dashboard)?$/, "Dashboard"],
+  [/^\/admin\/kelola-ruangan$/, "Kelola Ruangan"],
+  [/^\/admin\/kelola-booking$/, "Kelola Booking"],
+  [/^\/admin\/kelola-mee-food\/buat-pesanan$/, "Buat Pesanan"],
+  [/^\/admin\/kelola-mee-food\/kelola-menu$/, "Kelola Menu"],
+  [/^\/admin\/kelola-mee-food$/, "Kelola Mee Food"],
+  [/^\/admin\/kelola-transaksi$/, "Kelola Transaksi"],
+  [/^\/admin\/pengaturan$/, "Pengaturan"],
+];
+
+function JudulHalaman() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const judul =
+      JUDUL_RUTE.find(([pola]) => pola.test(pathname))?.[1] ?? "meeThink";
+    document.title = judul;
+  }, [pathname]);
+
+  return null;
+}
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
+      <JudulHalaman />
       <AuthProvider>
         <Routes>
           <Route element={<PublicLayout />}>

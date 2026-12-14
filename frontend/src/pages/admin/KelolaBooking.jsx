@@ -3,6 +3,7 @@ import { Icon } from "@iconify/react";
 import jsQR from "jsqr";
 import { useAuth } from "../../context/authContext.js";
 import FilterSelect from "../../components/cummon/DropdownSelect.jsx";
+import tiketKosongImage from "../../assets/img/tiket-kosong.png";
 
 const STATUS_OPTIONS = [
   "Semua Status",
@@ -739,7 +740,7 @@ export default function KelolaBooking() {
 
       <section className="mt-6 rounded-xl border border-black/10 bg-white">
         <div className="flex flex-col gap-3 border-b border-black/10 p-5 xl:flex-row xl:items-center xl:justify-between">
-          <div className="relative w-full xl:max-w-xs">
+          <div className="relative w-full xl:max-w-none xl:flex-1">
             <Icon
               icon="lucide:search"
               aria-hidden="true"
@@ -758,7 +759,7 @@ export default function KelolaBooking() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <FilterSelect
               value={status}
               onChange={(value) => {
@@ -766,7 +767,7 @@ export default function KelolaBooking() {
                 setPage(1);
               }}
               label="Filter status tiket"
-              className="w-full sm:w-44"
+              className="w-full sm:w-52"
             >
               {STATUS_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -782,7 +783,7 @@ export default function KelolaBooking() {
                 setPage(1);
               }}
               label="Filter kategori ruangan"
-              className="w-full sm:w-48"
+              className="w-full sm:w-52"
             >
               <option value="Semua Kategori">Semua Kategori</option>
               {kategoriOptions.map((option) => (
@@ -796,10 +797,11 @@ export default function KelolaBooking() {
               type="button"
               onClick={resetFilters}
               disabled={!filtersActive}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-sm font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70"
+              aria-label="Reset filter"
+              title="Reset filter"
+              className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center self-start rounded-lg border border-black/15 text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70 sm:self-auto"
             >
               <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
-              Reset
             </button>
           </div>
         </div>
@@ -835,24 +837,17 @@ export default function KelolaBooking() {
             </button>
           </div>
         ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03]">
-              <Icon icon="lucide:search-x" className="h-6 w-6 text-black/30" />
-            </div>
-            <p className="mt-4 text-[15px] font-semibold text-black">
-              Booking tidak ditemukan
+          <div className="m-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+            <img
+              src={tiketKosongImage}
+              alt=""
+              className="h-auto w-40 max-w-full"
+            />
+            <p className="mt-4 text-sm font-medium text-black/60">
+              {bookings.length === 0
+                ? "Belum ada booking"
+                : "Booking tidak ditemukan"}
             </p>
-            <p className="mt-1 text-[13px] font-medium text-black/50">
-              Coba ubah kata kunci pencarian atau filter yang dipilih.
-            </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
-            >
-              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
-              Reset Filter
-            </button>
           </div>
         ) : (
           <>

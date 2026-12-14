@@ -30,9 +30,6 @@ const IMG = {
   hero: heroImage,
   about: "/images/tentang-kami.jpg",
   individual: "/images/ruang-individual.jpg",
-  meeting: "/images/ruang-meeting.jpg",
-  focus: "/images/ruang-focus.jpg",
-  group: "/images/ruang-group.jpg",
   cta: "/images/cta-tentang-kami.jpg",
 };
 
@@ -69,7 +66,9 @@ function mapFeaturedRoom(item) {
   return {
     id: String(item?.id ?? ""),
     nama: String(item?.name ?? "").trim(),
+    caption: String(item?.caption ?? "").trim(),
     jenis: String(item?.jenis_name ?? "").trim(),
+    kapasitas: Number(item?.capacity_max) || 0,
     harga: Number(item?.price_per_hour) || 0,
     imageUrl: photos[0] || IMG.individual,
   };
@@ -328,38 +327,62 @@ export default function TentangKami() {
                 {featuredRooms.map((room) => (
                   <article
                     key={room.id}
-                    className="flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200 transition-shadow hover:shadow-lg"
+                    className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white text-left transition-shadow hover:shadow-md"
                   >
-                    <Photo
-                      src={room.imageUrl}
-                      alt={`Ruang ${room.nama}`}
-                      className="aspect-4/3 w-full"
-                    />
-                    <div className="flex flex-1 flex-col p-5">
-                      <h3 className="text-lg font-semibold text-slate-900">
-                        {room.nama}
-                      </h3>
-                      {room.jenis && (
-                        <p className="mb-4 mt-1 text-sm text-slate-500">
-                          {room.jenis}
-                        </p>
-                      )}
-                      <div className="mt-auto flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
-                        <div>
-                          <p className="text-xs text-slate-500">Mulai dari</p>
-                          <p className="text-base font-bold text-slate-900">
-                            IDR {formatPrice(room.harga)}
-                            <span className="ml-1 text-xs font-normal text-slate-500">
-                              /jam
-                            </span>
+                    {/* Gambar 16:9 — sama seperti RoomCard di halaman Ruangan */}
+                    <div className="aspect-video w-full overflow-hidden rounded-t-xl bg-gray-100">
+                      <Photo
+                        src={room.imageUrl}
+                        alt={`Ruang ${room.nama}`}
+                        className="h-full w-full"
+                      />
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-4">
+                      <div className="flex flex-col gap-2">
+                        {/* Nama + caption */}
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          {room.nama}
+                        </h3>
+                        {(room.caption || room.jenis) && (
+                          <p className="mt-1 text-sm text-gray-500">
+                            {room.caption || room.jenis}
                           </p>
+                        )}
+                      </div>
+
+                      {/* Grup bawah menempel di dasar card. Beda dengan
+                          RoomCard Ruangan: tanpa baris ikon fasilitas. */}
+                      <div className="mt-auto flex flex-col gap-2 pt-4">
+                        {/* Kapasitas */}
+                        {room.kapasitas > 0 && (
+                          <p className="flex items-center gap-2 text-sm text-gray-600">
+                            <IconifyIcon
+                              icon="lucide:users"
+                              className="h-4 w-4 text-[#5B3FD9]"
+                            />
+                            {room.kapasitas} orang
+                          </p>
+                        )}
+
+                        {/* Bagian bawah: harga + tombol Lihat */}
+                        <div className="mt-4 flex items-end justify-between gap-3 border-t border-gray-100 pt-4">
+                          <div>
+                            <p className="text-xs text-gray-500">Mulai dari</p>
+                            <p className="text-base font-bold text-gray-900">
+                              IDR {formatPrice(room.harga)}
+                              <span className="ml-1 text-xs font-normal text-gray-500">
+                                /jam
+                              </span>
+                            </p>
+                          </div>
+                          <Link
+                            to={`/ruangan/${room.id}`}
+                            className="inline-flex items-center justify-center rounded-xl bg-bright-purple px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#4A32B8]"
+                          >
+                            Lihat
+                          </Link>
                         </div>
-                        <Link
-                          to={`/ruangan/${room.id}`}
-                          className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
-                        >
-                          Lihat
-                        </Link>
                       </div>
                     </div>
                   </article>

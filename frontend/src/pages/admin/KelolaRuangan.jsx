@@ -1217,7 +1217,7 @@ export default function KelolaRuangan() {
 
       <section className="rounded-xl border border-black/10 bg-white">
         <div className="flex flex-col gap-3 border-b border-black/10 p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full lg:max-w-xs">
+          <div className="relative w-full lg:max-w-none lg:flex-1">
             <Icon
               icon="lucide:search"
               aria-hidden="true"
@@ -1236,7 +1236,7 @@ export default function KelolaRuangan() {
             />
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <DropdownSelect
               value={categoryFilter}
               onChange={(value) => {
@@ -1244,7 +1244,7 @@ export default function KelolaRuangan() {
                 setPage(1);
               }}
               label="Filter kategori"
-              className="w-full sm:w-48"
+              className="w-full sm:w-52"
               triggerClassName={filterSelectClass}
             >
               <option value="semua">Semua Kategori</option>
@@ -1262,7 +1262,7 @@ export default function KelolaRuangan() {
                 setPage(1);
               }}
               label="Filter status ketersediaan"
-              className="w-full sm:w-44"
+              className="w-full sm:w-52"
               triggerClassName={filterSelectClass}
             >
               <option value="semua">Semua Status</option>
@@ -1272,16 +1272,31 @@ export default function KelolaRuangan() {
                 </option>
               ))}
             </DropdownSelect>
+
+            <button
+              type="button"
+              onClick={resetFilters}
+              disabled={
+                search.trim() === "" &&
+                categoryFilter === "semua" &&
+                statusFilter === "semua"
+              }
+              aria-label="Reset filter"
+              title="Reset filter"
+              className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center self-start rounded-lg border border-black/15 text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70 sm:self-auto"
+            >
+              <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
         {loading ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <Icon
-              icon="lucide:loader-2"
+              icon="lucide:loader-circle"
               className="h-7 w-7 animate-spin text-primary"
             />
-            <p className="mt-3 text-[14px] font-semibold text-black/60">
+            <p className="mt-4 text-lg font-semibold text-gray-900">
               Memuat data ruangan...
             </p>
           </div>
