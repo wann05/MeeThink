@@ -99,15 +99,24 @@ function mapRuangan(item) {
 function HeroSection({ onLihatRuangan }) {
   return (
     <section className="relative w-full overflow-hidden bg-white">
-      {/* Foto: setinggi hero, menempel di kanan */}
+      {/* Foto hero sebagai background full-cover (pola sama seperti Beranda):
+          teks berada di atas gambar lewat container relative di bawah.
+          Mobile: gambar menutupi seluruh hero, subjek digeser ke kanan.
+          md+: gambar setinggi hero menempel di kanan seperti semula. */}
       <img
         src="/images/Background.png"
         alt="Ruang belajar MeeThink"
-        className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-auto max-w-none object-cover object-right md:block"
+        className="pointer-events-none absolute inset-0 h-full w-full max-w-none object-cover object-[68%_center] md:left-auto md:w-auto md:object-right"
+      />
+      {/* Gradasi putih khusus mobile: menipiskan gambar di sisi kiri
+          (area teks) agar tulisan tetap terbaca, sisi kanan dibiarkan jelas. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/90 via-white/70 to-white/20 md:hidden"
       />
 
       <div className="relative flex min-h-[460px] items-center px-6 py-12 md:min-h-[520px] lg:min-h-[520px] lg:px-[4%] xl:min-h-[640px]">
-        <div className="text-left">
+        <div className="w-full text-left md:w-auto">
           <h1 className="text-4xl font-semibold leading-tight tracking-tighter text-black sm:text-5xl lg:text-6xl">
             Temukan Ruang yang <span className={PRIMARY_TEXT}>Tepat</span>
             <br />

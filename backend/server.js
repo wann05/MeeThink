@@ -4,16 +4,35 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/authRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
-import ruanganRoutes, {
-  publicRuanganRouter,
-} from "./routes/ruanganRoutes.js";
+import ruanganRoutes, { publicRuanganRouter } from "./routes/ruanganRoutes.js";
 import menuRoutes, { publicMenuRouter } from "./routes/menuRoutes.js";
-import pembayaranRoutes, { reservasiRouter, adminBookingRouter, adminTransaksiRouter, adminMeefoodRouter, adminDashboardRouter, meefoodRouter, transaksiRouter } from "./routes/pembayaranRoutes.js";
+import pembayaranRoutes, {
+  reservasiRouter,
+  adminBookingRouter,
+  adminTransaksiRouter,
+  adminMeefoodRouter,
+  adminDashboardRouter,
+  meefoodRouter,
+  transaksiRouter,
+} from "./routes/pembayaranRoutes.js";
 import gambarRoutes from "./routes/gambarRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 const app = express();
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+// Origin frontend untuk CORS dibaca dari FRONTEND_URL di .env (boleh lebih dari
+// satu, pisahkan dengan koma), ditambah default localhost + IP HP yang sedang dipakai.
+const FRONTEND_URL = [
+  ...new Set(
+    [
+      ...(process.env.FRONTEND_URL || "")
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+      "http://localhost:5173",
+      "http://10.143.139.233:5173",
+    ],
+  ),
+];
 
 app.use(cors({ origin: FRONTEND_URL, credentials: true }));
 app.use(express.json());
@@ -38,6 +57,6 @@ app.use("/api/admin", adminRoutes);
 app.use(errorHandler); // harus paling bawah, setelah semua route
 
 const PORT = process.env.PORT;
-app.listen(PORT, () =>
+app.listen(PORT, "0.0.0.0", () =>
   console.log(`Server berjalan di http://localhost:${PORT}`),
 );
