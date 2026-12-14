@@ -1,9 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useNavigate } from "react-router-dom";
 import QRCode from "react-qr-code";
 import { useAuth } from "../../../context/authContext.js";
 import TiketGagal from "./TiketGagal.jsx";
+import tiketGagalImage from "../../../assets/img/tiket-gagal.png";
+import tiketKosongImage from "../../../assets/img/tiket-kosong.png";
+import {
+  fieldClass,
+  FilterSelect,
+  tdClass,
+  thClass,
+} from "../../../components/admin/meeFood/ui.jsx";
 
 const MONTH_NAMES_ID = [
   "Januari",
@@ -18,6 +26,17 @@ const MONTH_NAMES_ID = [
   "Oktober",
   "November",
   "Desember",
+];
+
+const STATUS_HISTORY_OPTIONS = [
+  "Semua Status",
+  "Belum check-in",
+  "Check-in",
+  "Pending",
+  "Selesai",
+  "Kadaluwarsa",
+  "Gagal",
+  "Dibatalkan",
 ];
 
 const BADGE_STYLES = {
@@ -101,6 +120,13 @@ function formatJam(value) {
   return time.replace(":", ".");
 }
 
+function formatRupiah(value) {
+  if (value === null || value === undefined || value === "") return "-";
+  const angka = Number(value);
+  if (Number.isNaN(angka)) return "-";
+  return `Rp ${angka.toLocaleString("id-ID")}`;
+}
+
 function formatBatasBayar(value) {
   if (!value) return null;
   return `Bayar sebelum ${formatTanggal(value)} ${formatJam(value)} WIB`;
@@ -152,6 +178,8 @@ export default function TiketSaya() {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [searchHistory, setSearchHistory] = useState("");
+  const [statusHistory, setStatusHistory] = useState("Semua Status");
 
   useEffect(() => {
     if (authLoading) return undefined;
@@ -182,6 +210,20 @@ export default function TiketSaya() {
     };
   }, [user, authLoading, authFetch]);
 
+  const filteredHistory = useMemo(() => {
+    const query = searchHistory.trim().toLowerCase();
+    return tickets.filter((ticket) => {
+      const matchSearch =
+        !query ||
+        ticket.room.toLowerCase().includes(query) ||
+        ticket.desk.toLowerCase().includes(query) ||
+        ticket.id.toLowerCase().includes(query);
+      const matchStatus =
+        statusHistory === "Semua Status" || ticket.status === statusHistory;
+      return matchSearch && matchStatus;
+    });
+  }, [tickets, searchHistory, statusHistory]);
+
   if (!loading && !error && tickets.length === 0) {
     return <TiketGagal />;
   }
@@ -192,6 +234,14 @@ export default function TiketSaya() {
       ticket.status === "Check-in" ||
       ticket.status === "Pending",
   );
+
+  const historyFiltersActive =
+    searchHistory.trim() !== "" || statusHistory !== "Semua Status";
+
+  const resetHistoryFilters = () => {
+    setSearchHistory("");
+    setStatusHistory("Semua Status");
+  };
 
   return (
     <section className="w-full font-sans text-black">
@@ -216,14 +266,14 @@ export default function TiketSaya() {
           </h3>
 
           {activeTickets.length === 0 ? (
-            <div className="mt-4 flex max-w-[500px] flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-8 text-center">
-              <Icon icon="lucide:ticket" className="h-8 w-8 text-black/30" />
-              <p className="mt-3 text-[15px] font-semibold text-black">
-                Tidak ada tiket aktif
-              </p>
-              <p className="mt-1 text-[13px] font-medium text-black/50">
-                Tiket yang belum check-in, sudah check-in, atau menunggu
-                pembayaran akan tampil di sini.
+            <div className="mt-4 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+              <img
+                src={tiketGagalImage}
+                alt=""
+                className="h-auto w-40 max-w-full"
+              />
+              <p className="mt-4 text-sm font-medium text-black/60">
+                Kamu belum punya tiket aktif
               </p>
             </div>
           ) : (
@@ -297,32 +347,123 @@ export default function TiketSaya() {
           )}
 
           <section className="mt-10">
-            <h3 className="m-0 text-[16px] font-semibold leading-[1.3] text-black">
+            <h3 className="m-0 text-[20px] font-semibold leading-[28px] text-[#18181B]">
               Riwayat Tiket
             </h3>
-            <p className="mt-1 text-sm font-medium leading-[1.5] text-black/50">
-              Seluruh transaksi tiket yang pernah kamu buat, dalam status apa pun
-            </p>
 
-            <div className="mt-4 divide-y divide-black/10 overflow-hidden rounded-xl border border-black/10 bg-white">
-              {tickets.map((ticket) => (
-                <button
-                  key={`history-${ticket.id}`}
-                  type="button"
-                  onClick={() => navigate(`/user/tiket-saya/${ticket.id}`)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-black/[0.015]"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-semibold text-black">
-                      {ticket.room} • {ticket.desk}
-                    </span>
-                    <span className="mt-0.5 block text-[13px] font-medium text-black/40">
-                      {ticket.date}
-                    </span>
-                  </span>
-                  <StatusBadge status={ticket.status} />
-                </button>
-              ))}
+            <div className="mt-4 overflow-hidden rounded-xl border border-black/10 bg-white">
+              <div className="flex flex-col gap-3 border-b border-black/10 p-5 xl:flex-row xl:items-center xl:justify-between">
+                <div className="relative w-full xl:max-w-none xl:flex-1">
+                  <Icon
+                    icon="lucide:search"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/30"
+                  />
+                  <input
+                    type="text"
+                    value={searchHistory}
+                    onChange={(event) => setSearchHistory(event.target.value)}
+                    placeholder="Cari tiket atau nomor meja..."
+                    aria-label="Cari tiket atau nomor meja"
+                    className={`${fieldClass} pl-9`}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <FilterSelect
+                    value={statusHistory}
+                    onChange={setStatusHistory}
+                    label="Filter status tiket"
+                    className="w-full sm:w-52"
+                  >
+                    {STATUS_HISTORY_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </FilterSelect>
+
+                  <button
+                    type="button"
+                    onClick={resetHistoryFilters}
+                    disabled={!historyFiltersActive}
+                    aria-label="Reset filter"
+                    title="Reset filter"
+                    className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center self-start rounded-lg border border-black/15 text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70 sm:self-auto"
+                  >
+                    <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {filteredHistory.length === 0 ? (
+                <div className="m-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+                  <img
+                    src={tiketKosongImage}
+                    alt=""
+                    className="h-auto w-40 max-w-full"
+                  />
+                  <p className="mt-4 text-sm font-medium text-black/60">
+                    Tiket tidak ditemukan
+                  </p>
+                </div>
+              ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] border-collapse">
+                  <thead>
+                    <tr className="border-b border-black/10 bg-black/[0.015]">
+                      <th scope="col" className={thClass}>
+                        Tiket
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Tanggal
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Total Harga
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Status
+                      </th>
+                      <th scope="col" className={thClass}>
+                        Nomor Meja/Ruangan
+                      </th>
+                      <th scope="col" className={`${thClass} text-right`}>
+                        Aksi
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredHistory.map((ticket) => (
+                      <tr
+                        key={`history-${ticket.id}`}
+                        className="border-b border-black/10 last:border-0"
+                      >
+                        <td className={tdClass}>{ticket.room}</td>
+                        <td className={tdClass}>{ticket.date}</td>
+                        <td className={tdClass}>{formatRupiah(ticket.amount)}</td>
+                        <td className={tdClass}>
+                          <StatusBadge status={ticket.status} />
+                        </td>
+                        <td className={`${tdClass} text-black/70`}>{ticket.desk}</td>
+                        <td className={`${tdClass} text-right`}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(`/user/tiket-saya/${ticket.id}`)
+                            }
+                            aria-label={`Lihat detail tiket ${ticket.room} ${ticket.desk}`}
+                            title={`Lihat detail tiket ${ticket.room} ${ticket.desk}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+                          >
+                            <Icon icon="lucide:eye" className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              )}
             </div>
           </section>
         </>

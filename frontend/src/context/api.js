@@ -1,5 +1,6 @@
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+// Default same-origin "/api": di dev/preview diteruskan proxy Vite ke backend
+// (vite.config.js), supaya cookie refresh terkirim di semua origin (localhost/IP).
+const API_URL = import.meta.env.VITE_API_URL || "/api";
 
 function parseJson(teks) {
   if (!teks) return null;

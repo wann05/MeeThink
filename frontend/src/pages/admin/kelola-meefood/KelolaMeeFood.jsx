@@ -17,6 +17,7 @@ import {
   tdClass,
   thClass,
 } from "../../../components/admin/meeFood/ui.jsx";
+import meefoodKosongImage from "../../../assets/img/meefood-kosong.png";
 
 function StatCard({ label, value, icon }) {
   return (
@@ -617,24 +618,17 @@ export default function KelolaMeeFood() {
             </button>
           </div>
         ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03]">
-              <Icon icon="lucide:search-x" className="h-6 w-6 text-black/30" />
-            </div>
-            <p className="mt-4 text-[15px] font-semibold text-black">
-              Pesanan tidak ditemukan
+          <div className="m-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+            <img
+              src={meefoodKosongImage}
+              alt=""
+              className="h-auto w-40 max-w-full"
+            />
+            <p className="mt-4 text-sm font-medium text-black/60">
+              {orders.length === 0
+                ? "Belum ada pesanan"
+                : "Pesanan tidak ditemukan"}
             </p>
-            <p className="mt-1 text-[13px] font-medium text-black/50">
-              Coba ubah kata kunci pencarian atau filter yang dipilih.
-            </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
-            >
-              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
-              Reset Filter
-            </button>
           </div>
         ) : (
           <div className="overflow-x-auto">

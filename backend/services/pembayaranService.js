@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import pool from "../config/database.js";
 import AppError from "../utils/AppError.js";
 import * as Pembayaran from "../models/pembayaranModel.js";
@@ -84,10 +83,15 @@ function parseWaktuReservasi(payload) {
   return { startAt, endAt, durationHours, isPast: startAt <= new Date() };
 }
 
+// Kode dibuat pendek: total 10 karakter, contoh "BK-4829105" / "TR-4829105".
+// 7 digitnya dari 5 digit terakhir timestamp (ms) + 2 digit counter proses,
+// jadi kode dari panggilan berurutan tidak bentrok walau dalam milidetik sama.
+let counterKode = 0;
+
 function buatKode(prefix) {
-  const waktu = Date.now().toString(36).toUpperCase();
-  const acak = crypto.randomBytes(4).toString("hex").toUpperCase();
-  return `${prefix}-${waktu}-${acak}`;
+  counterKode = (counterKode + 1) % 100;
+  const unik = String((Date.now() % 100000) * 100 + counterKode).padStart(7, "0");
+  return `${prefix}-${unik}`;
 }
 
 function formatBooking(booking) {

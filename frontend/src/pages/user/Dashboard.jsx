@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import QRCode from "react-qr-code";
 import { useAuth } from "../../context/authContext.js";
+import tiketGagalImage from "../../assets/img/tiket-gagal.png";
 
 const NAMA_BULAN = [
   "Januari",
@@ -465,11 +466,15 @@ export default function Dashboard() {
               </h3>
 
               {activeBookings.length === 0 ? (
-                <div className="rounded-xl border border-black/10 bg-white">
-                  <EmptyState
-                    icon="bx:ticket"
-                    title="Kamu tidak punya tiket yang aktif."
+                <div className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+                  <img
+                    src={tiketGagalImage}
+                    alt=""
+                    className="h-auto w-40 max-w-full"
                   />
+                  <p className="mt-4 text-sm font-medium text-black/60">
+                    Kamu belum punya tiket aktif
+                  </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">

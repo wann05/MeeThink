@@ -7,6 +7,7 @@ import {
   urlGambarDrive,
   tanganiErrorGambar,
 } from "../../../utils/urlGambar.js";
+import ruanganKosongImage from "../../../assets/img/ruangan-kosong.png";
 
 // ============================================================
 // Halaman Ruangan — MeeThink (platform reservasi ruang belajar/kerja)
@@ -852,23 +853,15 @@ export default function Ruangan() {
                 </p>
               </div>
             ) : filteredRooms.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center">
-                <Icon icon="lucide:search" className="h-8 w-8 text-gray-400" />
-                <p className="mt-4 text-lg font-semibold text-gray-900">
+              <div className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+                <img
+                  src={ruanganKosongImage}
+                  alt=""
+                  className="h-auto w-40 max-w-full"
+                />
+                <p className="mt-4 text-sm font-medium text-black/60">
                   Ruangan tidak ditemukan
                 </p>
-                <p className="mt-1 text-sm text-gray-500">
-                  Coba ubah kata kunci pencarian atau sesuaikan filter kategori,
-                  kapasitas, dan fasilitas.
-                </p>
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className={`mt-5 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors hover:bg-gray-50 ${PRIMARY_BORDER} ${PRIMARY_TEXT}`}
-                >
-                  <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
-                  Reset filter
-                </button>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

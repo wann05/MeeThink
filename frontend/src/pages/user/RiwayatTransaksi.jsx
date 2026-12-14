@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
 import DropdownSelect from "../../components/cummon/DropdownSelect.jsx";
+import transaksiKosongImage from "../../assets/img/transaksi-kosong.png";
 
 const PER_PAGE = 10;
 
@@ -29,7 +30,7 @@ const JENIS_BADGE_STYLES = {
 };
 
 const INPUT_CLASS =
-  "w-full rounded-lg border border-black/10 bg-white px-3.5 py-2.5 text-sm font-medium text-black outline-none transition-colors placeholder:text-black/25 focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 const BUTTON_SECONDARY =
   "inline-flex items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40";
@@ -480,13 +481,13 @@ export default function RiwayatTransaksi() {
         />
       </div>
 
-      <div className="mt-6 rounded-xl border border-black/10 bg-white p-5 sm:p-6">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:flex xl:flex-nowrap xl:items-center">
-          <div className="relative w-full sm:col-span-2 xl:w-auto xl:min-w-[200px] xl:flex-[2.5]">
+      <section className="mt-6 overflow-hidden rounded-xl border border-black/10 bg-white">
+        <div className="flex flex-col gap-3 border-b border-black/10 p-5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="relative w-full xl:max-w-none xl:flex-1">
             <Icon
-              icon="bx:search"
+              icon="lucide:search"
               aria-hidden="true"
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/30"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/30"
             />
             <input
               type="text"
@@ -497,136 +498,117 @@ export default function RiwayatTransaksi() {
               }}
               placeholder="Cari kode transaksi..."
               aria-label="Cari kode transaksi"
-              className={`${INPUT_CLASS} pl-10`}
+              className={`${INPUT_CLASS} pl-9`}
             />
           </div>
 
-          <div className="w-full xl:w-auto xl:min-w-[120px] xl:flex-1">
-            <FilterSelect
-              value={jenis}
-              onChange={(value) => {
-                setJenis(value);
-                setPage(1);
-              }}
-              label="Filter jenis transaksi"
-            >
-              {JENIS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </FilterSelect>
-          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="w-full sm:w-52">
+              <FilterSelect
+                value={jenis}
+                onChange={(value) => {
+                  setJenis(value);
+                  setPage(1);
+                }}
+                label="Filter jenis transaksi"
+              >
+                {JENIS_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
 
-          <div className="w-full xl:w-auto xl:min-w-[140px] xl:flex-1">
-            <FilterSelect
-              value={status}
-              onChange={(value) => {
-                setStatus(value);
-                setPage(1);
-              }}
-              label="Filter status pembayaran"
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </FilterSelect>
-          </div>
+            <div className="w-full sm:w-52">
+              <FilterSelect
+                value={status}
+                onChange={(value) => {
+                  setStatus(value);
+                  setPage(1);
+                }}
+                label="Filter status pembayaran"
+              >
+                {STATUS_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
 
-          <div className="w-full xl:w-auto xl:min-w-[120px] xl:flex-1">
-            <FilterSelect
-              value={metode}
-              onChange={(value) => {
-                setMetode(value);
-                setPage(1);
-              }}
-              label="Filter metode pembayaran"
-            >
-              <option value="Semua Metode">Semua Metode</option>
-              {metodeOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </FilterSelect>
-          </div>
+            <div className="w-full sm:w-52">
+              <FilterSelect
+                value={metode}
+                onChange={(value) => {
+                  setMetode(value);
+                  setPage(1);
+                }}
+                label="Filter metode pembayaran"
+              >
+                <option value="Semua Metode">Semua Metode</option>
+                {metodeOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
 
-          <button
-            type="button"
-            onClick={resetFilters}
-            disabled={!filtersActive}
-            className={`${BUTTON_SECONDARY} w-full shrink-0 sm:col-span-2 xl:w-auto`}
-          >
-            <Icon
-              icon="bx:refresh"
-              aria-hidden="true"
-              className="mr-1.5 h-4 w-4"
-            />
-            Reset Filter
-          </button>
+            <button
+              type="button"
+              onClick={resetFilters}
+              disabled={!filtersActive}
+              aria-label="Reset filter"
+              title="Reset filter"
+              className="inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center self-start rounded-lg border border-black/15 text-black/70 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/15 disabled:hover:text-black/70 sm:self-auto"
+            >
+              <Icon icon="lucide:rotate-ccw" className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      </div>
-
-      <section className="mt-6 overflow-hidden rounded-xl border border-black/10 bg-white">
         {loadingTransactions ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <Icon
               icon="lucide:loader-circle"
               className="h-7 w-7 animate-spin text-primary"
             />
-            <p className="mt-4 text-sm font-semibold text-black">
+            <p className="mt-4 text-lg font-semibold text-gray-900">
               Memuat transaksi...
             </p>
           </div>
         ) : transactionsError && rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
-              <Icon icon="bx:error" aria-hidden="true" className="h-5 w-5 text-red-500" />
+              <Icon icon="lucide:alert-circle" className="h-6 w-6 text-red-500" />
             </div>
-            <p className="mt-4 text-sm font-semibold text-black">
+            <p className="mt-4 text-[15px] font-semibold text-black">
               Gagal memuat transaksi
             </p>
-            <p className="mt-1 text-sm font-medium text-black/50">
+            <p className="mt-1 text-[13px] font-medium text-black/50">
               {transactionsError}
             </p>
             <button
               type="button"
               onClick={loadTransactions}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-black/5"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
             >
-              <Icon icon="bx:refresh" aria-hidden="true" className="h-4 w-4" />
+              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
               Coba Lagi
             </button>
           </div>
         ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-thin-purple">
-              <Icon
-                icon="bx:search"
-                aria-hidden="true"
-                className="h-5 w-5 text-primary"
-              />
-            </div>
-            <p className="mt-4 text-sm font-semibold text-black">
-              Transaksi tidak ditemukan
+          <div className="m-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+            <img
+              src={transaksiKosongImage}
+              alt=""
+              className="h-auto w-40 max-w-full"
+            />
+            <p className="mt-4 text-sm font-medium text-black/60">
+              {transactions.length === 0
+                ? "Kamu belum punya transaksi"
+                : "Transaksi tidak ditemukan"}
             </p>
-            <p className="mt-1 text-sm font-medium text-black/50">
-              Coba ubah kata kunci pencarian atau filter yang dipilih.
-            </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-black/5"
-            >
-              <Icon
-                icon="bx:refresh"
-                aria-hidden="true"
-                className="h-4 w-4"
-              />
-              Reset Filter
-            </button>
           </div>
         ) : (
           <>
@@ -687,9 +669,9 @@ export default function RiwayatTransaksi() {
                           onClick={() => setDetailTarget(transaction)}
                           aria-label={`Lihat detail transaksi ${transaction.id}`}
                           title={`Lihat detail transaksi ${transaction.id}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary hover:text-primary"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
                         >
-                          <Icon icon="bx:show" className="h-4 w-4" />
+                          <Icon icon="lucide:eye" className="h-4 w-4" />
                         </button>
                       </td>
                     </tr>

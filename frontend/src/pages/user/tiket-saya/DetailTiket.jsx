@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
 import { useAuth } from "../../../context/authContext.js";
 import { formatPrice } from "../../../data/rooms.js";
+import qrGagalImage from "../../../assets/img/qr-gagal.png";
 
 const MONTH_NAMES_ID = [
   "Januari",
@@ -173,6 +174,24 @@ export default function DetailTiket() {
     (ticketStatusLabel === "Belum check-in" ||
       ticketStatusLabel === "Check-in");
 
+  // Status ini tidak boleh menampilkan QR asli: tampilkan ilustrasi QR terkunci.
+  const tampilQrGagal =
+    ticketStatusLabel === "Selesai" ||
+    ticketStatusLabel === "Kadaluwarsa" ||
+    ticketStatusLabel === "Pending";
+
+  const keteranganQr = canShowQr
+    ? "Tunjukkan QR Code ini kepada kasir saat melakukan check-in untuk memverifikasi tiketmu"
+    : ticketStatusLabel === "Selesai"
+      ? "Tiket ini sudah selesai digunakan, sehingga QR tidak dapat dipakai lagi untuk check-in."
+      : ticketStatusLabel === "Kadaluwarsa"
+        ? "Tiket ini sudah kadaluwarsa dan tidak dapat digunakan lagi."
+        : ticketStatusLabel === "Pending"
+          ? "QR check-in akan tersedia setelah pembayaran berhasil."
+          : ticket?.paymentStatus === "berhasil"
+            ? "QR tidak dapat digunakan karena masa pemakaian tiket sudah habis."
+            : "QR check-in akan tersedia setelah pembayaran berhasil.";
+
   return (
     <section className="w-full font-sans text-black">
       <div className="mb-8">
@@ -244,12 +263,6 @@ export default function DetailTiket() {
               />
             </InfoCard>
 
-            <InfoCard title="Layanan Tambahan">
-              <p className="m-0 text-[14px] leading-[1.5] font-medium text-black/50">
-                Tidak ada layanan tambahan
-              </p>
-            </InfoCard>
-
             <InfoCard title="Pembayaran">
               <InfoRow label="Subtotal" value={formatCurrency(ticket.grossAmount)} />
               <InfoRow
@@ -280,6 +293,12 @@ export default function DetailTiket() {
                     size={224}
                     style={{ width: "100%", height: "100%" }}
                   />
+                ) : tampilQrGagal ? (
+                  <img
+                    src={qrGagalImage}
+                    alt=""
+                    className="h-full w-full object-contain"
+                  />
                 ) : qrBelumTersedia ? (
                   <div
                     role="img"
@@ -305,11 +324,7 @@ export default function DetailTiket() {
               </div>
             </div>
             <p className="text-xs leading-[1.5] font-medium text-black/50">
-              {canShowQr
-                ? "Tunjukkan QR Code ini kepada kasir saat melakukan check-in untuk memverifikasi tiketmu"
-                : ticket?.paymentStatus === "berhasil"
-                  ? "QR tidak dapat digunakan karena masa pemakaian tiket sudah habis."
-                  : "QR check-in akan tersedia setelah pembayaran berhasil."}
+              {keteranganQr}
             </p>
             {isPending && (
               <div className="mt-4">
