@@ -22,8 +22,9 @@ export default function VerifikasiSukses() {
   }, [countdown, navigate]);
 
   return (
-    <div className="grid min-h-screen w-full grid-cols-1 font-sans text-black lg:grid-cols-[49%_51%]">
-      <section className="flex min-h-[420px] flex-col overflow-hidden bg-[#F6F6F6] px-6 pt-10 sm:px-[52px] lg:min-h-screen lg:py-12 lg:pb-0">
+    <div className="grid h-screen supports-[height:100dvh]:h-dvh w-full grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden font-sans text-black lg:grid-cols-[49%_51%]">
+      {/* Panel gambar + tulisan: disembunyikan di HP/tablet (<lg) agar hanya form yang tampil */}
+      <section className="hidden min-h-[420px] flex-col overflow-hidden bg-[#F6F6F6] px-6 pt-10 sm:px-[52px] lg:flex lg:min-h-screen lg:py-12 lg:pb-0">
         <div className="flex justify-end">
           <img src={logo} alt="meeThink" className="h-auto w-[130px]" />
         </div>
@@ -50,8 +51,14 @@ export default function VerifikasiSukses() {
       </section>
 
       {/* VERIFIKASI BERHASIL */}
-      <section className="flex min-h-[480px] items-center justify-center px-6 bg-white py-14 lg:min-h-screen">
-        <div className="w-full max-w-90">
+      <section className="flex min-h-0 overflow-y-auto overscroll-contain px-6 bg-white py-14">
+        <div className="m-auto w-full max-w-90">
+          {/* Logo khusus HP/tablet: panel branding (tempat logo semula) disembunyikan di <lg */}
+          <img
+            src={logo}
+            alt="meeThink"
+            className="mx-auto mb-8 block h-auto w-[130px] lg:hidden"
+          />
           <h2 className="m-0 text-center text-4xl font-bold leading-tight text-black">
             Verifikasi Berhasil
           </h2>
