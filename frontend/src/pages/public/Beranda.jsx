@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Icon as IconifyIcon } from "@iconify/react";
 import heroImage from "../../assets/img/tentang-hero.png";
+import aboutImage from "../../assets/img/foto-beranda.jpeg";
 import { apiRequest } from "../../context/api.js";
 import { formatPrice } from "../../data/rooms.js";
 import { urlGambarDrive } from "../../utils/urlGambar.js";
@@ -28,7 +29,7 @@ const SECTION = "w-full py-16 sm:py-24";
 // otomatis tampil kotak placeholder, halaman tidak error.
 const IMG = {
   hero: heroImage,
-  about: "/images/tentang-kami.jpg",
+  about: aboutImage,
   individual: "/images/ruang-individual.jpg",
   cta: "/images/cta-tentang-kami.jpg",
 };
