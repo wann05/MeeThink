@@ -4,6 +4,10 @@ import { Icon } from "@iconify/react";
 import QRCode from "react-qr-code";
 import { useAuth } from "../../context/authContext.js";
 import tiketGagalImage from "../../assets/img/tiket-gagal.png";
+import {
+  usePopupTransition,
+  useRetainedValue,
+} from "../../utils/usePopupTransition.js";
 
 const NAMA_BULAN = [
   "Januari",
@@ -214,8 +218,12 @@ function EmptyState({ icon, title, description }) {
   );
 }
 
-function QrModal({ booking, onClose }) {
+function QrModal({ booking: bookingInput, open = true, onClose }) {
+  const booking = useRetainedValue(bookingInput);
+  const { mounted, visible } = usePopupTransition(open);
+
   useEffect(() => {
+    if (!open) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === "Escape") onClose();
     };
@@ -228,11 +236,15 @@ function QrModal({ booking, onClose }) {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose]);
+  }, [open, onClose]);
+
+  if (!mounted || !booking) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -241,7 +253,9 @@ function QrModal({ booking, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={`QR Code ${booking.ruangan}`}
-        className="max-h-[calc(100vh-2rem)] w-full max-w-sm overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-left"
+        className={`max-h-[calc(100vh-2rem)] w-full max-w-sm overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-left transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -561,9 +575,11 @@ export default function Dashboard() {
         </>
       )}
 
-      {qrTarget && (
-        <QrModal booking={qrTarget} onClose={() => setQrTarget(null)} />
-      )}
+      <QrModal
+        booking={qrTarget}
+        open={Boolean(qrTarget)}
+        onClose={() => setQrTarget(null)}
+      />
     </section>
   );
 }

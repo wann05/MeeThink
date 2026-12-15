@@ -13,7 +13,7 @@ import {
 const router = Router();
 const publicRouter = Router();
 
-publicRouter.get("/", getAllPublic);
+publicRouter.get("/", authRequired, getAllPublic);
 
 router.use(authRequired, adminOnly);
 

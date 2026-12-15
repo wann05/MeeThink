@@ -261,7 +261,7 @@ export default function DropdownSelect({
         <Icon
           icon="lucide:chevron-down"
           aria-hidden="true"
-          className={`h-4 w-4 shrink-0 text-black/40 transition-transform duration-200 ease-out ${
+          className={`h-4 w-4 shrink-0 text-black/40 transition-transform duration-300 ease-in-out ${
             open ? "rotate-180" : ""
           }`}
         />

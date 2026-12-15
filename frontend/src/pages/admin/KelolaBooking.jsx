@@ -4,6 +4,11 @@ import jsQR from "jsqr";
 import { useAuth } from "../../context/authContext.js";
 import FilterSelect from "../../components/cummon/DropdownSelect.jsx";
 import tiketKosongImage from "../../assets/img/tiket-kosong.png";
+import {
+  usePopupTransition,
+  useRetainedValue,
+} from "../../utils/usePopupTransition.js";
+import checkInImage from "../../assets/img/check-in.png";
 
 const STATUS_OPTIONS = [
   "Semua Status",
@@ -155,6 +160,8 @@ function AdminModal({
   width = "max-w-2xl",
   children,
 }) {
+  const { mounted, visible } = usePopupTransition(open);
+
   useEffect(() => {
     if (!open) return undefined;
     const handleKeyDown = (event) => {
@@ -169,15 +176,21 @@ function AdminModal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center sm:p-6">
+    <div
+      className={`fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 transition-opacity duration-200 sm:items-center sm:p-6 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`my-auto flex max-h-[90vh] w-full ${width} flex-col overflow-hidden rounded-2xl border border-black/10 bg-white`}
+        className={`my-auto flex max-h-[90vh] w-full ${width} flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-black/10 px-5 py-4 sm:px-6">
           <div>
@@ -205,7 +218,7 @@ function AdminModal({
   );
 }
 
-function QrScannerModal({ onClose, onScan }) {
+function QrScannerModal({ open = true, onClose, onScan }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -221,6 +234,8 @@ function QrScannerModal({ onClose, onScan }) {
   }, [onScan]);
 
   useEffect(() => {
+    if (!open) return undefined;
+
     let cancelled = false;
     let intervalId = null;
 
@@ -311,7 +326,7 @@ function QrScannerModal({ onClose, onScan }) {
       if (stream) stream.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     };
-  }, [attempt]);
+  }, [attempt, open]);
 
   const handleRetry = () => {
     processedRef.current = false;
@@ -321,9 +336,71 @@ function QrScannerModal({ onClose, onScan }) {
     setAttempt((current) => current + 1);
   };
 
+  useEffect(() => {
+    if (!open || state !== "success") return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, state, onClose]);
+
+  const { mounted: successMounted, visible: successVisible } =
+    usePopupTransition(open && state === "success");
+
+  if (state === "success" && successMounted) {
+    return (
+      <div
+        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+          successVisible ? "opacity-100" : "opacity-0"
+        }`}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Check-in Berhasil"
+          className={`relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-center transition-all duration-200 ${
+            successVisible
+              ? "translate-y-0 scale-100 opacity-100"
+              : "translate-y-2 scale-[.98] opacity-0"
+          }`}
+        >
+          <img
+            src={checkInImage}
+            alt=""
+            draggable="false"
+            className="mx-auto h-auto w-48"
+          />
+          <h2 className="m-0 mt-2 text-xl font-bold leading-[1.3] tracking-tight text-black">
+            Check-in Berhasil
+          </h2>
+          <p className="mt-2 text-sm font-medium leading-[1.6] text-black/50">
+            Check-in berhasil untuk{" "}
+            <span className="font-bold text-black">
+              {successInfo?.bookingCode || successInfo?.id || "tiket ini"}
+            </span>
+            {successInfo?.nama ? ` atas nama ${successInfo.nama}` : ""}
+          </p>
+          <div className="mt-6 flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex flex-1 items-center justify-center rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <AdminModal
-      open
+      open={open}
       width="max-w-md"
       title="Check-in QR"
       description="Pindai QR Code tiket pengguna"
@@ -363,17 +440,6 @@ function QrScannerModal({ onClose, onScan }) {
                   />
                   <p className="text-[13px] font-medium">
                     Memeriksa tiket...
-                  </p>
-                </>
-              ) : state === "success" ? (
-                <>
-                  <Icon icon="lucide:check-circle-2" className="h-7 w-7 text-emerald-400" />
-                  <p className="text-[13px] font-medium leading-[1.5]">
-                    Check-in berhasil untuk{" "}
-                    <span className="font-bold">
-                      {successInfo?.bookingCode || successInfo?.id || "tiket ini"}
-                    </span>
-                    {successInfo?.nama ? ` atas nama ${successInfo.nama}` : ""}
                   </p>
                 </>
               ) : (
@@ -424,10 +490,13 @@ function DetailItem({ label, children }) {
   );
 }
 
-function BookingDetail({ ticket, onClose }) {
+function BookingDetail({ ticket: ticketInput, open = true, onClose }) {
+  const ticket = useRetainedValue(ticketInput);
+  if (!ticket) return null;
+
   return (
     <AdminModal
-      open
+      open={open}
       title="Detail Booking"
       description={ticket.id}
       onClose={onClose}
@@ -493,10 +562,20 @@ function BookingDetail({ ticket, onClose }) {
   );
 }
 
-function CheckInDialog({ ticket, onConfirm, onCancel, loading = false, error = "" }) {
+function CheckInDialog({
+  ticket: ticketInput,
+  open = true,
+  onConfirm,
+  onCancel,
+  loading = false,
+  error = "",
+}) {
+  const ticket = useRetainedValue(ticketInput);
+  if (!ticket) return null;
+
   return (
     <AdminModal
-      open
+      open={open}
       width="max-w-lg"
       title="Konfirmasi Check-in"
       description="Check-in manual tanpa memindai QR Code"
@@ -565,6 +644,7 @@ export default function KelolaBooking() {
   const [page, setPage] = useState(1);
 
   const [qrOpen, setQrOpen] = useState(false);
+  const [qrSession, setQrSession] = useState(0);
   const [detailTarget, setDetailTarget] = useState(null);
   const [checkInTarget, setCheckInTarget] = useState(null);
   const [checkInLoading, setCheckInLoading] = useState(false);
@@ -717,7 +797,10 @@ export default function KelolaBooking() {
         </div>
         <button
           type="button"
-          onClick={() => setQrOpen(true)}
+          onClick={() => {
+            setQrSession((s) => s + 1);
+            setQrOpen(true);
+          }}
           className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple"
         >
           <Icon icon="lucide:scan-line" className="h-4 w-4" />
@@ -994,26 +1077,27 @@ export default function KelolaBooking() {
         )}
       </section>
 
-      {qrOpen && (
-        <QrScannerModal onClose={() => setQrOpen(false)} onScan={handleQrScan} />
-      )}
+      <QrScannerModal
+        key={qrSession}
+        open={qrOpen}
+        onClose={() => setQrOpen(false)}
+        onScan={handleQrScan}
+      />
 
-      {detailTarget && (
-        <BookingDetail
-          ticket={detailTarget}
-          onClose={() => setDetailTarget(null)}
-        />
-      )}
+      <BookingDetail
+        ticket={detailTarget}
+        open={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+      />
 
-      {checkInTarget && (
-        <CheckInDialog
-          ticket={checkInTarget}
-          onConfirm={handleConfirmCheckIn}
-          onCancel={() => setCheckInTarget(null)}
-          loading={checkInLoading}
-          error={checkInError}
-        />
-      )}
+      <CheckInDialog
+        ticket={checkInTarget}
+        open={Boolean(checkInTarget)}
+        onConfirm={handleConfirmCheckIn}
+        onCancel={() => setCheckInTarget(null)}
+        loading={checkInLoading}
+        error={checkInError}
+      />
     </section>
   );
 }

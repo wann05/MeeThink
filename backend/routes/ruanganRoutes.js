@@ -20,9 +20,12 @@ import {
 const router = Router();
 const publicRouter = Router();
 
-publicRouter.get("/catatan-reservasi", getCatatanReservasi);
+// Daftar/detail ruangan tetap publik untuk Beranda, Ruangan, dan Detail
+// Ruangan. Ketersediaan & catatan reservasi hanya dipakai halaman booking
+// (wajib login), jadi keduanya dikunci.
+publicRouter.get("/catatan-reservasi", authRequired, getCatatanReservasi);
 publicRouter.get("/", getAll);
-publicRouter.get("/:id/ketersediaan", getKetersediaan);
+publicRouter.get("/:id/ketersediaan", authRequired, getKetersediaan);
 publicRouter.get("/:id", getById);
 
 router.use(authRequired, adminOnly);

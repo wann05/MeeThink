@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
+import logoutImage from "../../assets/img/logout.png";
+import hapusAkunImage from "../../assets/img/hapus-akun.png";
+import { usePopupTransition } from "../../utils/usePopupTransition.js";
 
 const INPUT_CLASS =
   "w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm font-medium text-black outline-none transition-colors placeholder:text-black/25 focus:ring-2 focus:ring-primary/20";
@@ -12,22 +15,26 @@ const BUTTON_PRIMARY =
 const BUTTON_SECONDARY =
   "inline-flex w-full items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
 
-const BUTTON_DANGER =
-  "inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
+function Modal({ title, description, open = true, onClose, children }) {
+  const { mounted, visible } = usePopupTransition(open);
 
-function Modal({ title, description, onClose, children }) {
   useEffect(() => {
+    if (!open) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === "Escape") onClose();
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [open, onClose]);
+
+  if (!mounted) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -36,7 +43,9 @@ function Modal({ title, description, onClose, children }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="pengaturan-modal-title"
-        className="max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-left"
+        className={`max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-left transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -200,7 +209,7 @@ function PasswordField({
   );
 }
 
-function PasswordModal({ onClose, authFetch, onForgotPassword }) {
+function PasswordModal({ open = true, onClose, authFetch, onForgotPassword }) {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -263,6 +272,7 @@ function PasswordModal({ onClose, authFetch, onForgotPassword }) {
 
   return (
     <Modal
+      open={open}
       title="Ubah Password"
       description="Ganti password akun untuk menjaga keamanan akunmu."
       onClose={onClose}
@@ -344,7 +354,7 @@ function PasswordModal({ onClose, authFetch, onForgotPassword }) {
   );
 }
 
-function EmailModal({ onClose, currentEmail, authFetch, onEmailChanged }) {
+function EmailModal({ open = true, onClose, currentEmail, authFetch, onEmailChanged }) {
   const [step, setStep] = useState("request");
   const [newEmail, setNewEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -429,6 +439,7 @@ function EmailModal({ onClose, currentEmail, authFetch, onEmailChanged }) {
 
   return (
     <Modal
+      open={open}
       title="Ubah Email"
       description="Perbarui alamat email yang terhubung dengan akunmu."
       onClose={onClose}
@@ -526,9 +537,9 @@ function EmailModal({ onClose, currentEmail, authFetch, onEmailChanged }) {
   );
 }
 
-function HelpModal({ onClose }) {
+function HelpModal({ open = true, onClose }) {
   return (
-    <Modal title="Pusat Bantuan" onClose={onClose}>
+    <Modal open={open} title="Pusat Bantuan" onClose={onClose}>
       <p className="text-sm font-medium leading-[1.6] text-black/70">
         Berikut panduan singkat menggunakan meeThink. Halaman bantuan lengkap
         akan tersedia di luar website ini.
@@ -580,72 +591,145 @@ function HelpModal({ onClose }) {
   );
 }
 
-function LogoutModal({ onClose, onConfirm, loading }) {
+// Popup konfirmasi tengah: gambar di tengah, judul + teks di bawahnya,
+// lalu tombol Batal/Konfirmasi sebaris yang masing-masing selebar
+// setengah popup. Dipakai bergantian untuk konfirmasi lain (hapus akun,
+// dll.) dengan gambar/judul/pesan berbeda.
+function ConfirmationModal({
+  image,
+  imageAlt = "",
+  title,
+  message,
+  confirmLabel,
+  cancelLabel = "Batal",
+  danger = false,
+  onClose,
+  onConfirm,
+  loading = false,
+  error = "",
+  open = true,
+}) {
+  const { mounted, visible } = usePopupTransition(open);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
+  const confirmClass = danger
+    ? "inline-flex flex-1 items-center justify-center rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-60"
+    : "inline-flex flex-1 items-center justify-center rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60";
+
+  if (!mounted) return null;
+
   return (
-    <Modal
-      title="Logout"
-      description="Apakah kamu yakin ingin keluar dari akun?"
-      onClose={onClose}
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={loading}
-          className={BUTTON_SECONDARY}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pengaturan-modal-title"
+        className={`relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-center transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
+      >
+        {image && (
+          <img
+            src={image}
+            alt={imageAlt}
+            className="mx-auto h-auto w-48"
+            draggable="false"
+          />
+        )}
+
+        <h2
+          id="pengaturan-modal-title"
+          className="m-0 mt-2 text-xl font-bold leading-[1.3] tracking-tight text-black"
         >
-          Batal
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={loading}
-          className={BUTTON_PRIMARY}
-        >
-          {loading ? "Memproses..." : "Logout"}
-        </button>
+          {title}
+        </h2>
+
+        <p className="mt-2 text-sm font-medium leading-[1.6] text-black/50">
+          {message}
+        </p>
+
+        {error && (
+          <div className="mt-4">
+            <ErrorMessage>{error}</ErrorMessage>
+          </div>
+        )}
+
+        <div className="mt-6 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="inline-flex flex-1 items-center justify-center rounded-full border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={loading}
+            className={confirmClass}
+          >
+            {loading ? "Memproses..." : confirmLabel}
+          </button>
+        </div>
       </div>
-    </Modal>
+    </div>
   );
 }
 
-function DeleteAccountModal({ onClose, onConfirm, loading, error }) {
+function LogoutModal({ open = true, onClose, onConfirm, loading }) {
   return (
-    <Modal title="Hapus Akun" onClose={onClose}>
-      <p className="text-sm font-medium leading-[1.6] text-black/70">
-        Penghapusan akun bersifat permanen dan tidak dapat dibatalkan. Seluruh
-        informasi yang terkait dengan akunmu akan ikut terhapus.
-      </p>
+    <ConfirmationModal
+      open={open}
+      image={logoutImage}
+      title="Logout Account"
+      message="Apakah kamu yakin ingin keluar dari akun?"
+      confirmLabel="Logout"
+      onClose={onClose}
+      onConfirm={onConfirm}
+      loading={loading}
+    />
+  );
+}
 
-      <p className="mt-4 rounded-lg border border-red-600/20 bg-red-50 px-3.5 py-2.5 text-sm font-medium leading-[1.5] text-red-700">
-        Pastikan kamu benar-benar yakin sebelum melanjutkan tindakan ini.
-      </p>
-
-      {error && (
-        <div className="mt-4">
-          <ErrorMessage>{error}</ErrorMessage>
-        </div>
-      )}
-
-      <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={loading}
-          className={BUTTON_SECONDARY}
-        >
-          Batal
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={loading}
-          className={BUTTON_DANGER}
-        >
-          {loading ? "Memproses..." : "Hapus Akun"}
-        </button>
-      </div>
-    </Modal>
+function DeleteAccountModal({ open = true, onClose, onConfirm, loading, error }) {
+  return (
+    <ConfirmationModal
+      open={open}
+      image={hapusAkunImage}
+      title="Hapus Akun"
+      message={
+        <>
+          Penghapusan akun bersifat permanen dan tidak dapat dibatalkan.
+          Seluruh informasi yang terkait dengan akunmu akan ikut terhapus.{" "}
+          <span className="font-semibold text-red-700">
+            Pastikan kamu benar-benar yakin sebelum melanjutkan tindakan ini.
+          </span>
+        </>
+      }
+      confirmLabel="Hapus Akun"
+      danger
+      onClose={onClose}
+      onConfirm={onConfirm}
+      loading={loading}
+      error={error}
+    />
   );
 }
 
@@ -705,6 +789,7 @@ export default function Pengaturan() {
   const navigate = useNavigate();
   const { user, logout, authFetch, refreshSession } = useAuth();
   const [activeModal, setActiveModal] = useState(null);
+  const [modalSession, setModalSession] = useState(0);
   const [notice, setNotice] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -713,6 +798,7 @@ export default function Pengaturan() {
   const currentEmail = user?.email || "-";
 
   const openModal = (modal) => {
+    setModalSession((s) => s + 1);
     setNotice("");
     setDeleteError("");
     setActiveModal(modal);
@@ -827,37 +913,35 @@ export default function Pengaturan() {
         </SettingGroup>
       </div>
 
-      {activeModal === "password" && (
-        <PasswordModal
-          onClose={closeModal}
-          authFetch={authFetch}
-          onForgotPassword={handleForgotPassword}
-        />
-      )}
-      {activeModal === "email" && (
-        <EmailModal
-          onClose={closeModal}
-          currentEmail={currentEmail}
-          authFetch={authFetch}
-          onEmailChanged={handleEmailChanged}
-        />
-      )}
-      {activeModal === "help" && <HelpModal onClose={closeModal} />}
-      {activeModal === "logout" && (
-        <LogoutModal
-          onClose={closeModal}
-          onConfirm={handleLogout}
-          loading={loggingOut}
-        />
-      )}
-      {activeModal === "delete" && (
-        <DeleteAccountModal
-          onClose={closeModal}
-          onConfirm={handleDeleteAccount}
-          loading={deletingAccount}
-          error={deleteError}
-        />
-      )}
+      <PasswordModal
+        key={modalSession}
+        open={activeModal === "password"}
+        onClose={closeModal}
+        authFetch={authFetch}
+        onForgotPassword={handleForgotPassword}
+      />
+      <EmailModal
+        key={modalSession}
+        open={activeModal === "email"}
+        onClose={closeModal}
+        currentEmail={currentEmail}
+        authFetch={authFetch}
+        onEmailChanged={handleEmailChanged}
+      />
+      <HelpModal open={activeModal === "help"} onClose={closeModal} />
+      <LogoutModal
+        open={activeModal === "logout"}
+        onClose={closeModal}
+        onConfirm={handleLogout}
+        loading={loggingOut}
+      />
+      <DeleteAccountModal
+        open={activeModal === "delete"}
+        onClose={closeModal}
+        onConfirm={handleDeleteAccount}
+        loading={deletingAccount}
+        error={deleteError}
+      />
     </section>
   );
 }

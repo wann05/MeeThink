@@ -3,6 +3,10 @@ import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
 import DropdownSelect from "../../components/cummon/DropdownSelect.jsx";
 import transaksiKosongImage from "../../assets/img/transaksi-kosong.png";
+import {
+  usePopupTransition,
+  useRetainedValue,
+} from "../../utils/usePopupTransition.js";
 
 const PER_PAGE = 10;
 
@@ -144,8 +148,11 @@ function FilterSelect(props) {
   return <DropdownSelect {...props} triggerClassName={INPUT_CLASS} />;
 }
 
-function Modal({ title, description, onClose, children }) {
+function Modal({ title, description, open = true, onClose, children }) {
+  const { mounted, visible } = usePopupTransition(open);
+
   useEffect(() => {
+    if (!open) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === "Escape") onClose();
     };
@@ -157,11 +164,15 @@ function Modal({ title, description, onClose, children }) {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose]);
+  }, [open, onClose]);
+
+  if (!mounted) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -170,7 +181,9 @@ function Modal({ title, description, onClose, children }) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-left"
+        className={`max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-left transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -210,11 +223,15 @@ function InfoRow({ label, value }) {
   );
 }
 
-function TransactionDetail({ transaction, onClose }) {
+function TransactionDetail({ transaction: transactionInput, open = true, onClose }) {
+  const transaction = useRetainedValue(transactionInput);
+  if (!transaction) return null;
+
   const isBooking = transaction.jenis === "Booking Ruangan";
 
   return (
     <Modal
+      open={open}
       title="Detail Transaksi"
       description={transaction.id}
       onClose={onClose}
@@ -733,12 +750,11 @@ export default function RiwayatTransaksi() {
         )}
       </section>
 
-      {detailTarget && (
-        <TransactionDetail
-          transaction={detailTarget}
-          onClose={() => setDetailTarget(null)}
-        />
-      )}
+      <TransactionDetail
+        transaction={detailTarget}
+        open={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+      />
     </section>
   );
 }

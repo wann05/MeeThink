@@ -59,6 +59,20 @@ export function ProtectedRoute({ role: expectedRole, children }) {
   return <Navigate to="/" replace />;
 }
 
+// Halaman bersama (booking) yang wajib login untuk role apa pun
+// (user/admin). Satu-satunya halaman tanpa login adalah Beranda (/),
+// Ruangan (/ruangan), Detail Ruangan (/ruangan/:id), dan Kontak (/kontak)
+// — plus halaman alur auth itu sendiri (login/register/lupa kata sandi/
+// verifikasi) yang memang harus bisa diakses sebelum login.
+export function AuthRequiredRoute({ children }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  return children;
+}
+
 export function GuestRoute({ children }) {
   const { user, loading } = useAuth();
 
@@ -125,8 +139,22 @@ createRoot(document.getElementById("root")).render(
             <Route path="/" element={<Beranda />} />
             <Route path="/ruangan" element={<Ruangan />} />
             <Route path="/ruangan/:id" element={<DetailRuangan />} />
-            <Route path="/ruangan/:id/pesan" element={<DetailPesanan />} />
-            <Route path="/ruangan/:id/tinjauan" element={<TinjauanPesanan />} />
+            <Route
+              path="/ruangan/:id/pesan"
+              element={
+                <AuthRequiredRoute>
+                  <DetailPesanan />
+                </AuthRequiredRoute>
+              }
+            />
+            <Route
+              path="/ruangan/:id/tinjauan"
+              element={
+                <AuthRequiredRoute>
+                  <TinjauanPesanan />
+                </AuthRequiredRoute>
+              }
+            />
             <Route path="/kontak" element={<Kontak />} />
             <Route
               path="/tentang-kami"
@@ -160,10 +188,21 @@ createRoot(document.getElementById("root")).render(
               </GuestRoute>
             }
           />
-          <Route path="/metode-pembayaran" element={<MetodePembayaran />} />
+          <Route
+            path="/metode-pembayaran"
+            element={
+              <AuthRequiredRoute>
+                <MetodePembayaran />
+              </AuthRequiredRoute>
+            }
+          />
           <Route
             path="/ruangan/:id/metode-pembayaran"
-            element={<MetodePembayaran />}
+            element={
+              <AuthRequiredRoute>
+                <MetodePembayaran />
+              </AuthRequiredRoute>
+            }
           />
 
           <Route

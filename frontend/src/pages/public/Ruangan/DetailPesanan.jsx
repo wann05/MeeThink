@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { apiRequest } from "../../../context/api.js";
+import { useAuth } from "../../../context/authContext.js";
+import { usePopupTransition } from "../../../utils/usePopupTransition.js";
 import { formatPrice } from "../../../data/rooms.js";
 import DenahRuangan from "./DenahRuangan.jsx";
 
@@ -194,6 +196,7 @@ function isPastHourOnDate(date, time) {
 
 function DatePicker({ value, onChange }) {
   const [open, setOpen] = useState(false);
+  const { mounted, visible } = usePopupTransition(open);
   const containerRef = useRef(null);
   const today = startOfDay(new Date());
   const selectedDate = value ? startOfDay(value) : today;
@@ -276,12 +279,18 @@ function DatePicker({ value, onChange }) {
         </span>
         <Icon
           icon="lucide:chevron-down"
-          className="h-4 w-4 shrink-0 text-gray-400"
+          className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-300 ease-in-out ${
+            open ? "rotate-180" : ""
+          }`}
         />
       </button>
 
-      {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-[300px] rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      {mounted && (
+        <div
+          className={`absolute left-0 top-full z-50 mt-2 w-[300px] rounded-xl border border-gray-200 bg-white p-4 shadow-sm ${
+            visible ? "dropdown-panel-in" : "dropdown-panel-out pointer-events-none"
+          }`}
+        >
           <div className="mb-3 flex items-center justify-between">
             <button
               type="button"
@@ -364,6 +373,7 @@ function DatePicker({ value, onChange }) {
 
 function HourDropdown({ ariaLabel, value, onChange, isOptionDisabled }) {
   const [open, setOpen] = useState(false);
+  const { mounted, visible } = usePopupTransition(open);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const containerRef = useRef(null);
   const listRef = useRef(null);
@@ -477,28 +487,23 @@ function HourDropdown({ ariaLabel, value, onChange, isOptionDisabled }) {
         <span>{formatHourLabel(value)}</span>
         <Icon
           icon="lucide:chevron-down"
-          className={`h-4 w-4 shrink-0 transition-transform duration-150 ${open ? "rotate-180 text-[#5B3FD9]" : "text-[#5B3FD9]/60"
+          className={`h-4 w-4 shrink-0 transition-transform duration-300 ease-in-out ${open ? "rotate-180 text-[#5B3FD9]" : "text-[#5B3FD9]/60"
             }`}
         />
       </button>
 
-      {open && (
+      {mounted && (
         <div
           ref={listRef}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute left-0 right-0 top-full z-50 mt-2 max-h-60 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg shadow-[#5B3FD9]/10 [scrollbar-width:thin]"
+          className={`absolute left-0 right-0 top-full z-50 mt-2 max-h-60 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg shadow-[#5B3FD9]/10 [scrollbar-width:thin] ${
+            visible ? "dropdown-panel-in" : "dropdown-panel-out pointer-events-none"
+          }`}
           style={{
-            animation: "hourDropdownIn 150ms ease-out",
             scrollbarColor: "rgba(91, 63, 217, 0.35) transparent",
           }}
         >
-          <style>
-            {`@keyframes hourDropdownIn {
-              from { opacity: 0; transform: translateY(-4px); }
-              to { opacity: 1; transform: translateY(0); }
-            }`}
-          </style>
           {HOUR_OPTIONS.map((time, index) => {
             const disabled = isDisabled(time);
             const selected = time === value;
@@ -670,6 +675,7 @@ export default function DetailPesanan() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const { authFetch } = useAuth();
   const roomFromState = location.state?.room ?? null;
 
   const [room, setRoom] = useState(roomFromState);
@@ -729,7 +735,7 @@ export default function DetailPesanan() {
           startTime,
           endTime,
         });
-        const response = await apiRequest(
+        const response = await authFetch(
           `/ruangan/${room.id}/ketersediaan?${params.toString()}`,
         );
         const data = response?.data ?? response;
@@ -747,14 +753,14 @@ export default function DetailPesanan() {
     return () => {
       active = false;
     };
-  }, [room?.id, date, startTime, endTime]);
+  }, [room?.id, date, startTime, endTime, authFetch]);
 
   useEffect(() => {
     let active = true;
 
     async function loadCatatan() {
       try {
-        const response = await apiRequest("/ruangan/catatan-reservasi");
+        const response = await authFetch("/ruangan/catatan-reservasi");
         const data = response?.data ?? response;
         if (!active) return;
         setCatatanReservasi({
@@ -771,7 +777,7 @@ export default function DetailPesanan() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authFetch]);
 
   if (!room && loadingRoom) {
     return (

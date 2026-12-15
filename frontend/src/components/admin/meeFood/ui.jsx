@@ -4,6 +4,7 @@ import {
   urlGambarDrive,
   urlGambarLangsungDrive,
 } from "../../../utils/urlGambar.js";
+import { usePopupTransition } from "../../../utils/usePopupTransition.js";
 
 export const fieldClass =
   "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
@@ -22,6 +23,9 @@ const MENU_BADGE_STYLES = {
 const ORDER_BADGE_STYLES = {
   "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
   Selesai: "bg-emerald-50 text-emerald-700",
+  Kadaluwarsa: "bg-red-50 text-red-600",
+  Gagal: "bg-red-50 text-red-600",
+  Dibatalkan: "bg-red-50 text-red-600",
 };
 
 const MENU_PLACEHOLDER_ICONS = {
@@ -105,6 +109,8 @@ export function AdminModal({
   width = "max-w-2xl",
   children,
 }) {
+  const { mounted, visible } = usePopupTransition(open);
+
   useEffect(() => {
     if (!open) return undefined;
     const handleKeyDown = (event) => {
@@ -119,15 +125,21 @@ export function AdminModal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center sm:p-6">
+    <div
+      className={`fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 transition-opacity duration-200 sm:items-center sm:p-6 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`my-auto flex max-h-[90vh] w-full ${width} flex-col overflow-hidden rounded-2xl border border-black/10 bg-white`}
+        className={`my-auto flex max-h-[90vh] w-full ${width} flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-black/10 px-5 py-4 sm:px-6">
           <div>

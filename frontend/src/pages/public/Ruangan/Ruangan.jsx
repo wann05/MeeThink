@@ -288,12 +288,21 @@ function RoomFilter({
             <span>Kategori</span>
             <Icon
               icon="lucide:chevron-down"
-              className={`h-4 w-4 text-gray-500 transition-transform ${
+              className={`h-4 w-4 text-gray-500 transition-transform duration-300 ease-in-out ${
                 kategoriOpen ? "rotate-180" : ""
               }`}
             />
           </button>
-          {kategoriOpen && (
+          <div
+            className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+              kategoriOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+            }`}
+          >
+            <div
+              className={`min-h-0 overflow-hidden transition-all duration-300 ease-in-out ${
+                kategoriOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
+              }`}
+            >
             <div className="flex flex-wrap gap-2 p-4 m-1 mt-0 mb-1 bg-white rounded-xl">
               {kategoriOptions.map((option) => {
                 const active = kategori === option;
@@ -314,7 +323,8 @@ function RoomFilter({
                 );
               })}
             </div>
-          )}
+            </div>
+          </div>
         </div>
 
         {/* d. Panel Kapasitas */}
@@ -328,12 +338,21 @@ function RoomFilter({
             <span>Kapasitas</span>
             <Icon
               icon="lucide:chevron-down"
-              className={`h-4 w-4 text-gray-500 transition-transform ${
+              className={`h-4 w-4 text-gray-500 transition-transform duration-300 ease-in-out ${
                 kapasitasOpen ? "rotate-180" : ""
               }`}
             />
           </button>
-          {kapasitasOpen && (
+          <div
+            className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+              kapasitasOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+            }`}
+          >
+            <div
+              className={`min-h-0 overflow-hidden transition-all duration-300 ease-in-out ${
+                kapasitasOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
+              }`}
+            >
             <div className="p-4 m-1 mt-0 mb-1 bg-white rounded-xl">
               {/* Slider dua handle */}
               <div className="relative mt-3 h-5">
@@ -409,7 +428,8 @@ function RoomFilter({
                 />
               </div>
             </div>
-          )}
+            </div>
+          </div>
         </div>
 
         {/* e. Panel Fasilitas */}
@@ -423,12 +443,21 @@ function RoomFilter({
             <span>Fasilitas</span>
             <Icon
               icon="lucide:chevron-down"
-              className={`h-4 w-4 text-gray-500 transition-transform ${
+              className={`h-4 w-4 text-gray-500 transition-transform duration-300 ease-in-out ${
                 fasilitasOpen ? "rotate-180" : ""
               }`}
             />
           </button>
-          {fasilitasOpen && (
+          <div
+            className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+              fasilitasOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+            }`}
+          >
+            <div
+              className={`min-h-0 overflow-hidden transition-all duration-300 ease-in-out ${
+                fasilitasOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
+              }`}
+            >
             <div className="space-y-2.5 p-4 m-1 mt-0 mb-1 bg-white rounded-xl">
               {fasilitasOptions.length === 0 ? (
                 <p className="text-sm text-gray-500">Belum ada fasilitas.</p>
@@ -463,7 +492,8 @@ function RoomFilter({
                 })
               )}
             </div>
-          )}
+            </div>
+          </div>
         </div>
       </div>
     </aside>
@@ -524,26 +554,33 @@ function RoomCard({ room, onOpen }) {
               : `${room.kapasitasMin}-${room.kapasitasMax} orang`}
           </p>
 
-          {/* Baris 4 kotak kecil ikon fasilitas */}
+          {/* Baris ikon fasilitas: satu baris, bisa digeser horizontal bila
+              melebihi lebar card; tepi kanan memudar sebagai penanda. */}
           {room.fasilitasDetail.length > 0 && (
-            <div className="flex items-center gap-2.5">
-              {room.fasilitasDetail.slice(0, 4).map((facility) => (
-                <span
-                  key={`${facility.id}-${facility.name}`}
-                  title={facility.name}
-                  aria-label={facility.name}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#2D1F7A]"
-                >
-                  <Icon
-                    icon={
-                      facility.icon?.includes(":")
-                        ? facility.icon
-                        : "lucide:check"
-                    }
-                    className="h-[18px] w-[18px]"
-                  />
-                </span>
-              ))}
+            <div className="relative">
+              <div className="flex items-center gap-2.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {room.fasilitasDetail.map((facility) => (
+                  <span
+                    key={`${facility.id}-${facility.name}`}
+                    title={facility.name}
+                    aria-label={facility.name}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#2D1F7A]"
+                  >
+                    <Icon
+                      icon={
+                        facility.icon?.includes(":")
+                          ? facility.icon
+                          : "lucide:check"
+                      }
+                      className="h-[18px] w-[18px]"
+                    />
+                  </span>
+                ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+              />
             </div>
           )}
 

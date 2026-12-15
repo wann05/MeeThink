@@ -55,6 +55,16 @@ export const updateMenu = async (id, data, client = pool) => {
   return rows[0];
 };
 
+export const countMenuAktifByFileIdFoto = async (fileId, excludeId) => {
+  const { rows } = await pool.query(
+    `SELECT count(*)::int AS total
+     FROM menu
+     WHERE deleted_at IS NULL AND id <> $2 AND photo_url LIKE '%' || $1 || '%'`,
+    [fileId, excludeId],
+  );
+  return rows[0]?.total ?? 0;
+};
+
 export const softDeleteMenu = async (id, client = pool) => {
   const { rows } = await client.query(
     `UPDATE menu

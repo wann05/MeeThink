@@ -16,6 +16,9 @@ import {
 } from "../utils/midtrans.js";
 
 const EXPIRY_MINUTES = 15;
+// Pesanan MeeFood non-tunai (QRIS) hanya berlaku 10 menit untuk dibayar;
+// lewat itu pesanan kedaluwarsa. Cash tidak punya batas waktu.
+const MEEFOOD_EXPIRY_MINUTES = 10;
 const ID_PATTERN = /^\d+$/;
 const KODE_UNIT_PATTERN = /^[A-Z0-9-]+$/;
 
@@ -520,6 +523,7 @@ function formatAdminTransaksi(row) {
 
 export async function ambilSemuaTransaksiAdmin() {
   const rows = await Pembayaran.findAllTransaksiForAdmin();
+  await kedaluwarsakanTransaksiMeefood(rows);
   return rows.map(formatAdminTransaksi);
 }
 
@@ -565,8 +569,45 @@ function formatAdminMeefoodTransaksi(row) {
   };
 }
 
+// Pesanan MeeFood non-tunai yang melewati expires_at tanpa dibayar
+// ditandai kadaluwarsa secara lokal (tanpa menunggu notifikasi Midtrans
+// yang bisa saja terlewat). Baris diubah langsung agar hasil format
+// pada pemanggil ikut benar tanpa query ulang. Cash tidak pernah
+// kedaluwarsa (expires_at selalu null).
+async function kedaluwarsakanTransaksiMeefoodJikaLewatBatas(row) {
+  if (!row || row.type !== "meefood") return false;
+  if (row.payment_status !== "menunggu_pembayaran") return false;
+  if (row.payment_channel === "cash" || row.payment_type === "cash") return false;
+  if (!row.expires_at) return false;
+  if (new Date(row.expires_at).getTime() > Date.now()) return false;
+
+  await Pembayaran.updateTransaksiStatus(row.id, {
+    paymentStatus: "kadaluwarsa",
+    notificationPayload: {
+      system_expired: true,
+      expires_at: row.expires_at,
+      kedaluwarsa_pada: new Date().toISOString(),
+    },
+  });
+  row.payment_status = "kadaluwarsa";
+  return true;
+}
+
+async function kedaluwarsakanTransaksiMeefood(rows) {
+  for (const row of rows ?? []) {
+    await kedaluwarsakanTransaksiMeefoodJikaLewatBatas(row).catch((err) => {
+      console.error(
+        "Gagal kedaluwarsakan transaksi MeeFood:",
+        row?.id,
+        err.message,
+      );
+    });
+  }
+}
+
 export async function ambilSemuaPesananMeefoodAdmin() {
   const rows = await Pembayaran.findMeefoodTransaksiForAdmin();
+  await kedaluwarsakanTransaksiMeefood(rows);
   return rows.map(formatAdminMeefoodTransaksi);
 }
 
@@ -628,7 +669,7 @@ async function chargePesananMeefoodQris({
         quantity: item.jumlah,
       })),
       customerDetails,
-      expiryMinutes: EXPIRY_MINUTES,
+      expiryMinutes: MEEFOOD_EXPIRY_MINUTES,
     });
   } catch (err) {
     await Pembayaran.updateTransaksiAfterChargeFailure(transaksiId, {
@@ -696,7 +737,9 @@ export async function buatPesananMeefood(user, payload) {
 
   const orderCode = buatKode("MF");
   const transactionCode = buatKode("TR");
-  const expiresAt = isQris ? new Date(Date.now() + EXPIRY_MINUTES * 60000) : null;
+  const expiresAt = isQris
+    ? new Date(Date.now() + MEEFOOD_EXPIRY_MINUTES * 60000)
+    : null;
 
   let created;
   const client = await pool.connect();
@@ -882,7 +925,9 @@ export async function buatPesananMeefoodUser(user, payload) {
 
     const orderCode = buatKode("MF");
     const transactionCode = buatKode("TR");
-    const expiresAt = isQris ? new Date(Date.now() + EXPIRY_MINUTES * 60000) : null;
+    const expiresAt = isQris
+      ? new Date(Date.now() + MEEFOOD_EXPIRY_MINUTES * 60000)
+      : null;
 
     const pesanan = await Pembayaran.createPesananMeefood(
       {
@@ -990,12 +1035,14 @@ export async function buatPesananMeefoodUser(user, payload) {
 export async function ambilPesananMeefoodMilik(user) {
   const userId = normalisasiId(user?.userId ?? user?.sub, "Pengguna");
   const rows = await Pembayaran.findMeefoodTransaksiByUserId(userId);
+  await kedaluwarsakanTransaksiMeefood(rows);
   return rows.map(formatAdminMeefoodTransaksi);
 }
 
 export async function ambilTransaksiMilikSaya(user) {
   const userId = normalisasiId(user?.userId ?? user?.sub, "Pengguna");
   const rows = await Pembayaran.findTransaksiByUserId(userId);
+  await kedaluwarsakanTransaksiMeefood(rows);
   return rows.map(formatAdminTransaksi);
 }
 
@@ -1054,6 +1101,8 @@ export async function ambilDashboardAdmin() {
     Pembayaran.getTotalPenggunaAktif(),
     Pembayaran.getTotalRuanganAktif(),
   ]);
+
+  await kedaluwarsakanTransaksiMeefood(transaksiRows);
 
   const totalPendapatan = transaksiRows
     .filter((row) => row.payment_status === "berhasil")
@@ -1415,7 +1464,10 @@ export async function buatChargePembayaran(user, payload) {
     transaksiSaatIni.payment_channel === channel &&
     expiresAtSaatIni &&
     expiresAtSaatIni.getTime() > Date.now() &&
-    (instructionsLama.vaNumber || instructionsLama.qrUrl || instructionsLama.deeplink)
+    (instructionsLama.vaNumber ||
+      instructionsLama.qrUrl ||
+      instructionsLama.deeplink ||
+      instructionsLama.redirectUrl)
   ) {
     return formatResponsPembayaran({
       transaksi: transaksiSaatIni,
@@ -1613,8 +1665,29 @@ export async function ambilStatusPembayaran(user, midtransOrderId) {
   }
 
   const statusMidtrans = await ambilStatusMidtrans(midtransOrderId);
+
+  // Belum ada transaksi pembayaran di Midtrans (mis. sesi Snap yang
+  // belum dipilih metode bayarnya): status lokal apa adanya (biasanya
+  // menunggu_pembayaran), bukan error. Polling/webhook akan
+  // menyinkronkan begitu pembayaran terbentuk di Midtrans.
+  if (!statusMidtrans) {
+    await kedaluwarsakanTransaksiMeefoodJikaLewatBatas(transaksi).catch(() => {});
+    return {
+      midtransOrderId: transaksi.midtrans_order_id,
+      paymentStatus: transaksi.payment_status,
+      grossAmount: Number(transaksi.amount),
+      expiresAt: transaksi.expires_at,
+      bookingId: transaksi.booking_id ? String(transaksi.booking_id) : null,
+      ticketActive: transaksi.payment_status === "berhasil",
+    };
+  }
+
   validasiNominalNotifikasi(transaksi, statusMidtrans);
   const updated = await sinkronkanStatusTransaksi(transaksi, statusMidtrans);
+
+  // Midtrans tetap sumber kebenaran untuk keberhasilan; bila Midtrans
+  // masih pending tetapi batas bayar MeeFood sudah lewat, tandai lokal.
+  await kedaluwarsakanTransaksiMeefoodJikaLewatBatas(updated).catch(() => {});
 
   return {
     midtransOrderId: updated.midtrans_order_id,

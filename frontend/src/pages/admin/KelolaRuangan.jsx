@@ -3,6 +3,10 @@ import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
 import { urlGambarDrive, tanganiErrorGambar } from "../../utils/urlGambar.js";
 import DropdownSelect from "../../components/cummon/DropdownSelect.jsx";
+import {
+  usePopupTransition,
+  useRetainedValue,
+} from "../../utils/usePopupTransition.js";
 
 const STATUS_OPTIONS = [
   { value: "tersedia", label: "Tersedia" },
@@ -125,6 +129,8 @@ function StatusSelect({
 }
 
 function AdminModal({ open, title, description, onClose, children }) {
+  const { mounted, visible } = usePopupTransition(open);
+
   useEffect(() => {
     if (!open) return undefined;
     const handleKeyDown = (event) => {
@@ -139,15 +145,21 @@ function AdminModal({ open, title, description, onClose, children }) {
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center sm:p-6">
+    <div
+      className={`fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 transition-opacity duration-200 sm:items-center sm:p-6 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="my-auto flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white"
+        className={`my-auto flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-black/10 px-5 py-4 sm:px-6">
           <div>
@@ -719,10 +731,13 @@ function RoomForm({
   );
 }
 
-function DeleteDialog({ room, loading, onConfirm, onCancel }) {
+function DeleteDialog({ room: roomInput, open = true, loading, onConfirm, onCancel }) {
+  const room = useRetainedValue(roomInput);
+  if (!room) return null;
+
   return (
     <AdminModal
-      open
+      open={open}
       title="Hapus Ruangan"
       description="Tindakan ini tidak dapat dibatalkan."
       onClose={onCancel}
@@ -773,6 +788,7 @@ const ACTION_MENU_HEIGHT = 84;
 
 function RoomActionsMenu({ room, onEdit, onDelete }) {
   const [open, setOpen] = useState(false);
+  const { mounted, visible } = usePopupTransition(open);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const containerRef = useRef(null);
   const buttonRef = useRef(null);
@@ -837,7 +853,7 @@ function RoomActionsMenu({ room, onEdit, onDelete }) {
         <Icon icon="lucide:more-vertical" className="h-4 w-4" />
       </button>
 
-      {open && (
+      {mounted && (
         <div
           role="menu"
           style={{
@@ -845,7 +861,9 @@ function RoomActionsMenu({ room, onEdit, onDelete }) {
             left: position.left,
             width: ACTION_MENU_WIDTH,
           }}
-          className="fixed z-50 overflow-hidden rounded-lg border border-black/10 bg-white py-1 shadow-md"
+          className={`fixed z-50 overflow-hidden rounded-lg border border-black/10 bg-white py-1 shadow-md ${
+            visible ? "dropdown-panel-in" : "dropdown-panel-out pointer-events-none"
+          }`}
         >
           <button
             type="button"
@@ -896,6 +914,7 @@ export default function KelolaRuangan() {
   const [statusFilter, setStatusFilter] = useState("semua");
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
+  const [formSession, setFormSession] = useState(0);
   const [editingRoom, setEditingRoom] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -1006,12 +1025,16 @@ export default function KelolaRuangan() {
   const startIndex = (currentPage - 1) * PER_PAGE;
   const visibleRooms = filteredRooms.slice(startIndex, startIndex + PER_PAGE);
 
+  const retainedEditingRoom = useRetainedValue(editingRoom);
+
   const openAddForm = () => {
+    setFormSession((s) => s + 1);
     setEditingRoom(null);
     setFormOpen(true);
   };
 
   const openEditForm = (room) => {
+    setFormSession((s) => s + 1);
     setEditingRoom(room);
     setFormOpen(true);
   };
@@ -1503,41 +1526,38 @@ export default function KelolaRuangan() {
         )}
       </section>
 
-      {formOpen && (
-        <AdminModal
-          open
-          title={editingRoom ? "Edit Ruangan" : "Tambah Ruangan"}
-          description={
-            editingRoom
-              ? "Perbarui informasi ruangan yang sudah terdaftar."
-              : "Lengkapi informasi ruangan baru untuk meeThink."
-          }
-          onClose={closeForm}
-        >
-          <RoomForm
-            key={editingRoom?.id ?? "new"}
-            initialRoom={editingRoom}
-            kategoriOptions={kategoriOptions}
-            jenisOptions={jenisOptions}
-            fasilitasOptions={fasilitasOptions}
-            fasilitasWajibIds={fasilitasWajibIds}
-            onSubmit={handleSave}
-            onCancel={closeForm}
-            loading={saving}
-          />
-        </AdminModal>
-      )}
-
-      {deleteTarget && (
-        <DeleteDialog
-          room={deleteTarget}
-          loading={deleting}
-          onConfirm={handleDelete}
-          onCancel={() => {
-            if (!deleting) setDeleteTarget(null);
-          }}
+      <AdminModal
+        open={formOpen}
+        title={retainedEditingRoom ? "Edit Ruangan" : "Tambah Ruangan"}
+        description={
+          retainedEditingRoom
+            ? "Perbarui informasi ruangan yang sudah terdaftar."
+            : "Lengkapi informasi ruangan baru untuk meeThink."
+        }
+        onClose={closeForm}
+      >
+        <RoomForm
+          key={`${retainedEditingRoom?.id ?? "new"}-${formSession}`}
+          initialRoom={retainedEditingRoom}
+          kategoriOptions={kategoriOptions}
+          jenisOptions={jenisOptions}
+          fasilitasOptions={fasilitasOptions}
+          fasilitasWajibIds={fasilitasWajibIds}
+          onSubmit={handleSave}
+          onCancel={closeForm}
+          loading={saving}
         />
-      )}
+      </AdminModal>
+
+      <DeleteDialog
+        room={deleteTarget}
+        open={Boolean(deleteTarget)}
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+      />
     </section>
   );
 }

@@ -183,12 +183,16 @@ export function ambilFileIdDriveDariUrl(url) {
   const teks = String(url ?? "").trim();
   if (!teks) return null;
 
+  // URL lh3 (format semua upload baru): lh3.googleusercontent.com/d/{id}=w1600
+  const dariLh3 = teks.match(/googleusercontent\.com\/d\/([^/=?&#]+)/);
+  if (dariLh3) return dariLh3[1];
+
   try {
     const parsed = new URL(teks);
     const dariQuery = parsed.searchParams.get("id");
     if (dariQuery) return dariQuery;
 
-    const dariPath = parsed.pathname.match(/\/file\/d\/([^/]+)/);
+    const dariPath = parsed.pathname.match(/\/(?:file\/d\/|d\/)([^/=]+)/);
     return dariPath?.[1] ?? null;
   } catch {
     return (
@@ -196,6 +200,82 @@ export function ambilFileIdDriveDariUrl(url) {
       teks.match(/\/file\/d\/([^/]+)\//)?.[1] ??
       null
     );
+  }
+}
+
+function deteksiMimeDariMagic(buffer) {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (buffer.length >= 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+    return "image/png";
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  if (buffer.length >= 6 && buffer.toString("ascii", 0, 4) === "GIF8") {
+    return "image/gif";
+  }
+  if (buffer.length >= 12 && buffer.toString("ascii", 4, 8) === "ftyp") {
+    return "image/avif";
+  }
+  return null;
+}
+
+/**
+ * Unduh file Drive yang di-set publik ("anyone with link") tanpa auth.
+ * Dipakai sebagai fallback untuk file lama dari akun Drive sebelumnya:
+ * token baru tidak bisa membaca file milik akun lama (404), tetapi karena
+ * file-file itu sejak awal di-set publik, byte-nya tetap bisa diambil
+ * lewat URL publik Drive sehingga bisa di-upload ulang ke Drive baru.
+ */
+async function unduhPublikDrive(fileId) {
+  const encoded = encodeURIComponent(fileId);
+  const urls = [
+    `https://lh3.googleusercontent.com/d/${encoded}=w1600`,
+    `https://drive.google.com/thumbnail?id=${encoded}&sz=w1600`,
+    `https://drive.google.com/uc?export=download&id=${encoded}`,
+  ];
+
+  for (const url of urls) {
+    try {
+      const response = await fetch(url, { redirect: "follow" });
+      if (!response.ok) continue;
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (!buffer.length) continue;
+
+      const contentType = (response.headers.get("content-type") || "").split(";")[0].trim();
+      const mimeType = deteksiMimeDariMagic(buffer) || (contentType.startsWith("image/") ? contentType : null);
+      if (!mimeType) continue;
+      return { buffer, mimeType };
+    } catch {
+      // coba URL publik berikutnya
+    }
+  }
+  return null;
+}
+
+/**
+ * Status file menurut token backend saat ini: null bila tidak ditemukan /
+ * tidak bisa diakses token ini (mis. milik akun Drive lama).
+ */
+export async function statusFileDrive(fileId) {
+  try {
+    const config = ambilKonfigurasi();
+    const accessToken = await ambilAccessToken(config);
+    const response = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=id,name,mimeType,parents,trashed,ownedByMe`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (response.status === 404) return null;
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
   }
 }
 
@@ -286,7 +366,11 @@ export async function unduhFileGoogleDrive(fileId) {
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true&fields=id,name,mimeType,md5Checksum,size,modifiedTime`,
     { headers },
   );
-  if (metaRes.status === 404) return null;
+  if (metaRes.status === 404) {
+    // File milik akun Drive lama: tidak terbaca token baru, tetapi bila
+    // publik byte-nya tetap bisa diambil untuk disajikan lewat proxy.
+    return unduhPublikDrive(fileId);
+  }
   if (!metaRes.ok) {
     throw new AppError(
       "Gagal membaca metadata foto dari Google Drive",
@@ -300,7 +384,7 @@ export async function unduhFileGoogleDrive(fileId) {
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
     { headers },
   );
-  if (mediaRes.status === 404) return null;
+  if (mediaRes.status === 404) return unduhPublikDrive(fileId);
   if (!mediaRes.ok) {
     throw new AppError(
       "Gagal mengunduh foto dari Google Drive",
@@ -423,12 +507,22 @@ export async function unduhFileDriveSebagaiWebp(fileId) {
     }
     buffer = Buffer.from(await response.arrayBuffer());
   } catch (err) {
-    console.error("Google Drive unduh gagal:", err.message);
-    throw new AppError(
-      "Gagal mengunduh foto lama dari Google Drive",
-      502,
-      "DRIVE_DOWNLOAD_FAILED",
+    // File lama dari akun Drive sebelumnya tidak bisa dibaca token baru
+    // (404 pada alt=media), tetapi file itu publik sehingga byte-nya bisa
+    // diambil lewat URL publik lalu di-upload ulang ke Drive baru.
+    const publik = await unduhPublikDrive(fileId).catch(() => null);
+    if (!publik?.buffer?.length) {
+      console.error("Google Drive unduh gagal:", err.message);
+      throw new AppError(
+        "Gagal mengunduh foto lama dari Google Drive",
+        502,
+        "DRIVE_DOWNLOAD_FAILED",
+      );
+    }
+    console.warn(
+      `Foto ${fileId} tidak terbaca token Drive saat ini; diambil dari URL publik untuk di-upload ulang ke Drive baru.`,
     );
+    buffer = publik.buffer;
   }
 
   const { bufferWebp } = await konversiKeWebp(buffer);
