@@ -401,38 +401,27 @@ export default function TentangKami() {
             </div>
           </div>
         </section>
-
-        {/* CTA */}
+                {/* CTA */}
         <section className={`${SECTION} bg-white`}>
           <div className={CONTAINER}>
-            <div className="relative overflow-hidden rounded-3xl bg-navy">
-              <Photo
-                src={IMG.cta}
-                alt=""
-                className="absolute inset-0 h-full w-full"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-navy/90 via-navy/75 to-navy/60" />
-
-              <div className="relative px-6 py-16 text-center sm:px-12 sm:py-20">
-                <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <div className="flex flex-col gap-6 rounded-3xl bg-primary/10 px-6 py-10 sm:px-12 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
                   Siap Menemukan Ruang yang Pas?
                 </h2>
-                <div className="mt-4 flex justify-center">
-                <p className="max-w-xl text-center text-white/85">
+                <p className="mt-2 max-w-xl text-slate-700">
                   Pesan ruang belajar, meeting, atau kerja sekarang dan rasakan
                   kenyamanannya bersama MeeThink.
                 </p>
               </div>
-              <div className="mt-8 flex justify-center">
-                <Link
-                  to="/ruangan"
-                  className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
-                >
-                  Reservasi Sekarang
-                  <Icon name="arrow" className="h-4 w-4" />
-                </Link>
-              </div>
-              </div>
+
+              <Link
+                to="/ruangan"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
+              >
+                Reservasi Sekarang
+                <Icon name="arrow" className="h-4 w-4" />
+              </Link>
             </div>
           </div>
         </section>
