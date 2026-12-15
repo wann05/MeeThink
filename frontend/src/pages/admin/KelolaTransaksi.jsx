@@ -4,6 +4,10 @@ import { useAuth } from "../../context/authContext.js";
 import { formatRupiah } from "../../data/meeFood.js";
 import FilterSelect from "../../components/cummon/DropdownSelect.jsx";
 import transaksiKosongImage from "../../assets/img/transaksi-kosong.png";
+import {
+  usePopupTransition,
+  useRetainedValue,
+} from "../../utils/usePopupTransition.js";
 
 const PER_PAGE = 10;
 
@@ -135,6 +139,8 @@ function AdminModal({
   width = "max-w-2xl",
   children,
 }) {
+  const { mounted, visible } = usePopupTransition(open);
+
   useEffect(() => {
     if (!open) return undefined;
     const handleKeyDown = (event) => {
@@ -149,15 +155,21 @@ function AdminModal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center sm:p-6">
+    <div
+      className={`fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 transition-opacity duration-200 sm:items-center sm:p-6 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`my-auto flex max-h-[90vh] w-full ${width} flex-col overflow-hidden rounded-2xl border border-black/10 bg-white`}
+        className={`my-auto flex max-h-[90vh] w-full ${width} flex-col overflow-hidden rounded-2xl border border-black/10 bg-white transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-black/10 px-5 py-4 sm:px-6">
           <div>
@@ -194,12 +206,15 @@ function DetailItem({ label, children }) {
   );
 }
 
-function TransactionDetail({ transaction, onClose }) {
+function TransactionDetail({ transaction: transactionInput, open = true, onClose }) {
+  const transaction = useRetainedValue(transactionInput);
+  if (!transaction) return null;
+
   const isBooking = transaction.jenis === "Booking Ruangan";
 
   return (
     <AdminModal
-      open
+      open={open}
       title="Detail Transaksi"
       description={transaction.id}
       onClose={onClose}
@@ -764,12 +779,11 @@ export default function KelolaTransaksi() {
         )}
       </section>
 
-      {detailTarget && (
-        <TransactionDetail
-          transaction={detailTarget}
-          onClose={() => setDetailTarget(null)}
-        />
-      )}
+      <TransactionDetail
+        transaction={detailTarget}
+        open={Boolean(detailTarget)}
+        onClose={() => setDetailTarget(null)}
+      />
     </section>
   );
 }

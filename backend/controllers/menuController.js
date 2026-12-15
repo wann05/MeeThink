@@ -4,13 +4,16 @@ import {
   tambahMenu,
   ubahMenu,
   hapusMenu,
+  adaMenuAktifLainByFileIdFoto,
 } from "../services/menuService.js";
 import {
   uploadKeGoogleDrive,
   hapusFileGoogleDrive,
+  hapusFileGoogleDriveDenganLaporan,
   ambilFileIdDriveDariUrl,
   unduhFileDriveSebagaiWebp,
 } from "../utils/googleDrive.js";
+import AppError from "../utils/AppError.js";
 
 function siapkanPayload(req, photoUrl) {
   const body = req.body ?? {};
@@ -104,9 +107,19 @@ export async function update(req, res, next) {
     const data = await ubahMenu(req.params.id, siapkanPayload(req, photoUrl));
     uploadedFileIds = [];
 
-    // Gambar baru sudah tersimpan; hapus file lama dari Drive.
+    // Gambar baru sudah tersimpan; hapus file lama dari Drive, kecuali
+    // masih dipakai menu aktif lain.
     if (fileIdLama && photoUrl) {
-      await hapusFileGoogleDrive([fileIdLama]);
+      const masihDipakai = await adaMenuAktifLainByFileIdFoto(
+        fileIdLama,
+        req.params.id,
+      ).catch(() => false);
+      if (!masihDipakai) {
+        const laporan = await hapusFileGoogleDriveDenganLaporan([fileIdLama]);
+        if (laporan.failedFileIds.length) {
+          console.error("Foto lama menu gagal dihapus dari Google Drive:", laporan);
+        }
+      }
     }
 
     res.status(200).json({
@@ -121,8 +134,39 @@ export async function update(req, res, next) {
 
 export async function remove(req, res, next) {
   try {
+    const menuLama = await ambilMenuById(req.params.id).catch(() => null);
+    const fileIdLama = ambilFileIdDriveDariUrl(menuLama?.photo_url);
+
+    let laporan = {
+      deletedFileIds: [],
+      notFoundFileIds: [],
+      failedFileIds: [],
+    };
+
+    // Hapus fotonya dulu dari Google Drive (kecuali dipakai menu aktif
+    // lain). File lama milik akun Drive sebelumnya akan "notFound" oleh
+    // token baru — itu tidak menghalangi penghapusan menu di DB, tetapi
+    // kegagalan nyata (failed) membatalkan proses.
+    if (fileIdLama) {
+      const masihDipakai = await adaMenuAktifLainByFileIdFoto(
+        fileIdLama,
+        req.params.id,
+      ).catch(() => false);
+      if (!masihDipakai) {
+        laporan = await hapusFileGoogleDriveDenganLaporan([fileIdLama]);
+      }
+    }
+
+    if (laporan.failedFileIds.length) {
+      throw new AppError(
+        "Foto menu gagal dihapus dari Google Drive. Menu belum dihapus.",
+        502,
+        "DRIVE_DELETE_FAILED",
+      );
+    }
+
     await hapusMenu(req.params.id);
-    res.status(200).json({ message: "Menu berhasil dihapus" });
+    res.status(200).json({ message: "Menu berhasil dihapus", driveCleanup: laporan });
   } catch (err) {
     next(err);
   }

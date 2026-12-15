@@ -18,12 +18,17 @@ import {
   thClass,
 } from "../../../components/admin/meeFood/ui.jsx";
 import meefoodKosongImage from "../../../assets/img/meefood-kosong.png";
+import {
+  usePopupTransition,
+  useRetainedValue,
+} from "../../../utils/usePopupTransition.js";
 
 const ACTION_MENU_WIDTH = 168;
 const ACTION_MENU_HEIGHT = 92;
 
 function MenuActionsMenu({ menu, onEdit, onDelete }) {
   const [open, setOpen] = useState(false);
+  const { mounted, visible } = usePopupTransition(open);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const containerRef = useRef(null);
   const buttonRef = useRef(null);
@@ -89,7 +94,7 @@ function MenuActionsMenu({ menu, onEdit, onDelete }) {
         <Icon icon="lucide:more-vertical" className="h-4 w-4" />
       </button>
 
-      {open && (
+      {mounted && (
         <div
           role="menu"
           style={{
@@ -97,7 +102,9 @@ function MenuActionsMenu({ menu, onEdit, onDelete }) {
             left: position.left,
             width: ACTION_MENU_WIDTH,
           }}
-          className="fixed z-50 overflow-hidden rounded-lg border border-black/10 bg-white py-1 shadow-md"
+          className={`fixed z-50 overflow-hidden rounded-lg border border-black/10 bg-white py-1 shadow-md ${
+            visible ? "dropdown-panel-in" : "dropdown-panel-out pointer-events-none"
+          }`}
         >
           <button
             type="button"
@@ -129,7 +136,9 @@ function MenuActionsMenu({ menu, onEdit, onDelete }) {
   );
 }
 
-function MenuFormModal({ menu, onSubmit, onClose }) {
+function MenuFormModal({ menu, open = true, onSubmit, onClose }) {
+  const shownMenu = useRetainedValue(menu);
+  const { mounted } = usePopupTransition(open);
   const [nama, setNama] = useState(menu?.nama ?? "");
   const [kategori, setKategori] = useState(menu?.kategori ?? "Makanan");
   const [harga, setHarga] = useState(menu ? String(menu.harga) : "");
@@ -219,12 +228,14 @@ function MenuFormModal({ menu, onSubmit, onClose }) {
     }
   };
 
+  if (!mounted) return null;
+
   return (
     <AdminModal
-      open
-      title={menu ? "Edit Menu" : "Tambah Menu"}
+      open={open}
+      title={shownMenu ? "Edit Menu" : "Tambah Menu"}
       description={
-        menu
+        shownMenu
           ? "Perbarui informasi menu Mee Food."
           : "Tambahkan menu baru ke daftar Mee Food."
       }
@@ -437,6 +448,7 @@ export default function KelolaMenu() {
   const [kategori, setKategori] = useState("Semua");
   const [status, setStatus] = useState("Semua Status");
   const [formOpen, setFormOpen] = useState(false);
+  const [formSession, setFormSession] = useState(0);
   const [editingMenu, setEditingMenu] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -463,12 +475,17 @@ export default function KelolaMenu() {
     setStatus("Semua Status");
   };
 
+  const retainedEditingMenu = useRetainedValue(editingMenu);
+  const retainedDeleteTarget = useRetainedValue(deleteTarget);
+
   const openCreate = () => {
+    setFormSession((s) => s + 1);
     setEditingMenu(null);
     setFormOpen(true);
   };
 
   const openEdit = (menu) => {
+    setFormSession((s) => s + 1);
     setEditingMenu(menu);
     setFormOpen(true);
   };
@@ -710,27 +727,27 @@ export default function KelolaMenu() {
         )}
       </section>
 
-      {formOpen && (
-        <MenuFormModal
-          key={editingMenu?.id ?? "new"}
-          menu={editingMenu}
-          onSubmit={handleSave}
-          onClose={closeForm}
-        />
-      )}
+      <MenuFormModal
+        key={`${retainedEditingMenu?.id ?? "new"}-${formSession}`}
+        menu={editingMenu}
+        open={formOpen}
+        onSubmit={handleSave}
+        onClose={closeForm}
+      />
 
-      {deleteTarget && (
-        <AdminModal
-          open
-          title="Hapus Menu"
-          onClose={closeDelete}
-          width="max-w-sm"
-        >
+      <AdminModal
+        open={Boolean(deleteTarget)}
+        title="Hapus Menu"
+        onClose={closeDelete}
+        width="max-w-sm"
+      >
+        {retainedDeleteTarget && (
+          <>
           <div className="px-5 py-5 sm:px-6">
             <p className="m-0 text-sm font-medium leading-[1.6] text-black/60">
               Yakin ingin menghapus menu{" "}
               <span className="font-semibold text-black">
-                {deleteTarget.nama}
+                {retainedDeleteTarget.nama}
               </span>
               ? Tindakan ini tidak dapat dibatalkan.
             </p>
@@ -758,8 +775,9 @@ export default function KelolaMenu() {
               {deleting ? "Menghapus..." : "Hapus"}
             </button>
           </div>
-        </AdminModal>
-      )}
+          </>
+        )}
+      </AdminModal>
     </section>
   );
 }

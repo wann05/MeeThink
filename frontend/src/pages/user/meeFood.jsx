@@ -2,7 +2,6 @@
 import { Icon } from "@iconify/react";
 import QRCode from "react-qr-code";
 import { useAuth } from "../../context/authContext.js";
-import { apiRequest } from "../../context/api.js";
 import {
   calculateOrderTotal,
   formatRupiah,
@@ -18,7 +17,13 @@ import {
   thClass,
 } from "../../components/admin/meeFood/ui.jsx";
 import tiketGagalImage from "../../assets/img/tiket-gagal.png";
+import paymentSuccessImage from "../../assets/img/payment-success.png";
+import paymentFailedImage from "../../assets/img/payment-failed.png";
 import meefoodKosongImage from "../../assets/img/meefood-kosong.png";
+import {
+  usePopupTransition,
+  useRetainedValue,
+} from "../../utils/usePopupTransition.js";
 
 const MONTH_NAMES_ID = [
   "Januari",
@@ -93,8 +98,31 @@ function isTiketAktifMeeFood(row, now = new Date()) {
 function statusDariPaymentStatus(paymentStatus, status) {
   if (paymentStatus === "berhasil") return "Selesai";
   if (paymentStatus === "menunggu_pembayaran") return "Menunggu Pembayaran";
+  if (paymentStatus === "kadaluwarsa") return "Kadaluwarsa";
   if (paymentStatus) return "Gagal";
   return status || "Menunggu Pembayaran";
+}
+
+// Sisa waktu bayar MeeFood QRIS (detik), null bila tidak ada batas
+// (cash / sudah lunas). Nol berarti pesanan kedaluwarsa.
+function useSisaWaktuBayar(expiresAt, aktif) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!aktif || !expiresAt) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [aktif, expiresAt]);
+
+  if (!expiresAt) return null;
+  const sisa = Math.ceil((new Date(expiresAt).getTime() - now) / 1000);
+  return Math.max(0, sisa);
+}
+
+function formatSisaWaktu(detik) {
+  const menit = Math.floor(detik / 60);
+  const sisaDetik = detik % 60;
+  return `${menit}:${String(sisaDetik).padStart(2, "0")}`;
 }
 
 function mapOrder(row) {
@@ -211,22 +239,155 @@ function MenuOptionCard({ menu, jumlah, onSelect, onDecrease, onIncrease }) {
   );
 }
 
-function PaymentModal({ order, onClose, onFinish }) {
-  const paid = order.paymentStatus === "berhasil";
-  const isQris = order.metodePembayaran === "QRIS";
-  const qrLink = order.deeplink || order.redirectUrl || "";
+function PaymentModal({ order: orderInput, open = true, onClose, onFinish }) {
+  const order = useRetainedValue(orderInput);
+  const { mounted, visible } = usePopupTransition(open);
+  const paid = order?.paymentStatus === "berhasil";
+  const isQris = order?.metodePembayaran === "QRIS";
+  const sisaWaktu = useSisaWaktuBayar(order?.expiresAt, isQris && !paid);
+  const kedaluwarsa =
+    !paid &&
+    (order?.paymentStatus === "kadaluwarsa" ||
+      (isQris && sisaWaktu !== null && sisaWaktu <= 0));
+  const qrLink = order?.deeplink || order?.redirectUrl || "";
+
+  const failed = order?.paymentStatus === "gagal";
+
+  useEffect(() => {
+    if (!open || (!paid && !failed)) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, paid, failed, onClose]);
+
+  if (!mounted || !order) return null;
+
+  if (paid) {
+    return (
+      <div
+        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pembayaran Berhasil"
+          className={`relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-center transition-all duration-200 ${
+            visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+          }`}
+        >
+          <img
+            src={paymentSuccessImage}
+            alt=""
+            draggable="false"
+            className="mx-auto h-auto w-48"
+          />
+          <h2 className="m-0 mt-2 text-xl font-bold leading-[1.3] tracking-tight text-black">
+            Pembayaran Berhasil
+          </h2>
+          <p className="mt-2 text-sm font-medium leading-[1.6] text-black/50">
+            Pembayaran sudah berhasil.
+          </p>
+          <p className="m-0 mt-3 text-sm font-semibold text-black">{order.id}</p>
+          <p className="m-0 mt-1 text-sm font-medium text-black/50">
+            {order.namaPemesan} • {formatRupiah(order.total)}
+          </p>
+          <div className="mt-3 flex justify-center">
+            <OrderStatusBadge status={order.status} />
+          </div>
+          <div className="mt-6 flex gap-3">
+            <button
+              type="button"
+              onClick={onFinish}
+              className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              Selesai
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (failed) {
+    return (
+      <div
+        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pembayaran Gagal"
+          className={`relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-center transition-all duration-200 ${
+            visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+          }`}
+        >
+          <img
+            src={paymentFailedImage}
+            alt=""
+            draggable="false"
+            className="mx-auto h-auto w-48"
+          />
+          <h2 className="m-0 mt-2 text-xl font-bold leading-[1.3] tracking-tight text-black">
+            Pembayaran Gagal
+          </h2>
+          <p className="mt-2 text-sm font-medium leading-[1.6] text-black/50">
+            Pembayaran gagal diproses. Silakan pesan kembali atau coba metode
+            pembayaran lain.
+          </p>
+          <p className="m-0 mt-3 text-sm font-semibold text-black">{order.id}</p>
+          <p className="m-0 mt-1 text-sm font-medium text-black/50">
+            {order.namaPemesan} • {formatRupiah(order.total)}
+          </p>
+          <div className="mt-3 flex justify-center">
+            <OrderStatusBadge status={order.status} />
+          </div>
+          <div className="mt-6 flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AdminModal
-      open
-      title={paid ? "Pembayaran Berhasil" : isQris ? "QR Pembayaran" : "Bayar di Kasir"}
+      open={open}
+      title={
+        paid
+          ? "Pembayaran Berhasil"
+          : kedaluwarsa
+            ? "Pesanan Kadaluwarsa"
+            : isQris
+              ? "QR Pembayaran"
+              : "Bayar di Kasir"
+      }
       description={`Pesanan ${order.id}`}
       onClose={onClose}
       width="max-w-sm"
     >
       <div className="px-5 py-5 sm:px-6">
         <div className="mx-auto flex h-52 w-52 items-center justify-center rounded-xl border border-black/10 bg-white p-3">
-          {paid ? (
+          {kedaluwarsa ? (
+            <Icon icon="lucide:timer-off" className="h-16 w-16 text-red-500" />
+          ) : paid ? (
             <Icon icon="lucide:check-circle-2" className="h-16 w-16 text-emerald-500" />
           ) : isQris && order.qrUrl ? (
             <img
@@ -251,11 +412,13 @@ function PaymentModal({ order, onClose, onFinish }) {
         <p className="m-0 mt-2 text-center text-[11px] font-medium text-black/40">
           {paid
             ? "Pembayaran sudah berhasil."
-            : isQris
-              ? "Pindai QR ini dengan aplikasi pembayaran. Status akan terkonfirmasi otomatis."
-              : "Silakan bayar di kasir. Status akan berubah setelah pembayaran dikonfirmasi kasir."}
+            : kedaluwarsa
+              ? "Batas waktu pembayaran sudah lewat. Pesanan ini kedaluwarsa, silakan pesan kembali."
+              : isQris
+                ? `Pindai QR ini dengan aplikasi pembayaran. Status akan terkonfirmasi otomatis.${sisaWaktu !== null ? ` Selesaikan dalam ${formatSisaWaktu(sisaWaktu)}.` : ""}`
+                : "Silakan bayar di kasir. Status akan berubah setelah pembayaran dikonfirmasi kasir."}
         </p>
-        {qrLink && !paid && isQris && (
+        {qrLink && !paid && !kedaluwarsa && isQris && (
           <a
             href={qrLink}
             target="_blank"
@@ -301,10 +464,13 @@ function DetailItem({ label, children }) {
   );
 }
 
-function OrderDetailModal({ order, onClose }) {
+function OrderDetailModal({ order: orderInput, open = true, onClose }) {
+  const order = useRetainedValue(orderInput);
+  if (!order) return null;
+
   return (
     <AdminModal
-      open
+      open={open}
       title="Detail Pesanan"
       description={order.id}
       onClose={onClose}
@@ -416,7 +582,7 @@ export default function MeeFood() {
 
     async function muatMenu() {
       try {
-        const response = await apiRequest("/menu");
+        const response = await authFetch("/menu");
         const data = Array.isArray(response?.data) ? response.data : [];
         if (!active) return;
         setMenus(
@@ -438,7 +604,7 @@ export default function MeeFood() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authFetch]);
 
   const [page, setPage] = useState("tiket"); // "tiket" | "menu"
   const [tickets, setTickets] = useState([]);
@@ -1135,20 +1301,18 @@ export default function MeeFood() {
           </section>
         )}
 
-      {paymentOrder && (
-        <PaymentModal
-          order={paymentOrder}
-          onClose={() => setPaymentOrder(null)}
-          onFinish={handleFinishPayment}
-        />
-      )}
+      <PaymentModal
+        order={paymentOrder}
+        open={Boolean(paymentOrder)}
+        onClose={() => setPaymentOrder(null)}
+        onFinish={handleFinishPayment}
+      />
 
-      {detailOrder && (
-        <OrderDetailModal
-          order={detailOrder}
-          onClose={() => setDetailOrder(null)}
-        />
-      )}
+      <OrderDetailModal
+        order={detailOrder}
+        open={Boolean(detailOrder)}
+        onClose={() => setDetailOrder(null)}
+      />
     </section>
   );
 }

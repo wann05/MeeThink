@@ -31,9 +31,9 @@ const meefoodRouter = Router();
 const transaksiRouter = Router();
 
 router.post("/webhook", webhookPembayaran);
-router.get("/metode", getMetodePembayaran);
 
 router.use(authRequired);
+router.get("/metode", getMetodePembayaran);
 router.post("/charge", createCharge);
 router.post("/:midtransOrderId/cancel", cancelPembayaran);
 router.get("/:midtransOrderId/status", getStatusPembayaran);

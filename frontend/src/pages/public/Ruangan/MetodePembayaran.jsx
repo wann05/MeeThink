@@ -3,9 +3,14 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from "react-route
 import { Icon } from "@iconify/react";
 import Header from "../../../components/cummon/Header.jsx";
 import Footer from "../../../components/cummon/Footer.jsx";
-import { apiRequest } from "../../../context/api.js";
 import { useAuth } from "../../../context/authContext.js";
 import { formatPrice } from "../../../data/rooms.js";
+import paymentSuccessImage from "../../../assets/img/payment-success.png";
+import paymentFailedImage from "../../../assets/img/payment-failed.png";
+import {
+  usePopupTransition,
+  useRetainedValue,
+} from "../../../utils/usePopupTransition.js";
 
 // ============================================================
 // Halaman Metode Pembayaran — MeeThink
@@ -476,8 +481,16 @@ function PaymentMethods({
         ))}
       </div>
 
-      {showMore && (
-        <>
+      <div
+        className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+          showMore ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <div
+          className={`min-h-0 overflow-hidden transition-all duration-300 ease-in-out ${
+            showMore ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
+          }`}
+        >
           {ewalletTersedia.length > 0 && (
             <>
               <SectionTitle className="mb-3 mt-5">E-Wallet</SectionTitle>
@@ -488,7 +501,7 @@ function PaymentMethods({
                     item={wallet}
                     isActive={selectedId === wallet.id}
                     onSelect={onSelect}
-                    disabled={disabled}
+                    disabled={disabled || !showMore}
                   />
                 ))}
               </div>
@@ -505,14 +518,14 @@ function PaymentMethods({
                     item={qris}
                     isActive={selectedId === qris.id}
                     onSelect={onSelect}
-                    disabled={disabled}
+                    disabled={disabled || !showMore}
                   />
                 ))}
               </div>
             </>
           )}
-        </>
-      )}
+        </div>
+      </div>
 
       <div className="mt-3 flex justify-end">
         <button
@@ -524,7 +537,7 @@ function PaymentMethods({
           {showMore ? "Lebih sedikit" : "Lebih banyak"}
           <Icon
             icon="lucide:chevron-down"
-            className={`h-3.5 w-3.5 transition-transform ${
+            className={`h-3.5 w-3.5 transition-transform duration-300 ease-in-out ${
               showMore ? "rotate-180" : ""
             }`}
           />
@@ -550,7 +563,7 @@ function OrderSummary({
       className="rounded-[12px] border border-[#DCDCDC] bg-white px-7 pb-5 pt-4 text-left max-lg:px-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:self-start"
     >
       <p className="m-0 text-[12px] leading-5 text-[#555555]">
-        Order ID: {orderId || "-"}
+        Kode Transaksi: {orderId || "-"}
       </p>
       <h2 className="m-0 mt-1 text-[21px] font-bold leading-[1.18] tracking-[-0.24px] text-[#111111]">
         {roomName || "Ruangan"}
@@ -657,25 +670,38 @@ function PaymentInstruction({ selectedMethod, paymentInfo }) {
       </div>
 
       {isQris ? (
-        <div className="mt-3 flex min-h-[180px] items-center justify-center rounded-[10px] bg-[#F7F7F7] p-4">
-          {paymentInfo?.qrUrl ? (
-            <img
-              src={paymentInfo.qrUrl}
-              alt="Kode QR pembayaran"
-              className="h-[180px] w-[180px] object-contain"
-            />
-          ) : paymentInfo?.qrString ? (
-            <p className="max-w-[360px] break-all text-center text-[11px] leading-5 text-[#555555]">
-              {paymentInfo.qrString}
-            </p>
-          ) : (
-            <div className="flex h-[140px] w-[140px] items-center justify-center rounded-[8px] border border-dashed border-[#BDBDBD] bg-white text-center text-[11px] text-[#777777]">
-              Kode QR
-              <br />
-              belum tersedia
-            </div>
+        <>
+          <div className="mt-3 flex min-h-[180px] items-center justify-center rounded-[10px] bg-[#F7F7F7] p-4">
+            {paymentInfo?.qrUrl ? (
+              <img
+                src={paymentInfo.qrUrl}
+                alt="Kode QR pembayaran"
+                className="h-[180px] w-[180px] object-contain"
+              />
+            ) : paymentInfo?.qrString ? (
+              <p className="max-w-[360px] break-all text-center text-[11px] leading-5 text-[#555555]">
+                {paymentInfo.qrString}
+              </p>
+            ) : (
+              <div className="flex h-[140px] w-[140px] items-center justify-center rounded-[8px] border border-dashed border-[#BDBDBD] bg-white text-center text-[11px] text-[#777777]">
+                Kode QR
+                <br />
+                belum tersedia
+              </div>
+            )}
+          </div>
+
+          {paymentLink && !paymentInfo?.qrUrl && !paymentInfo?.qrString && (
+            <a
+              href={paymentLink}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-[10px] bg-[#5B3FD9] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[#4A32B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/40 focus-visible:ring-offset-2"
+            >
+              Buka Pembayaran
+            </a>
           )}
-        </div>
+        </>
       ) : (
         <>
           {paymentNumber && (
@@ -720,7 +746,7 @@ function PaymentInstruction({ selectedMethod, paymentInfo }) {
         {copied ? "Nomor berhasil disalin" : ""}
       </span>
 
-      <div className="mt-3 space-y-3 text-justify text-[11px] leading-[15px] text-[#333333]">
+      <div className="mt-3 space-y-3 text-justify text-xs leading-[15px] text-[#333333]">
         <p className="m-0">
           Pembayaran akan diverifikasi secara otomatis dalam waktu maksimal 10
           menit setelah transaksi berhasil.
@@ -736,7 +762,7 @@ function PaymentInstruction({ selectedMethod, paymentInfo }) {
 
       <div className="mt-4 border-t border-dashed border-[#BDBDBD]" />
 
-      <h3 className="m-0 mt-3.5 text-[14px] font-bold leading-6 text-[#111111]">
+      <h3 className="m-0 mt-3.5 text-sm font-bold leading-6 text-[#111111]">
         Petunjuk Pembayaran
       </h3>
 
@@ -757,23 +783,31 @@ function PaymentInstruction({ selectedMethod, paymentInfo }) {
                 }
                 className="flex h-10 w-full cursor-pointer items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B3FD9]/30"
               >
-                <span className="text-[12px] font-bold text-[#111111]">
+                <span className="text-xs font-bold text-[#111111]">
                   {instruction.title}
                 </span>
                 <Icon
                   icon="lucide:chevron-down"
-                  className={`h-4 w-4 shrink-0 text-[#222222] transition-transform ${
+                  className={`h-4 w-4 shrink-0 text-[#222222] transition-transform duration-300 ease-in-out ${
                     isOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
 
-              {isOpen && (
-                <ol className="m-0 list-none space-y-2 p-0 pb-4">
+              <div
+                className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+                  isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                }`}
+              >
+                <ol
+                  className={`m-0 min-h-0 list-none space-y-2 overflow-hidden p-0 transition-all duration-300 ease-in-out [&>li:last-child]:pb-4 ${
+                    isOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
+                  }`}
+                >
                   {instruction.steps.map((step, index) => (
                     <li
                       key={step}
-                      className="flex items-start gap-2.5 text-[11px] leading-[15px] text-[#333333]"
+                      className="flex items-start gap-2.5 text-xs leading-[15px] text-[#333333]"
                     >
                       <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#EFEDFF] text-[10px] font-semibold text-[#5B3FD9]">
                         {index + 1}
@@ -782,13 +816,13 @@ function PaymentInstruction({ selectedMethod, paymentInfo }) {
                     </li>
                   ))}
                 </ol>
-              )}
+              </div>
             </div>
           );
         })}
       </div>
 
-      <p className="m-0 mt-3 text-justify text-[11px] leading-[15px] text-[#333333]">
+      <p className="pt-3 mt-3 text-justify text-xs leading-[15px] text-[#333333]">
         Pembayaran yang telah berhasil dilakukan tidak dapat dibatalkan atau
         dikembalikan. Pastikan seluruh detail pesanan sudah sesuai sebelum
         melanjutkan pembayaran.
@@ -799,16 +833,27 @@ function PaymentInstruction({ selectedMethod, paymentInfo }) {
 
 /* ---------------- Halaman ---------------- */
 function PaymentStatusModal({ status, onClose, onRetry }) {
-  if (!status) return null;
-
   const isLoading = status === "loading";
-  const isPaid = status === "paid";
-  const isPending = status === "pending";
-  const isNoMethod = status === "nomethod";
-  const isFailed = status === "failed";
-  const isExpired = status === "expired";
-  const isCancelled = status === "cancelled";
-  const isError = status === "error";
+  const shownStatus = useRetainedValue(status);
+  const { mounted, visible } = usePopupTransition(Boolean(status));
+
+  useEffect(() => {
+    if (!status || isLoading) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [status, isLoading, onClose]);
+
+  if (!mounted || !shownStatus) return null;
+  const isPaid = shownStatus === "paid";
+  const isPending = shownStatus === "pending";
+  const isNoMethod = shownStatus === "nomethod";
+  const isFailed = shownStatus === "failed";
+  const isExpired = shownStatus === "expired";
+  const isCancelled = shownStatus === "cancelled";
+  const isError = shownStatus === "error";
 
   let title = "";
   let desc = "";
@@ -868,34 +913,68 @@ function PaymentStatusModal({ status, onClose, onRetry }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5">
-      <div className="w-full max-w-[380px] rounded-[14px] bg-white px-6 pb-6 pt-7 text-center shadow-xl">
-        <span
-          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${bgColor}`}
-        >
-          <Icon icon={icon} className={`h-8 w-8 ${iconColor}`} />
-        </span>
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
+      onMouseDown={(event) => {
+        if (!isLoading && event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-center transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
+      >
+        {isPaid ? (
+          <img
+            src={paymentSuccessImage}
+            alt=""
+            draggable="false"
+            className="mx-auto h-auto w-48"
+          />
+        ) : isPending || isExpired || isFailed || isCancelled || isError ? (
+          <img
+            src={paymentFailedImage}
+            alt=""
+            draggable="false"
+            className="mx-auto h-auto w-48"
+          />
+        ) : (
+          <span
+            className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${bgColor}`}
+          >
+            <Icon icon={icon} className={`h-8 w-8 ${iconColor}`} />
+          </span>
+        )}
 
-        <h2 className="m-0 mt-4 text-[18px] font-bold text-[#111111]">
+        <h2 className="m-0 mt-2 text-xl font-bold leading-[1.3] tracking-tight text-black">
           {title}
         </h2>
-        <p className="m-0 mt-2 text-[14px] leading-5 text-[#555555]">{desc}</p>
+        <p className="mt-2 text-sm font-medium leading-[1.6] text-black/50">
+          {desc}
+        </p>
 
         {!isLoading && (
           <div className="mt-6 flex gap-3">
             {(isPending || isError) && (
               <button
                 type="button"
+                disabled={!status}
                 onClick={onRetry}
-                className="h-11 flex-1 cursor-pointer rounded-[10px] border border-[#5B3FD9] bg-white text-[14px] font-medium text-[#5B3FD9] hover:bg-[#EFEDFF]"
+                className="inline-flex flex-1 items-center justify-center rounded-full border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Cek Lagi
               </button>
             )}
             <button
               type="button"
+              disabled={!status}
               onClick={onClose}
-              className="h-11 flex-1 cursor-pointer rounded-[10px] bg-[#5B3FD9] text-[14px] font-medium text-white hover:bg-[#4A32B8]"
+              className="inline-flex flex-1 items-center justify-center rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isPaid ? "Selesai" : "Tutup"}
             </button>
@@ -957,7 +1036,7 @@ function MetodePembayaran() {
   useEffect(() => {
     let active = true;
 
-    apiRequest("/pembayaran/metode")
+    authFetch("/pembayaran/metode")
       .then((response) => {
         if (!active) return;
         const data = Array.isArray(response?.data) ? response.data : [];
@@ -970,7 +1049,7 @@ function MetodePembayaran() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authFetch]);
 
   useEffect(() => {
     if (!bookingIdDariUrl || authLoading || !user) return undefined;
@@ -1272,6 +1351,27 @@ function MetodePembayaran() {
                 supportedChannels={supportedChannels}
                 disabled={Boolean(creatingMethodId)}
               />
+
+              {selectedMethod && creatingMethodId === selectedMethod.id && (
+                <div className="mt-4 flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#BDBDBD] bg-white px-6 py-2.5 text-[12px] text-[#333333]">
+                  <Icon icon="lucide:loader-2" className="h-4 w-4 animate-spin text-[#5B3FD9]" />
+                  Membuat pembayaran...
+                </div>
+              )}
+
+              {selectedMethod &&
+                paymentInfo &&
+                paymentInfo.channel === selectedMethod.channel && (
+                  <div className="mt-6">
+                    <h2 className="m-0 mb-3.5 text-[20px] font-bold leading-7 text-[#111111] sm:text-[22px]">
+                      Instruksi Pembayaran
+                    </h2>
+                    <PaymentInstruction
+                      selectedMethod={selectedMethod}
+                      paymentInfo={paymentInfo}
+                    />
+                  </div>
+                )}
             </div>
 
             <OrderSummary
@@ -1285,26 +1385,6 @@ function MetodePembayaran() {
               checkingStatus={checkingStatus}
             />
 
-            {selectedMethod && creatingMethodId === selectedMethod.id && (
-              <div className="mt-8 flex min-h-[42px] items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#BDBDBD] bg-white px-6 py-2.5 text-[12px] text-[#333333] lg:col-start-1 lg:mt-6">
-                <Icon icon="lucide:loader-2" className="h-4 w-4 animate-spin text-[#5B3FD9]" />
-                Membuat pembayaran...
-              </div>
-            )}
-
-            {selectedMethod &&
-              paymentInfo &&
-              paymentInfo.channel === selectedMethod.channel && (
-                <div className="mt-8 lg:col-start-1 lg:mt-6">
-                  <h2 className="m-0 mb-3.5 text-[20px] font-bold leading-7 text-[#111111] sm:text-[22px]">
-                    Instruksi Pembayaran
-                  </h2>
-                  <PaymentInstruction
-                    selectedMethod={selectedMethod}
-                    paymentInfo={paymentInfo}
-                  />
-                </div>
-              )}
           </div>
         </div>
       </main>

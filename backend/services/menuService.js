@@ -143,6 +143,12 @@ export async function ubahMenu(id, payload) {
   return hasil;
 }
 
+export async function adaMenuAktifLainByFileIdFoto(fileId, excludeId) {
+  if (!fileId) return false;
+  const total = await Menu.countMenuAktifByFileIdFoto(fileId, String(excludeId));
+  return total > 0;
+}
+
 export async function hapusMenu(id) {
   const menuId = normalisasiId(id, "ID menu");
   const menu = await Menu.softDeleteMenu(menuId);

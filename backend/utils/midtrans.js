@@ -9,6 +9,7 @@ export const MIDTRANS_CHANNELS = {
     metodeName: "BCA Virtual Account",
     type: "bank",
     paymentType: "bank_transfer",
+    snapPaymentType: "bca_va",
     bank: "bca",
   },
   bri: {
@@ -17,6 +18,7 @@ export const MIDTRANS_CHANNELS = {
     metodeName: "BRI Virtual Account",
     type: "bank",
     paymentType: "bank_transfer",
+    snapPaymentType: "bri_va",
     bank: "bri",
   },
   bni: {
@@ -25,6 +27,7 @@ export const MIDTRANS_CHANNELS = {
     metodeName: "BNI Virtual Account",
     type: "bank",
     paymentType: "bank_transfer",
+    snapPaymentType: "bni_va",
     bank: "bni",
   },
   mandiri: {
@@ -33,6 +36,7 @@ export const MIDTRANS_CHANNELS = {
     metodeName: "Mandiri Virtual Account",
     type: "bank",
     paymentType: "bank_transfer",
+    snapPaymentType: "mandiri_va",
     bank: "mandiri_bill",
   },
   qris: {
@@ -41,6 +45,7 @@ export const MIDTRANS_CHANNELS = {
     metodeName: "QRIS",
     type: "qris",
     paymentType: "qris",
+    snapPaymentType: "qris",
   },
   gopay: {
     id: "gopay",
@@ -48,6 +53,7 @@ export const MIDTRANS_CHANNELS = {
     metodeName: "GoPay",
     type: "ewallet",
     paymentType: "gopay",
+    snapPaymentType: "gopay",
   },
   shopeepay: {
     id: "shopeepay",
@@ -55,6 +61,7 @@ export const MIDTRANS_CHANNELS = {
     metodeName: "ShopeePay",
     type: "ewallet",
     paymentType: "shopeepay",
+    snapPaymentType: "shopeepay",
   },
   dana: {
     id: "dana",
@@ -62,6 +69,7 @@ export const MIDTRANS_CHANNELS = {
     metodeName: "DANA",
     type: "ewallet",
     paymentType: "dana",
+    snapPaymentType: "dana",
   },
 };
 
@@ -99,6 +107,19 @@ export function ambilKonfigurasiMidtrans() {
       "MIDTRANS_NOT_CONFIGURED",
     );
   }
+
+  // Kunci sandbox selalu berprefix "SB-", kunci production tidak. Pasangan
+  // key/env yang tertukar membuat Midtrans menolak request (401/403).
+  const isSandboxKey = serverKey.startsWith("SB-");
+  if (isSandboxKey === isProduction) {
+    throw new AppError(
+      "Konfigurasi Midtrans tidak cocok: MIDTRANS_SERVER_KEY sandbox/production " +
+        "tidak sepadan dengan MIDTRANS_IS_PRODUCTION. Samakan keduanya " +
+        "(sandbox: key SB-* dengan MIDTRANS_IS_PRODUCTION=false).",
+      503,
+      "MIDTRANS_ENV_MISMATCH",
+    );
+  }
   return { serverKey, clientKey, isProduction };
 }
 
@@ -124,7 +145,30 @@ function buatSnapApi() {
   });
 }
 
+function statusHttpErrorMidtrans(err) {
+  const status = err?.httpStatusCode ?? err?.ApiResponse?.status_code;
+  const parsed = Number(status);
+  return Number.isFinite(parsed) && status != null && status !== "" ? parsed : null;
+}
+
+function apakahAccessDenied(err) {
+  return statusHttpErrorMidtrans(err) === 403;
+}
+
 function pesanErrorMidtrans(err) {
+  // 403 {"error":"Access denied"} dari Midtrans berarti Server Key tidak
+  // punya izin untuk API yang dipanggil. Sejak Midtrans memakai access key
+  // granular, izin tiap produk harus di-set "Write" saat key dibuat
+  // (Dashboard > Settings > Access Keys): Core API untuk /v2/charge dan
+  // Snap Checkout untuk /snap/v1/transactions.
+  if (apakahAccessDenied(err)) {
+    return (
+      "Midtrans menolak akses (403 Access denied): MIDTRANS_SERVER_KEY tidak " +
+      "memiliki izin untuk API ini. Di Dashboard Midtrans (Settings > Access " +
+      "Keys), buat Server Key dengan izin Core API = Write dan Snap Checkout " +
+      "= Write, lalu perbarui MIDTRANS_SERVER_KEY di backend/.env."
+    );
+  }
   const apiResponse = err?.ApiResponse;
   if (Array.isArray(apiResponse?.error_messages) && apiResponse.error_messages.length) {
     return apiResponse.error_messages.join(", ");
@@ -185,21 +229,49 @@ export async function chargeMidtrans({
     };
   }
 
+  const chargeViaSnap = async () => {
+    const snapParameter = {
+      transaction_details: parameter.transaction_details,
+      item_details: parameter.item_details,
+      customer_details: parameter.customer_details,
+      enabled_payments: [config.snapPaymentType],
+      expiry: parameter.expiry,
+    };
+    if (channel === "gopay") {
+      snapParameter.gopay = { enable_callback: true, callback_url: callbackUrl };
+    } else if (channel === "shopeepay" || channel === "dana") {
+      snapParameter[channel] = { callback_url: callbackUrl };
+    }
+    return await buatSnapApi().createTransaction(snapParameter);
+  };
+
   try {
     if (channel === "dana") {
       // DANA tidak didukung Core /v2/charge (Midtrans menolak payment_type=dana),
       // jadi dibuat lewat Snap token dengan enabled_payments=["dana"].
-      return await buatSnapApi().createTransaction({
-        transaction_details: parameter.transaction_details,
-        item_details: parameter.item_details,
-        customer_details: parameter.customer_details,
-        enabled_payments: ["dana"],
-        dana: { callback_url: callbackUrl },
-        expiry: parameter.expiry,
-      });
+      return await chargeViaSnap();
     }
     return await buatCoreApi().charge(parameter);
   } catch (err) {
+    // Server Key tanpa izin Core API Write ditolak Midtrans dengan
+    // 403 {"error":"Access denied"} pada POST /v2/charge, walau izin Snap
+    // Checkout-nya ada. Fallback ke Snap (token + redirect_url) agar
+    // pembayaran tetap jalan; perbaiki izin key di dashboard agar Core
+    // bisa dipakai lagi (VA/QR langsung, tanpa redirect).
+    if (channel !== "dana" && apakahAccessDenied(err)) {
+      try {
+        console.warn(
+          `Core charge ${channel} ditolak 403, fallback ke Snap untuk order ${orderId}`,
+        );
+        return await chargeViaSnap();
+      } catch (snapErr) {
+        throw new AppError(
+          pesanErrorMidtrans(snapErr),
+          502,
+          "MIDTRANS_CHARGE_FAILED",
+        );
+      }
+    }
     throw new AppError(
       pesanErrorMidtrans(err),
       502,
@@ -212,6 +284,12 @@ export async function ambilStatusMidtrans(orderId) {
   try {
     return await buatCoreApi().transaction.status(orderId);
   } catch (err) {
+    // 404 "Transaction doesn't exist": order belum menjadi transaksi
+    // pembayaran di Midtrans. Normal untuk sesi Snap yang baru dibuat
+    // (pembayaran baru terbentuk setelah user memilih metode di halaman
+    // Snap). Kembalikan null agar pemanggil memperlakukannya sebagai
+    // belum dibayar, bukan error.
+    if (statusHttpErrorMidtrans(err) === 404) return null;
     throw new AppError(pesanErrorMidtrans(err), 502, "MIDTRANS_STATUS_FAILED");
   }
 }
@@ -239,8 +317,12 @@ export function verifikasiSignatureMidtrans(notification) {
     return false;
   }
 
+  // Key granular baru terpisah dari Signature Secret Key; bila dashboard
+  // sudah memakai secret berbeda, isi MIDTRANS_SIGNATURE_KEY. Tanpa env
+  // itu, perilaku lama (signature dihitung dengan Server Key) dipertahankan.
   const { serverKey } = ambilKonfigurasiMidtrans();
-  const payload = `${order_id}${status_code}${gross_amount}${serverKey}`;
+  const signatureKey = process.env.MIDTRANS_SIGNATURE_KEY?.trim() || serverKey;
+  const payload = `${order_id}${status_code}${gross_amount}${signatureKey}`;
   const computed = crypto.createHash("sha512").update(payload).digest("hex");
   const computedBuffer = Buffer.from(computed, "utf8");
   const signatureBuffer = Buffer.from(String(signature_key), "utf8");

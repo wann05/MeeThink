@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
 import { urlGambarDrive, tanganiErrorGambar } from "../../utils/urlGambar.js";
+import logoutImage from "../../assets/img/logout.png";
+import { usePopupTransition } from "../../utils/usePopupTransition.js";
 
 function mapUser(row) {
   return {
@@ -45,22 +47,26 @@ const BUTTON_PRIMARY =
 const BUTTON_SECONDARY =
   "inline-flex w-full items-center justify-center rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
 
-const BUTTON_DANGER =
-  "inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto";
+function Modal({ title, description, open = true, onClose, children }) {
+  const { mounted, visible } = usePopupTransition(open);
 
-function Modal({ title, description, onClose, children }) {
   useEffect(() => {
+    if (!open) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === "Escape") onClose();
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [open, onClose]);
+
+  if (!mounted) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -69,7 +75,9 @@ function Modal({ title, description, onClose, children }) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-left"
+        className={`max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-left transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -184,14 +192,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-function PasswordField({
-  id,
-  label,
-  value,
-  onChange,
-  error,
-  autoComplete,
-}) {
+function PasswordField({ id, label, value, onChange, error, autoComplete }) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -219,9 +220,7 @@ function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          aria-label={
-            visible ? "Sembunyikan password" : "Tampilkan password"
-          }
+          aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
           className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-black/40 transition-colors hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30"
         >
           <Icon
@@ -295,7 +294,7 @@ function SettingRow({ icon, title, description, onClick, danger = false }) {
   );
 }
 
-function PasswordModal({ onClose, authFetch }) {
+function PasswordModal({ open = true, onClose, authFetch }) {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -359,6 +358,7 @@ function PasswordModal({ onClose, authFetch }) {
 
   return (
     <Modal
+      open={open}
       title="Ubah Password"
       description="Ganti password akun untuk menjaga keamanan akunmu."
       onClose={onClose}
@@ -419,7 +419,11 @@ function PasswordModal({ onClose, authFetch }) {
           >
             Batal
           </button>
-          <button type="submit" disabled={submitting} className={BUTTON_PRIMARY}>
+          <button
+            type="submit"
+            disabled={submitting}
+            className={BUTTON_PRIMARY}
+          >
             {submitting ? "Memproses..." : "Simpan Password"}
           </button>
         </div>
@@ -428,38 +432,113 @@ function PasswordModal({ onClose, authFetch }) {
   );
 }
 
-function LogoutModal({ adminName, onClose, onConfirm, loading }) {
-  return (
-    <Modal
-      title="Logout"
-      description="Apakah kamu yakin ingin keluar dari akun admin?"
-      onClose={onClose}
-    >
-      <p className="rounded-lg border border-red-600/20 bg-red-50 px-3.5 py-2.5 text-sm font-medium leading-[1.5] text-red-700">
-        Admin <span className="font-bold">{adminName}</span> akan keluar dari
-        akun meeThink pada perangkat ini dan perlu login kembali untuk mengakses
-        dashboard.
-      </p>
+// Popup konfirmasi tengah: gambar di tengah, judul + teks di bawahnya,
+// lalu tombol Batal/Konfirmasi sebaris yang masing-masing selebar
+// setengah popup. Dipakai bergantian untuk konfirmasi lain (hapus akun,
+// dll.) dengan gambar/judul/pesan berbeda.
+function ConfirmationModal({
+  image,
+  imageAlt = "",
+  title,
+  message,
+  confirmLabel,
+  cancelLabel = "Batal",
+  danger = false,
+  onClose,
+  onConfirm,
+  loading = false,
+  open = true,
+}) {
+  const { mounted, visible } = usePopupTransition(open);
 
-      <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={loading}
-          className={BUTTON_SECONDARY}
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
+  const confirmClass = danger
+    ? "inline-flex flex-1 items-center justify-center rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-60"
+    : "inline-flex flex-1 items-center justify-center rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60";
+
+  if (!mounted) return null;
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pengaturan-modal-title"
+        className={`relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-black/10 bg-white p-6 text-center transition-all duration-200 ${
+          visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[.98] opacity-0"
+        }`}
+      >
+        {image && (
+          <img
+            src={image}
+            alt={imageAlt}
+            className="mx-auto h-auto w-48"
+            draggable="false"
+          />
+        )}
+
+        <h2
+          id="pengaturan-modal-title"
+          className="m-0 mt-2 text-xl font-bold leading-[1.3] tracking-tight text-black"
         >
-          Batal
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={loading}
-          className={BUTTON_DANGER}
-        >
-          {loading ? "Memproses..." : "Logout"}
-        </button>
+          {title}
+        </h2>
+
+        <p className="mt-2 text-sm font-medium leading-[1.6] text-black/50">
+          {message}
+        </p>
+
+        <div className="mt-6 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="inline-flex flex-1 items-center justify-center rounded-full border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={loading}
+            className={confirmClass}
+          >
+            {loading ? "Memproses..." : confirmLabel}
+          </button>
+        </div>
       </div>
-    </Modal>
+    </div>
+  );
+}
+
+function LogoutModal({ open = true, onClose, onConfirm, loading }) {
+  return (
+    <ConfirmationModal
+      open={open}
+      image={logoutImage}
+      title="Logout Account"
+      message={<>Apakah kamu yakin ingin keluar dari akun admin?</>}
+      confirmLabel="Logout"
+      onClose={onClose}
+      onConfirm={onConfirm}
+      loading={loading}
+    />
   );
 }
 
@@ -489,8 +568,13 @@ function validateProfile(form) {
 
 export default function Pengaturan() {
   const navigate = useNavigate();
-  const { user, loading: authLoading, logout, authFetch, refreshSession } =
-    useAuth();
+  const {
+    user,
+    loading: authLoading,
+    logout,
+    authFetch,
+    refreshSession,
+  } = useAuth();
   const fileInputRef = useRef(null);
   const photoPreviewRef = useRef(null);
 
@@ -506,6 +590,7 @@ export default function Pengaturan() {
   const [saving, setSaving] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
+  const [modalSession, setModalSession] = useState(0);
 
   useEffect(() => {
     if (authLoading) return undefined;
@@ -526,7 +611,8 @@ export default function Pengaturan() {
         setForm({ name: mapped.name, phone: mapped.phone });
         setPhotoPreview(mapped.profilePicture);
       } catch (err) {
-        if (active) setProfileError(err?.message || "Gagal memuat profil admin.");
+        if (active)
+          setProfileError(err?.message || "Gagal memuat profil admin.");
       } finally {
         if (active) setLoadingProfile(false);
       }
@@ -683,6 +769,7 @@ export default function Pengaturan() {
   };
 
   const openModal = (modal) => {
+    setModalSession((s) => s + 1);
     setSuccessMessage("");
     setActiveModal(modal);
   };
@@ -732,177 +819,177 @@ export default function Pengaturan() {
             {profileError || "Profil admin tidak ditemukan."}
           </p>
         ) : (
-        <SettingGroup title="Profil Admin">
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
-              <div className="flex flex-col items-center gap-3 sm:w-40 sm:shrink-0">
-                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-thin-purple">
-                  {displayedPhoto ? (
-                    <img
-                      src={urlGambarDrive(displayedPhoto)}
-                      alt={`Foto profil ${admin.name}`}
-                      onError={tanganiErrorGambar}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Icon
-                      icon="reicon:user-filled"
-                      aria-hidden="true"
-                      className="h-11 w-11 text-primary"
-                    />
-                  )}
-                </div>
-
-                {isEditing && (
-                  <div className="flex flex-col items-center gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoChange}
-                      className="sr-only"
-                      aria-label="Pilih foto profil admin"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                    >
-                      <Icon
-                        icon="bx:camera"
-                        aria-hidden="true"
-                        className="h-4 w-4"
+          <SettingGroup title="Profil Admin">
+            <div className="p-6 sm:p-8">
+              <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
+                <div className="flex flex-col items-center gap-3 sm:w-40 sm:shrink-0">
+                  <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-thin-purple">
+                    {displayedPhoto ? (
+                      <img
+                        src={urlGambarDrive(displayedPhoto)}
+                        alt={`Foto profil ${admin.name}`}
+                        onError={tanganiErrorGambar}
+                        className="h-full w-full object-cover"
                       />
-                      Ganti Foto
-                    </button>
-
-                    {isPhotoChanged && (
-                      <button
-                        type="button"
-                        onClick={handleCancelPhoto}
-                        className="text-xs font-medium text-black/50 transition-colors hover:text-primary"
-                      >
-                        Batalkan foto
-                      </button>
-                    )}
-
-                    {errors.photo && (
-                      <p className="text-center text-xs font-medium text-primary">
-                        {errors.photo}
-                      </p>
+                    ) : (
+                      <Icon
+                        icon="reicon:user-filled"
+                        aria-hidden="true"
+                        className="h-11 w-11 text-primary"
+                      />
                     )}
                   </div>
-                )}
-              </div>
 
-              <div className="min-w-0 flex-1">
-                {!isEditing ? (
-                  <>
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium leading-[1.5] text-black/50">
-                          Nama Lengkap
-                        </p>
-                        <h3 className="m-0 mt-1 break-words text-xl font-bold leading-[1.3] tracking-tight text-black sm:text-2xl">
-                          {admin.name}
-                        </h3>
-                      </div>
-
+                  {isEditing && (
+                    <div className="flex flex-col items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoChange}
+                        className="sr-only"
+                        aria-label="Pilih foto profil admin"
+                      />
                       <button
                         type="button"
-                        onClick={handleStartEdit}
-                        className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                       >
                         <Icon
-                          icon="bx:edit"
+                          icon="bx:camera"
                           aria-hidden="true"
                           className="h-4 w-4"
                         />
-                        Edit Profil
+                        Ganti Foto
                       </button>
+
+                      {isPhotoChanged && (
+                        <button
+                          type="button"
+                          onClick={handleCancelPhoto}
+                          className="text-xs font-medium text-black/50 transition-colors hover:text-primary"
+                        >
+                          Batalkan foto
+                        </button>
+                      )}
+
+                      {errors.photo && (
+                        <p className="text-center text-xs font-medium text-primary">
+                          {errors.photo}
+                        </p>
+                      )}
                     </div>
+                  )}
+                </div>
 
-                    <dl className="mt-6 divide-y divide-black/10">
-                      <InfoRow label="Email" value={admin.email} />
-                      <InfoRow label="Nomor Telepon" value={admin.phone} />
-                      <InfoRow
-                        label="Tanggal Bergabung"
-                        value={formatTanggal(admin.joinedAt)}
-                      />
-                    </dl>
-                  </>
-                ) : (
-                  <form onSubmit={handleSubmitProfile} noValidate>
-                    <div className="space-y-5">
-                      <ProfileField
-                        id="admin-name"
-                        label="Nama Lengkap"
-                        value={form.name}
-                        onChange={handleFieldChange("name")}
-                        error={errors.name}
-                        placeholder="Masukkan nama lengkap"
-                        autoComplete="name"
-                      />
-                      <ProfileField
-                        id="admin-phone"
-                        label="Nomor Telepon"
-                        type="tel"
-                        value={form.phone}
-                        onChange={handleFieldChange("phone")}
-                        error={errors.phone}
-                        placeholder="Masukkan nomor telepon"
-                        autoComplete="tel"
-                        inputMode="tel"
-                      />
+                <div className="min-w-0 flex-1">
+                  {!isEditing ? (
+                    <>
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium leading-[1.5] text-black/50">
+                            Nama Lengkap
+                          </p>
+                          <h3 className="m-0 mt-1 break-words text-xl font-bold leading-[1.3] tracking-tight text-black sm:text-2xl">
+                            {admin.name}
+                          </h3>
+                        </div>
 
-                      <div>
-                        <p className="mb-1.5 text-sm font-medium leading-[1.5] text-black/50">
-                          Email
-                        </p>
-                        <p className="break-words text-sm font-semibold leading-[1.5] text-black sm:text-base">
-                          {admin.email}
-                        </p>
+                        <button
+                          type="button"
+                          onClick={handleStartEdit}
+                          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-auto"
+                        >
+                          <Icon
+                            icon="bx:edit"
+                            aria-hidden="true"
+                            className="h-4 w-4"
+                          />
+                          Edit Profil
+                        </button>
                       </div>
 
-                      <div>
-                        <p className="mb-1.5 text-sm font-medium leading-[1.5] text-black/50">
-                          Tanggal Bergabung
-                        </p>
-                        <p className="text-sm font-semibold leading-[1.5] text-black sm:text-base">
-                          {formatTanggal(admin.joinedAt)}
-                        </p>
+                      <dl className="mt-6 divide-y divide-black/10">
+                        <InfoRow label="Email" value={admin.email} />
+                        <InfoRow label="Nomor Telepon" value={admin.phone} />
+                        <InfoRow
+                          label="Tanggal Bergabung"
+                          value={formatTanggal(admin.joinedAt)}
+                        />
+                      </dl>
+                    </>
+                  ) : (
+                    <form onSubmit={handleSubmitProfile} noValidate>
+                      <div className="space-y-5">
+                        <ProfileField
+                          id="admin-name"
+                          label="Nama Lengkap"
+                          value={form.name}
+                          onChange={handleFieldChange("name")}
+                          error={errors.name}
+                          placeholder="Masukkan nama lengkap"
+                          autoComplete="name"
+                        />
+                        <ProfileField
+                          id="admin-phone"
+                          label="Nomor Telepon"
+                          type="tel"
+                          value={form.phone}
+                          onChange={handleFieldChange("phone")}
+                          error={errors.phone}
+                          placeholder="Masukkan nomor telepon"
+                          autoComplete="tel"
+                          inputMode="tel"
+                        />
+
+                        <div>
+                          <p className="mb-1.5 text-sm font-medium leading-[1.5] text-black/50">
+                            Email
+                          </p>
+                          <p className="break-words text-sm font-semibold leading-[1.5] text-black sm:text-base">
+                            {admin.email}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="mb-1.5 text-sm font-medium leading-[1.5] text-black/50">
+                            Tanggal Bergabung
+                          </p>
+                          <p className="text-sm font-semibold leading-[1.5] text-black sm:text-base">
+                            {formatTanggal(admin.joinedAt)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    {errors.submit && (
-                      <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[13px] font-medium text-red-600">
-                        {errors.submit}
-                      </p>
-                    )}
+                      {errors.submit && (
+                        <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[13px] font-medium text-red-600">
+                          {errors.submit}
+                        </p>
+                      )}
 
-                    <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                      <button
-                        type="button"
-                        onClick={handleCancelEdit}
-                        disabled={saving}
-                        className={BUTTON_SECONDARY}
-                      >
-                        Batal
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className={BUTTON_PRIMARY}
-                      >
-                        {saving ? "Menyimpan..." : "Simpan Perubahan"}
-                      </button>
-                    </div>
-                  </form>
-                )}
+                      <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                        <button
+                          type="button"
+                          onClick={handleCancelEdit}
+                          disabled={saving}
+                          className={BUTTON_SECONDARY}
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={saving}
+                          className={BUTTON_PRIMARY}
+                        >
+                          {saving ? "Menyimpan..." : "Simpan Perubahan"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        </SettingGroup>
+          </SettingGroup>
         )}
 
         <SettingGroup title="Keamanan Akun">
@@ -925,17 +1012,18 @@ export default function Pengaturan() {
         </SettingGroup>
       </div>
 
-      {activeModal === "password" && (
-        <PasswordModal onClose={closeModal} authFetch={authFetch} />
-      )}
-      {activeModal === "logout" && (
-        <LogoutModal
-          adminName={admin?.name || user?.name || "Admin"}
-          onClose={closeModal}
-          onConfirm={handleLogout}
-          loading={loggingOut}
-        />
-      )}
+      <PasswordModal
+        key={modalSession}
+        open={activeModal === "password"}
+        onClose={closeModal}
+        authFetch={authFetch}
+      />
+      <LogoutModal
+        open={activeModal === "logout"}
+        onClose={closeModal}
+        onConfirm={handleLogout}
+        loading={loggingOut}
+      />
     </section>
   );
 }
