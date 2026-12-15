@@ -288,7 +288,7 @@ function Stepper() {
   const lastIndex = STEPS.length - 1;
 
   return (
-    <ol className="mx-auto flex w-full max-w-[400px] items-start pb-9">
+    <ol className="mx-auto flex w-full max-w-[400px] items-start pb-10 sm:pb-9">
       {STEPS.map((label, index) => {
         const isActive = index === lastIndex;
         const isLast = index === lastIndex;
@@ -298,7 +298,7 @@ function Stepper() {
             key={label}
             className={`flex items-start ${isLast ? "" : "flex-1"}`}
           >
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center sm:h-[41px] sm:w-[41px]">
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center sm:h-[41px] sm:w-[41px]">
               <span
                 className={`flex h-full w-full items-center justify-center rounded-full border text-sm font-bold sm:text-base ${
                   isActive
@@ -309,7 +309,7 @@ function Stepper() {
                 {index + 1}
               </span>
               <span
-                className={`absolute left-1/2 top-full mt-2.5 -translate-x-1/2 whitespace-nowrap text-xs sm:text-base ${
+                className={`absolute left-1/2 top-full mt-2 w-16 -translate-x-1/2 text-center text-[10px] leading-[1.25] sm:mt-2.5 sm:w-auto sm:whitespace-nowrap sm:text-base sm:leading-normal ${
                   isActive ? "font-medium text-black" : "text-gray-400"
                 }`}
               >
@@ -318,7 +318,7 @@ function Stepper() {
             </div>
 
             {!isLast && (
-              <div className="mx-2 mt-[18px] h-px flex-1 bg-gray-300 sm:mx-4 sm:mt-5" />
+              <div className="mx-1.5 mt-4 h-px flex-1 bg-gray-300 sm:mx-4 sm:mt-5" />
             )}
           </li>
         );
