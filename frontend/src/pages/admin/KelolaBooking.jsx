@@ -850,7 +850,7 @@ export default function KelolaBooking() {
                 setPage(1);
               }}
               label="Filter status tiket"
-              className="w-full sm:w-52"
+              className="w-full sm:w-44"
             >
               {STATUS_OPTIONS.map((option) => (
                 <option key={option} value={option}>
@@ -866,7 +866,7 @@ export default function KelolaBooking() {
                 setPage(1);
               }}
               label="Filter kategori ruangan"
-              className="w-full sm:w-52"
+              className="w-full sm:w-44"
             >
               <option value="Semua Kategori">Semua Kategori</option>
               {kategoriOptions.map((option) => (

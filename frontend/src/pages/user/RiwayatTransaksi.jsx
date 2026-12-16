@@ -15,16 +15,12 @@ const STATUS_OPTIONS = [
   "Semua Status",
   "Menunggu Pembayaran",
   "Berhasil",
-  "Gagal",
-  "Dibatalkan",
   "Kadaluwarsa",
 ];
 
 const STATUS_BADGE_STYLES = {
   "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
   Berhasil: "bg-emerald-50 text-emerald-700",
-  Gagal: "bg-red-50 text-red-600",
-  Dibatalkan: "bg-black/5 text-black/60",
   Kadaluwarsa: "bg-red-50 text-red-600",
 };
 
@@ -520,7 +516,7 @@ export default function RiwayatTransaksi() {
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="w-full sm:w-52">
+            <div className="w-full sm:w-44">
               <FilterSelect
                 value={jenis}
                 onChange={(value) => {
@@ -537,7 +533,7 @@ export default function RiwayatTransaksi() {
               </FilterSelect>
             </div>
 
-            <div className="w-full sm:w-52">
+            <div className="w-full sm:w-44">
               <FilterSelect
                 value={status}
                 onChange={(value) => {
@@ -554,7 +550,7 @@ export default function RiwayatTransaksi() {
               </FilterSelect>
             </div>
 
-            <div className="w-full sm:w-52">
+            <div className="w-full sm:w-44">
               <FilterSelect
                 value={metode}
                 onChange={(value) => {

@@ -374,7 +374,7 @@ export default function TiketSaya() {
                     value={statusHistory}
                     onChange={setStatusHistory}
                     label="Filter status tiket"
-                    className="w-full sm:w-52"
+                    className="w-full sm:w-44"
                   >
                     {STATUS_HISTORY_OPTIONS.map((option) => (
                       <option key={option} value={option}>
