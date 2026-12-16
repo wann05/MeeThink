@@ -53,7 +53,7 @@ npm run dev
 
 ## Screenshot Tampilan Website
 
-![Uploading image.png…]()
+<img width="1896" height="925" alt="image" src="https://github.com/user-attachments/assets/52f5ef90-1284-43bc-98e8-d08ef447c02c" />
 
 
 *Tampilan utama aplikasi dengan antarmuka yang modern dan responsif*
