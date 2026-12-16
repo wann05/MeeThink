@@ -391,7 +391,7 @@ export default function TentangKami() {
               </div>
             )}
 
-            <div className="mt-8 text-center">
+            <div className="mt-8 text-right">
               <Link
                 to="/ruangan"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-navy"
