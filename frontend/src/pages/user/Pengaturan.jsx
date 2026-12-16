@@ -407,8 +407,8 @@ function EmailModal({ open = true, onClose, currentEmail, authFetch, onEmailChan
     if (loading) return;
 
     const kode = otp.trim();
-    if (!/^\d{4}$/.test(kode)) {
-      setOtpError("Kode OTP harus 4 digit angka.");
+    if (!/^\d{6}$/.test(kode)) {
+      setOtpError("Kode OTP harus 6 digit angka.");
       setSubmitError("");
       return;
     }
@@ -503,7 +503,7 @@ function EmailModal({ open = true, onClose, currentEmail, authFetch, onEmailChan
               setSubmitError("");
             }}
             error={otpError}
-            placeholder="Masukkan 4 digit kode OTP"
+            placeholder="Masukkan 6 digit kode OTP"
             autoComplete="one-time-code"
             inputMode="numeric"
           />

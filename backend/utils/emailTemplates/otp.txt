@@ -1,0 +1,17 @@
+Halo, {{NAMA_USER}}!
+
+Terima kasih telah menggunakan {{NAMA_BRAND}}. Kami menerima permintaan untuk melanjutkan proses verifikasi akun Anda.
+
+Kode OTP Anda adalah:
+
+    {{KODE_OTP}}
+
+Kode ini hanya berlaku selama {{MASA_BERLAKU_MENIT}} menit dan hanya dapat digunakan satu kali.
+
+Demi keamanan, jangan bagikan kode ini kepada siapa pun, termasuk pihak yang mengaku dari {{NAMA_BRAND}}. Tim kami tidak pernah meminta kode OTP melalui telepon, chat, atau email lain.
+
+Jika Anda tidak merasa meminta kode ini, abaikan email ini. Akun Anda tetap aman dan tidak perlu tindakan lanjutan.
+
+--
+© {{TAHUN}} {{NAMA_BRAND}}
+Butuh bantuan? Hubungi kami di {{EMAIL_SUPPORT}}

@@ -20,4 +20,7 @@ services:
     env_file:
       - ./frontend/.env
     environment:
-      VITE_API_URL: http://localhost:3000/api
+      # Browser memanggil /api same-origin; proxy Vite di container
+      # meneruskan ke service backend (bukan localhost container sendiri).
+      VITE_API_URL: /api
+      VITE_API_PROXY_TARGET: http://backend:3000

@@ -12,8 +12,10 @@ export default defineConfig(({ mode }) => {
   // cookie refresh bersifat first-party dan tetap terkirim setelah reload
   // di localhost (laptop) maupun IP LAN (HP) — tanpa ini cookie
   // SameSite=Lax tidak ikut pada fetch cross-site dan sesi hilang saat refresh.
-  let apiTarget = "http://localhost:3000";
-  if (env.VITE_API_URL?.startsWith("http")) {
+  // Di Docker, localhost di dalam container frontend bukan backend;
+  // docker-compose mengisi VITE_API_PROXY_TARGET=http://backend:3000.
+  let apiTarget = env.VITE_API_PROXY_TARGET || "http://localhost:3000";
+  if (!env.VITE_API_PROXY_TARGET && env.VITE_API_URL?.startsWith("http")) {
     try {
       apiTarget = new URL(env.VITE_API_URL).origin;
     } catch {
@@ -35,5 +37,12 @@ export default defineConfig(({ mode }) => {
     },
     server: { proxy },
     preview: { proxy },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: true,
+        },
+      },
+    },
   };
 });

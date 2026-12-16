@@ -1,0 +1,103 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="id">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
+  <title>Kode OTP {{NAMA_BRAND}}</title>
+  <style type="text/css">
+    html, body { margin: 0 !important; padding: 0 !important; height: 100% !important; width: 100% !important; }
+    * { -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt !important; mso-table-rspace: 0pt !important; border-collapse: collapse !important; }
+    @media only screen and (max-width: 640px) {
+      .email-container { width: 100% !important; max-width: 100% !important; }
+      .email-card-cell { padding: 24px 22px !important; }
+      .otp-code { font-size: 28px !important; letter-spacing: 6px !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .email-body-bg { background-color: #14121f !important; }
+      .email-card { background-color: #1e1b31 !important; }
+      .text-title { color: #f4f5ff !important; }
+      .text-body { color: #c9c6e3 !important; }
+      .text-muted { color: #9a97b3 !important; }
+      .otp-box { background-color: #26224a !important; }
+      .otp-code { color: #b3a6ff !important; }
+    }
+    [data-ogsc] .email-card { background-color: #1e1b31 !important; }
+    [data-ogsc] .text-title { color: #f4f5ff !important; }
+    [data-ogsc] .text-body { color: #c9c6e3 !important; }
+    [data-ogsc] .text-muted { color: #9a97b3 !important; }
+    [data-ogsc] .otp-box { background-color: #26224a !important; }
+    [data-ogsc] .otp-code { color: #b3a6ff !important; }
+  </style>
+</head>
+<body class="email-body-bg" style="margin:0; padding:0; background-color:#f4f5ff;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-body-bg" bgcolor="#f4f5ff" style="background-color:#f4f5ff;">
+    <tr>
+      <td align="center" style="padding:28px 14px;">
+        <!--[if mso]>
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td>
+        <![endif]-->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-container" style="width:100%; max-width:600px;">
+          <tr>
+            <td class="email-card" bgcolor="#ffffff" style="background-color:#ffffff; border:1px solid #e3e0ff; border-radius:14px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" style="padding:26px 32px 4px 32px; font-family:Arial, Helvetica, sans-serif; font-size:26px; font-weight:700; letter-spacing:0.5px;">
+                    <span style="color:#2a1f75;">Mee</span><span style="color:#5b3fd9;">Think</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="email-card-cell" style="padding:16px 36px 0 36px;">
+                    <h1 class="text-title" style="margin:0 0 12px 0; font-family:Arial, Helvetica, sans-serif; font-size:21px; line-height:1.35; font-weight:700; color:#2a1f75;">
+                      Halo, {{NAMA_USER}}!
+                    </h1>
+                    <p class="text-body" style="margin:0 0 12px 0; font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:1.6; color:#444456;">
+                      Terima kasih telah menggunakan {{NAMA_BRAND}}. Kami menerima permintaan untuk melanjutkan proses verifikasi akun Anda. Silakan masukkan kode OTP berikut pada halaman verifikasi:
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="email-card-cell" style="padding:4px 36px 2px 36px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td class="otp-box" align="center" bgcolor="#f4f5ff" style="background-color:#f4f5ff; border:1px solid #ddd6fe; border-radius:10px; padding:16px 12px;">
+                          <span class="otp-code" style="font-family:Arial, Helvetica, sans-serif; font-size:32px; line-height:1.25; font-weight:700; letter-spacing:8px; padding-left:8px; color:#5b3fd9;">{{KODE_OTP}}</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="email-card-cell" style="padding:12px 36px 0 36px;">
+                    <p class="text-body" style="margin:0 0 12px 0; font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:1.6; color:#444456;">
+                      Kode ini hanya berlaku selama <strong style="color:#5b3fd9;">{{MASA_BERLAKU_MENIT}} menit</strong> dan hanya dapat digunakan satu kali.
+                    </p>
+                    <p class="text-body" style="margin:0 0 12px 0; font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:1.6; color:#444456;">
+                      <strong>Demi keamanan, jangan bagikan kode ini kepada siapa pun</strong>, termasuk pihak yang mengaku dari {{NAMA_BRAND}}. Tim kami tidak pernah meminta kode OTP melalui telepon, chat, atau email lain.
+                    </p>
+                    <p class="text-muted" style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:13px; line-height:1.6; color:#8a87a0;">
+                      Jika Anda tidak merasa meminta kode ini, abaikan email ini. Akun Anda tetap aman dan tidak perlu tindakan lanjutan.
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:20px 36px 24px 36px;">
+                    <p class="text-muted" style="margin:0 0 3px 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:1.6; color:#8a87a0;">
+                      &copy; {{TAHUN}} {{NAMA_BRAND}} &middot; <a href="mailto:{{EMAIL_SUPPORT}}" style="color:#5b3fd9; text-decoration:none;">{{EMAIL_SUPPORT}}</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+        <!--[if mso]>
+        </td></tr></table>
+        <![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

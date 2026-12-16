@@ -70,10 +70,10 @@ export function AuthProvider({ children }) {
   );
 
   const loginGoogle = useCallback(
-    async (idToken) => {
+    async (accessToken) => {
       const data = await apiRequest("/auth/google", {
         method: "POST",
-        body: { idToken },
+        body: { accessToken },
       });
       simpanSession(data);
       return data;
