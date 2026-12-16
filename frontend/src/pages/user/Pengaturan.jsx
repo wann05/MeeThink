@@ -572,10 +572,10 @@ function HelpModal({ open = true, onClose }) {
           Email Bantuan
         </p>
         <a
-          href="mailto:support@meethink.id"
+          href="mailto:supportmeethink@gmail.com"
           className="mt-0.5 inline-block break-all text-sm font-semibold text-primary hover:underline"
         >
-          support@meethink.id
+          supportmeethink@gmail.com
         </a>
         <p className="mt-2 text-xs font-medium leading-[1.5] text-black/50">
           Tim kami akan membalas pada hari kerja.

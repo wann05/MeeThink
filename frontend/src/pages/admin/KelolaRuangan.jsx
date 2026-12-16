@@ -3,6 +3,7 @@ import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
 import { urlGambarDrive, tanganiErrorGambar } from "../../utils/urlGambar.js";
 import DropdownSelect from "../../components/cummon/DropdownSelect.jsx";
+import ruanganKosongImage from "../../assets/img/ruangan-kosong.png";
 import {
   usePopupTransition,
   useRetainedValue,
@@ -29,7 +30,7 @@ const tdClass =
   "whitespace-nowrap px-4 py-3.5 text-left text-[14px] font-medium text-black sm:px-5";
 const fieldClass =
   "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
-const selectClass = `${fieldClass} cursor-pointer appearance-none pr-9`;
+const selectClass = `${fieldClass} cursor-pointer`;
 const compactSelectClass =
   "w-full cursor-pointer rounded-lg border border-black/15 bg-white px-3 py-1.5 text-left text-[12px] font-semibold text-black focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 const labelClass = "mb-1.5 block text-[13px] font-semibold text-black/70";
@@ -505,10 +506,6 @@ function RoomForm({
             placeholder="Contoh: Ruang tenang untuk fokus belajar dan bekerja"
             className={fieldClass}
           />
-          <p className="mt-1 text-[12px] font-medium text-black/40">
-            Kalimat pendek yang tampil di bawah nama ruangan pada daftar
-            ruangan dan halaman detail.
-          </p>
         </div>
 
         <div className="mt-4">
@@ -1143,7 +1140,7 @@ export default function KelolaRuangan() {
     setPage(1);
   };
 
-  const filterSelectClass = `${fieldClass} cursor-pointer appearance-none pr-9`;
+  const filterSelectClass = `${fieldClass} cursor-pointer`;
   const fetchError = roomsError || opsiError;
 
   return (
@@ -1267,7 +1264,7 @@ export default function KelolaRuangan() {
                 setPage(1);
               }}
               label="Filter kategori"
-              className="w-full sm:w-52"
+              className="w-full sm:w-44"
               triggerClassName={filterSelectClass}
             >
               <option value="semua">Semua Kategori</option>
@@ -1285,7 +1282,7 @@ export default function KelolaRuangan() {
                 setPage(1);
               }}
               label="Filter status ketersediaan"
-              className="w-full sm:w-52"
+              className="w-full sm:w-44"
               triggerClassName={filterSelectClass}
             >
               <option value="semua">Semua Status</option>
@@ -1324,14 +1321,13 @@ export default function KelolaRuangan() {
             </p>
           </div>
         ) : filteredRooms.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/[0.03]">
-              <Icon
-                icon={rooms.length === 0 ? "lucide:door-open" : "lucide:search-x"}
-                className="h-6 w-6 text-black/30"
-              />
-            </div>
-            <p className="mt-4 text-[15px] font-semibold text-black">
+          <div className="m-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-black/10 bg-white px-6 py-10 text-center">
+            <img
+              src={ruanganKosongImage}
+              alt=""
+              className="h-auto w-40 max-w-full"
+            />
+            <p className="mt-4 text-sm font-medium text-black/60">
               {rooms.length === 0
                 ? "Belum ada ruangan"
                 : "Ruangan tidak ditemukan"}

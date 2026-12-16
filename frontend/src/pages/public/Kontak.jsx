@@ -2,7 +2,7 @@
 import { Icon } from "@iconify/react";
 import { Link } from "react-router-dom";
 
-const MEETHINK_EMAIL = "info@meethink.com";
+const MEETHINK_EMAIL = "supportmeethink@gmail.com";
 const MEETHINK_WHATSAPP_DISPLAY = "+62 813 6331 4897";
 const MEETHINK_WHATSAPP_NUMBER = "6281363314897";
 
@@ -39,8 +39,8 @@ const ERROR_TEXT = "m-0 text-[13px] leading-snug text-[#DC2626]";
 const CONTACT_ADDRESS = "Surabaya, Indonesia";
 const CONTACT_PHONE_DISPLAY = MEETHINK_WHATSAPP_DISPLAY || "+62 813 6331 4897";
 const CONTACT_PHONE_TEL = `tel:+${(MEETHINK_WHATSAPP_NUMBER || "6281363314897").replace(/\D/g, "")}`;
-// Email: pakai env/config bila ada; sesuai instruksi default info@meethink.com.
-const CONTACT_EMAIL = MEETHINK_EMAIL || "info@meethink.com";
+// Email: pakai env/config bila ada; sesuai instruksi default supportmeethink@gmail.com.
+const CONTACT_EMAIL = MEETHINK_EMAIL || "supportmeethink@gmail.com";
 const CONTACT_HOURS = "Senin – Jumat, 08.00 – 17.00 WIB";
 
 // ---- Subheading (persis) ----

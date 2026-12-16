@@ -586,7 +586,7 @@ export default function KelolaMenu() {
               value={kategori}
               onChange={setKategori}
               label="Filter kategori menu"
-              className="w-full sm:w-52"
+              className="w-full sm:w-44"
             >
               <option value="Semua">Semua</option>
               {KATEGORI_MENU_OPTIONS.map((option) => (
@@ -600,7 +600,7 @@ export default function KelolaMenu() {
               value={status}
               onChange={setStatus}
               label="Filter status menu"
-              className="w-full sm:w-52"
+              className="w-full sm:w-44"
             >
               <option value="Semua Status">Semua Status</option>
               {STATUS_MENU_OPTIONS.map((option) => (

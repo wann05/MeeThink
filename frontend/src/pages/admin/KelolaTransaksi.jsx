@@ -16,16 +16,12 @@ const STATUS_OPTIONS = [
   "Semua Status",
   "Menunggu Pembayaran",
   "Berhasil",
-  "Gagal",
-  "Dibatalkan",
   "Kadaluwarsa",
 ];
 
 const STATUS_BADGE_STYLES = {
   "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
   Berhasil: "bg-emerald-50 text-emerald-700",
-  Gagal: "bg-red-50 text-red-600",
-  Dibatalkan: "bg-black/5 text-black/60",
   Kadaluwarsa: "bg-red-50 text-red-600",
 };
 

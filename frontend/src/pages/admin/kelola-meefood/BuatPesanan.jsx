@@ -363,7 +363,6 @@ export default function BuatPesanan() {
                 disabled={submitting}
                 className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <Icon icon="lucide:shopping-bag" className="h-4 w-4" />
                 {submitting ? "Memproses..." : "Pesan Sekarang"}
               </button>
               </div>

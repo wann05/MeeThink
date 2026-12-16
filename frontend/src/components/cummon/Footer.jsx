@@ -2,6 +2,8 @@ import logo from "../../assets/img/logo-meethink-white.png";
 import { Icon } from "@iconify/react";
 import { Link } from "react-router-dom";
 
+const SUPPORT_EMAIL = "supportmeethink@gmail.com";
+
 const quickLinks = [
   { label: "Beranda", href: "/" },
   { label: "Tentang Kami", href: "/#visi-misi" },
@@ -16,7 +18,7 @@ const helpLinks = [
 ];
 
 const supportLinks = [
-  { label: "Hubungi Kami", href: "#" },
+  { label: "Hubungi Kami", href: `mailto:${SUPPORT_EMAIL}` },
   { label: "Kebijakan Privasi", href: "#" },
 ];
 
@@ -43,6 +45,15 @@ function Footer() {
               <p className="flex items-center gap-2">
                 <Icon icon="basil:phone-solid" height="1.7em"></Icon>
                 +62 813 6331 4897
+              </p>
+              <p className="flex items-center gap-2">
+                <Icon icon="fluent:mail-16-filled" height="1.7em"></Icon>
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="hover:underline"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
               </p>
             </div>
           </div>

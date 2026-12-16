@@ -757,7 +757,7 @@ export default function KelolaMeeFood() {
               value={status}
               onChange={setStatus}
               label="Filter status pesanan"
-              className="w-full sm:w-52"
+              className="w-full sm:w-44"
             >
               <option value="Semua Status">Semua Status</option>
               {STATUS_PESANAN_OPTIONS.map((option) => (
