@@ -5,7 +5,10 @@ import AppError from "../utils/AppError.js";
 import * as Pengguna from "../models/penggunaModel.js";
 import * as Token from "../models/tokenVerifikasiModel.js";
 import { kirimEmailOtp } from "../utils/mailer.js";
-import { verifikasiIdTokenGoogle } from "../utils/googleAuth.js";
+import {
+  verifikasiIdTokenGoogle,
+  verifikasiAccessTokenGoogle,
+} from "../utils/googleAuth.js";
 import {
   ambilFileIdDriveDariUrl,
   hapusFileGoogleDrive,
@@ -15,7 +18,7 @@ const MASA_BERLAKU_OTP_MS = 5 * 60 * 1000;
 const JEDA_KIRIM_ULANG_MS = 60 * 1000;
 
 function buatKodeOtp() {
-  return String(crypto.randomInt(0, 10000)).padStart(4, "0");
+  return String(crypto.randomInt(0, 1000000)).padStart(6, "0");
 }
 
 function normalisasiEmail(email) {
@@ -56,7 +59,14 @@ async function buatDanKirimOtp(user) {
 
   await Token.deleteUnusedTokens(user.id);
   await Token.createToken({ userId: user.id, tokenHash, expiresAt });
-  await kirimEmailOtp({ to: user.email, otp });
+  try {
+    await kirimEmailOtp({ to: user.email, otp, namaUser: user.name });
+  } catch (err) {
+    // Pengiriman gagal: hapus token yang baru dibuat agar pengguna tidak
+    // terkunci cooldown 60 detik padahal email tidak pernah terkirim.
+    await Token.deleteUnusedTokens(user.id).catch(() => {});
+    throw err;
+  }
 }
 
 export async function registrasi({ name, email, password }) {
@@ -122,8 +132,8 @@ export async function verifikasiOtp({ email, otp }) {
   const emailBersih = normalisasiEmail(email);
 
   const kodeOtp = String(otp ?? "").trim();
-  if (!/^\d{4}$/.test(kodeOtp)) {
-    throw new AppError("Kode OTP harus 4 digit angka", 400, "INVALID_OTP");
+  if (!/^\d{6}$/.test(kodeOtp)) {
+    throw new AppError("Kode OTP harus 6 digit angka", 400, "INVALID_OTP");
   }
 
   const user = await Pengguna.findPenggunaByEmail(emailBersih);
@@ -189,12 +199,16 @@ export async function login({ email, password }) {
   return user;
 }
 
-export async function loginGoogle({ idToken }) {
-  if (typeof idToken !== "string" || !idToken.trim()) {
-    throw new AppError("idToken Google wajib diisi", 400, "VALIDATION_ERROR");
+export async function loginGoogle({ idToken, accessToken }) {
+  const tokenId = typeof idToken === "string" ? idToken.trim() : "";
+  const tokenAkses = typeof accessToken === "string" ? accessToken.trim() : "";
+  if (!tokenId && !tokenAkses) {
+    throw new AppError("Token Google wajib diisi", 400, "VALIDATION_ERROR");
   }
 
-  const payload = await verifikasiIdTokenGoogle(idToken.trim());
+  const payload = tokenAkses
+    ? await verifikasiAccessTokenGoogle(tokenAkses)
+    : await verifikasiIdTokenGoogle(tokenId);
 
   if (!payload?.email) {
     throw new AppError(
@@ -203,7 +217,7 @@ export async function loginGoogle({ idToken }) {
       "GOOGLE_EMAIL_REQUIRED",
     );
   }
-  if (!payload.email_verified) {
+  if (payload.email_verified !== true && payload.email_verified !== "true") {
     throw new AppError(
       "Email akun Google belum terverifikasi",
       400,
@@ -240,8 +254,8 @@ async function ambilTokenResetValid({ email, otp }) {
   const emailBersih = normalisasiEmail(email);
 
   const kodeOtp = String(otp ?? "").trim();
-  if (!/^\d{4}$/.test(kodeOtp)) {
-    throw new AppError("Kode OTP harus 4 digit angka", 400, "INVALID_OTP");
+  if (!/^\d{6}$/.test(kodeOtp)) {
+    throw new AppError("Kode OTP harus 6 digit angka", 400, "INVALID_OTP");
   }
 
   const user = await Pengguna.findPenggunaByEmail(emailBersih);
@@ -472,7 +486,12 @@ export async function mintaUbahEmail(userId, { newEmail }) {
     purpose: "email_change",
     email: emailBaru,
   });
-  await kirimEmailOtp({ to: emailBaru, otp });
+  try {
+    await kirimEmailOtp({ to: emailBaru, otp, namaUser: current.name });
+  } catch (err) {
+    await Token.deleteUnusedTokens(userId, "email_change").catch(() => {});
+    throw err;
+  }
 
   return {
     email: emailBaru,
@@ -483,8 +502,8 @@ export async function mintaUbahEmail(userId, { newEmail }) {
 
 export async function konfirmasiUbahEmail(userId, { otp }) {
   const kodeOtp = String(otp ?? "").trim();
-  if (!/^\d{4}$/.test(kodeOtp)) {
-    throw new AppError("Kode OTP harus 4 digit angka", 400, "INVALID_OTP");
+  if (!/^\d{6}$/.test(kodeOtp)) {
+    throw new AppError("Kode OTP harus 6 digit angka", 400, "INVALID_OTP");
   }
 
   const token = await Token.findLatestActiveToken(userId, "email_change");

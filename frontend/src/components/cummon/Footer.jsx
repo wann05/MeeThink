@@ -12,14 +12,14 @@ const quickLinks = [
 ];
 
 const helpLinks = [
-  { label: "Cara Booking", href: "#" },
-  { label: "Panduan Pembayaran", href: "#" },
-  { label: "FAQ", href: "#" },
+  { label: "Cara Booking", href: "/cara-booking" },
+  { label: "Panduan Pembayaran", href: "/panduan-pembayaran" },
+  { label: "FAQ", href: "/faq" },
 ];
 
 const supportLinks = [
-  { label: "Hubungi Kami", href: `mailto:${SUPPORT_EMAIL}` },
-  { label: "Kebijakan Privasi", href: "#" },
+  { label: "Hubungi Kami", href: "/kontak" },
+  { label: "Kebijakan Privasi", href: "/kebijakan-privasi" },
 ];
 
 function Footer() {

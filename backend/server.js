@@ -20,21 +20,34 @@ import errorHandler from "./middleware/errorHandler.js";
 
 const app = express();
 // Origin frontend untuk CORS dibaca dari FRONTEND_URL di .env (boleh lebih dari
-// satu, pisahkan dengan koma), ditambah default localhost + IP HP yang sedang dipakai.
-const FRONTEND_URL = [
-  ...new Set(
-    [
-      ...(process.env.FRONTEND_URL || "")
-        .split(",")
-        .map((origin) => origin.trim())
-        .filter(Boolean),
-      "http://localhost:5173",
-      "http://10.143.139.233:5173",
-    ],
-  ),
-];
+// satu, pisahkan dengan koma). Selain itu origin pengembangan lokal
+// (localhost/127.0.0.1/IP privat LAN, port berapa pun) selalu diizinkan
+// agar frontend tetap bisa diakses dari laptop/HP tanpa mengedit .env
+// setiap kali IP berubah.
+const FRONTEND_URL = new Set(
+  (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/$/, ""))
+    .filter(Boolean),
+);
+const ORIGIN_DEV_LOKAL =
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$/;
 
-app.use(cors({ origin: FRONTEND_URL, credentials: true }));
+function originDiizinkan(origin) {
+  if (!origin) return true; // panggilan non-browser (curl/Postman)
+  if (FRONTEND_URL.has(origin)) return true;
+  return ORIGIN_DEV_LOKAL.test(origin);
+}
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (originDiizinkan(origin)) return callback(null, true);
+      return callback(null, false);
+    },
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -54,9 +67,19 @@ app.use("/api/gambar", gambarRoutes);
 app.use("/api/pembayaran", pembayaranRoutes);
 app.use("/api/admin", adminRoutes);
 
+app.get("/", (req, res) => {
+  res.status(200).json({ message: "MeetThink API berjalan" });
+});
+
+// Route tidak dikenal: balas JSON 404 (bukan HTML default Express) supaya
+// frontend bisa menampilkan pesan yang terbaca.
+app.use((req, res) => {
+  res.status(404).json({ message: "Endpoint tidak ditemukan", code: "NOT_FOUND" });
+});
+
 app.use(errorHandler); // harus paling bawah, setelah semua route
 
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () =>
   console.log(`Server berjalan di http://localhost:${PORT}`),
 );

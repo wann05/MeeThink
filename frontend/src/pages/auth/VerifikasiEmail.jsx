@@ -25,7 +25,7 @@ export default function VerifikasiEmail() {
   const [emailTerkirim, setEmailTerkirim] = useState(
     mode === "register" && Boolean(emailAwal),
   );
-  const [code, setCode] = useState(["", "", "", ""]);
+  const [code, setCode] = useState(["", "", "", "", "", ""]);
   const [errors, setErrors] = useState({});
   const [info, setInfo] = useState(location.state?.info || "");
   const [cooldown, setCooldown] = useState(
@@ -74,7 +74,7 @@ export default function VerifikasiEmail() {
       else await sendOtp(emailBersih);
 
       setEmailTerkirim(true);
-      setCode(["", "", "", ""]);
+      setCode(["", "", "", "", "", ""]);
       setCooldown(60);
       setInfo(`Kode OTP telah dikirim ke ${emailBersih}.`);
     } catch (err) {
@@ -110,7 +110,7 @@ export default function VerifikasiEmail() {
 
   function handleGantiEmail() {
     setEmailTerkirim(false);
-    setCode(["", "", "", ""]);
+    setCode(["", "", "", "", "", ""]);
     setCooldown(0);
     setErrors({});
     setInfo("");
@@ -122,7 +122,7 @@ export default function VerifikasiEmail() {
       current.map((item, position) => (position === index ? digit : item)),
     );
     setErrors((current) => ({ ...current, otp: undefined }));
-    if (digit && index < 3) inputs.current[index + 1]?.focus();
+    if (digit && index < 5) inputs.current[index + 1]?.focus();
   }
 
   function handleKeyDown(index, event) {
@@ -135,18 +135,18 @@ export default function VerifikasiEmail() {
     const text = event.clipboardData
       .getData("text")
       .replace(/\D/g, "")
-      .slice(0, 4);
+      .slice(0, 6);
 
     if (!text) return;
     event.preventDefault();
 
-    const next = ["", "", "", ""];
+    const next = ["", "", "", "", "", ""];
     text.split("").forEach((digit, index) => {
       next[index] = digit;
     });
     setCode(next);
     setErrors((current) => ({ ...current, otp: undefined }));
-    inputs.current[Math.min(text.length, 3)]?.focus();
+    inputs.current[Math.min(text.length, 5)]?.focus();
   }
 
   async function handleVerify(event) {
@@ -155,8 +155,8 @@ export default function VerifikasiEmail() {
     setInfo("");
 
     const otp = code.join("");
-    if (!/^\d{4}$/.test(otp)) {
-      setErrors({ otp: "Masukkan 4 digit kode OTP." });
+    if (!/^\d{6}$/.test(otp)) {
+      setErrors({ otp: "Masukkan 6 digit kode OTP." });
       return;
     }
 
@@ -238,8 +238,8 @@ export default function VerifikasiEmail() {
           </h2>
           <p className="mx-auto m-0 w-full text-center font-medium text-sm text-black/50">
             {emailTerkirim
-              ? "Kode verifikasi 4 digit telah dikirim ke email kamu. Masukkan kode tersebut untuk melanjutkan."
-              : "Masukkan email terdaftar. Kami akan mengirim kode verifikasi 4 digit."}
+              ? "Kode verifikasi 6 digit telah dikirim ke email kamu. Masukkan kode tersebut untuk melanjutkan."
+              : "Masukkan email terdaftar. Kami akan mengirim kode verifikasi 6 digit."}
           </p>
 
           {!emailTerkirim && (
@@ -297,13 +297,8 @@ export default function VerifikasiEmail() {
           )}
 
           {emailTerkirim && (
-            <form className="mt-8" onSubmit={handleVerify}>
-              <p className="m-0 mb-4 text-center text-[12px] text-[#777777]">
-                Dikirim ke{" "}
-                <span className="font-semibold text-black">{email.trim()}</span>
-              </p>
-
-              <div className="flex justify-center gap-3">
+            <form className="mt-5" onSubmit={handleVerify}>
+              <div className="flex justify-center gap-2 mb-4">
                 {code.map((digit, index) => (
                   <input
                     key={index}
@@ -321,7 +316,7 @@ export default function VerifikasiEmail() {
                     }
                     onKeyDown={(event) => handleKeyDown(index, event)}
                     onPaste={handlePaste}
-                    className={`h-14 w-14 rounded-xl border bg-white text-center text-[22px] font-bold text-black outline-none ${
+                    className={`h-14 w-12 rounded-xl border bg-white text-center text-[22px] font-bold text-black outline-none ${
                       errors.otp
                         ? "border-red-400 focus:border-red-500"
                         : "border-[#D9D9D9] focus:border-[#5A45E0]"
@@ -337,7 +332,7 @@ export default function VerifikasiEmail() {
               )}
 
               {info && (
-                <p className="m-0 mt-3 text-center text-[12px] text-[#5A45E0]">
+                <p className="text-center font-medium text-[12px] text-[#5A45E0]">
                   {info}
                 </p>
               )}
