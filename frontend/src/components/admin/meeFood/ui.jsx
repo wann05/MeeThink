@@ -5,6 +5,7 @@ import {
   urlGambarLangsungDrive,
 } from "../../../utils/urlGambar.js";
 import { usePopupTransition } from "../../../utils/usePopupTransition.js";
+export { MenuStatusBadge, OrderStatusBadge } from "../../Badges.jsx";
 
 export const fieldClass =
   "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
@@ -14,48 +15,10 @@ export const thClass =
 export const tdClass =
   "whitespace-nowrap px-4 py-3.5 text-left text-[14px] font-medium text-black sm:px-5";
 
-const MENU_BADGE_STYLES = {
-  Tersedia: "bg-emerald-50 text-emerald-700",
-  Habis: "bg-amber-50 text-amber-700",
-  "Tidak Tersedia": "bg-red-50 text-red-600",
-};
-
-const ORDER_BADGE_STYLES = {
-  "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
-  Selesai: "bg-emerald-50 text-emerald-700",
-  Kadaluwarsa: "bg-red-50 text-red-600",
-  Gagal: "bg-red-50 text-red-600",
-  Dibatalkan: "bg-red-50 text-red-600",
-};
-
 const MENU_PLACEHOLDER_ICONS = {
   Makanan: "lucide:utensils",
   Minuman: "lucide:cup-soda",
 };
-
-export function MenuStatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-        MENU_BADGE_STYLES[status] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {status}
-    </span>
-  );
-}
-
-export function OrderStatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-        ORDER_BADGE_STYLES[status] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {status}
-    </span>
-  );
-}
 
 export function MenuImage({ menu, className = "h-10 w-10 rounded-lg" }) {
   const sumberFoto = menu.foto ? urlGambarDrive(menu.foto) : "";

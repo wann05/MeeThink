@@ -13,10 +13,10 @@ import {
   AdminModal,
   fieldClass,
   FilterSelect,
-  OrderStatusBadge,
   tdClass,
   thClass,
 } from "../../../components/admin/meeFood/ui.jsx";
+import { OrderStatusBadge } from "../../../components/Badges.jsx";
 import meefoodKosongImage from "../../../assets/img/meefood-kosong.png";
 import paymentSuccessImage from "../../../assets/img/payment-success.png";
 import paymentFailedImage from "../../../assets/img/payment-failed.png";

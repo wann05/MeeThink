@@ -8,6 +8,7 @@ import {
   usePopupTransition,
   useRetainedValue,
 } from "../../utils/usePopupTransition.js";
+import { JenisBadge, StatusBadge } from "../../components/Badges.jsx";
 
 const NAMA_BULAN = [
   "Januari",
@@ -124,23 +125,6 @@ function mapTransaction(row) {
   };
 }
 
-const BADGE_STYLES = {
-  "Belum check-in": "bg-light-purple text-white",
-  "Check-in": "bg-light-purple text-white",
-  Pending: "bg-amber-50 text-amber-700",
-  Berhasil: "bg-emerald-50 text-emerald-700",
-  "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
-  Gagal: "bg-red-50 text-red-600",
-  Dibatalkan: "bg-black/5 text-black/60",
-  Kadaluwarsa: "bg-red-50 text-red-600",
-  Selesai: "bg-black/5 text-black/40",
-};
-
-const JENIS_BADGE_STYLES = {
-  "Booking Ruangan": "bg-primary/10 text-primary",
-  "Mee Food": "bg-navy/10 text-navy",
-};
-
 const thClass =
   "whitespace-nowrap px-5 py-3 text-left text-[12px] font-semibold text-black/50 sm:px-6";
 const tdClass =
@@ -177,30 +161,6 @@ function SectionHeader({ title, to }) {
         </Link>
       )}
     </div>
-  );
-}
-
-function StatusBadge({ status, className = "px-2.5 py-1 text-[11px]" }) {
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-semibold leading-none ${className} ${
-        BADGE_STYLES[status] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {status}
-    </span>
-  );
-}
-
-function JenisBadge({ jenis }) {
-  return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${
-        JENIS_BADGE_STYLES[jenis] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {jenis}
-    </span>
   );
 }
 
@@ -360,7 +320,7 @@ function ActiveTicketCard({ booking, onShowQr }) {
 
           <StatusBadge
             status={booking.status}
-            className="px-3 py-1 text-[11px] sm:px-4 sm:py-1.5 sm:text-[12px]"
+            className="px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-[12px]"
           />
         </div>
 

@@ -22,6 +22,7 @@ import {
   usePopupTransition,
   useRetainedValue,
 } from "../../../utils/usePopupTransition.js";
+import Badge from "../../../components/Badges.jsx";
 
 const ACTION_MENU_WIDTH = 168;
 const ACTION_MENU_HEIGHT = 92;
@@ -707,9 +708,9 @@ export default function KelolaMenu() {
                       </div>
                     </td>
                     <td className={tdClass}>
-                      <span className="inline-flex items-center rounded-full bg-black/[0.04] px-2.5 py-1 text-[11px] font-semibold text-black/60">
+                      <Badge colorClass="bg-black/[0.04] text-black/60">
                         {menu.kategori}
-                      </span>
+                      </Badge>
                     </td>
                     <td className={tdClass}>{formatRupiah(menu.harga)}</td>
                     <td className={tdClass}>

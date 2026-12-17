@@ -9,6 +9,7 @@ import {
   useRetainedValue,
 } from "../../utils/usePopupTransition.js";
 import checkInImage from "../../assets/img/check-in.png";
+import { TicketStatusBadge } from "../../components/Badges.jsx";
 
 const STATUS_OPTIONS = [
   "Semua Status",
@@ -18,14 +19,6 @@ const STATUS_OPTIONS = [
   "Selesai",
   "Kadaluwarsa",
 ];
-
-const STATUS_BADGE_STYLES = {
-  Pending: "bg-black/5 text-black/60",
-  "Belum Check-in": "bg-amber-50 text-amber-700",
-  "Check-in": "bg-primary/10 text-primary",
-  Selesai: "bg-emerald-50 text-emerald-700",
-  Kadaluwarsa: "bg-red-50 text-red-600",
-};
 
 const PER_PAGE = 10;
 
@@ -122,18 +115,6 @@ function isSameDay(a, b) {
 
 function isSameMonth(a, b) {
   return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
-}
-
-function TicketStatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${
-        STATUS_BADGE_STYLES[status] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {status}
-    </span>
-  );
 }
 
 function StatCard({ label, value, icon }) {
@@ -1012,7 +993,7 @@ export default function KelolaBooking() {
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-black/10 disabled:hover:bg-transparent disabled:hover:text-black/50"
                           >
                             <Icon
-                              icon="lucide:user-check"
+                              icon="solar:login-3-bold"
                               className="h-4 w-4"
                             />
                           </button>
