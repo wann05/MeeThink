@@ -2,20 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../context/authContext.js";
-
-const badgeStyles = {
-  "Belum check-in": "bg-primary/10 text-primary",
-  "Check-in": "bg-primary/10 text-primary",
-  Pending: "bg-amber-50 text-amber-700",
-  Berhasil: "bg-emerald-50 text-emerald-700",
-  Lunas: "bg-primary/10 text-primary",
-  Menunggu: "bg-black/5 text-black/60",
-  "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
-  Selesai: "bg-black/5 text-black/40",
-  Dibatalkan: "bg-black/5 text-black/40",
-  Kadaluwarsa: "bg-red-50 text-red-600",
-  Gagal: "bg-red-50 text-red-600",
-};
+import { StatusBadge as BaseStatusBadge } from "../../components/Badges.jsx";
 
 const thClass =
   "whitespace-nowrap px-5 py-3 text-left text-[12px] font-semibold text-black/50 sm:px-6";
@@ -42,15 +29,7 @@ function formatDate(value) {
 }
 
 function StatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${
-        badgeStyles[status] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {status}
-    </span>
-  );
+  return <BaseStatusBadge status={status} variant="admin-dashboard" />;
 }
 
 function StatCard({ label, value, icon }) {

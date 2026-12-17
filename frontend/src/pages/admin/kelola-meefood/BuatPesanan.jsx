@@ -11,6 +11,7 @@ import {
   fieldClass,
   MenuImage,
 } from "../../../components/admin/meeFood/ui.jsx";
+import Badge from "../../../components/Badges.jsx";
 
 const METODE_PEMBAYARAN = [
   {
@@ -205,9 +206,12 @@ export default function BuatPesanan() {
       <section className="mt-6">
         <div className="mb-3 flex items-center gap-2">
           <h3 className="m-0 text-base font-bold text-black">{title}</h3>
-          <span className="inline-flex items-center rounded-full bg-black/[0.04] px-2 py-0.5 text-[11px] font-semibold text-black/50">
+          <Badge
+            colorClass="bg-black/[0.04] text-black/50"
+            className="px-2 py-0.5 text-[11px]"
+          >
             {options.length} menu
-          </span>
+          </Badge>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {options.map((menu) => (

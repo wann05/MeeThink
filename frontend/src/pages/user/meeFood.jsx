@@ -24,6 +24,7 @@ import {
   usePopupTransition,
   useRetainedValue,
 } from "../../utils/usePopupTransition.js";
+import Badge, { StatusBadge } from "../../components/Badges.jsx";
 
 const MONTH_NAMES_ID = [
   "Januari",
@@ -879,9 +880,12 @@ export default function MeeFood() {
       <section className="mt-6">
         <div className="mb-3 flex items-center gap-2">
           <h3 className="m-0 text-base font-bold text-black">{title}</h3>
-          <span className="inline-flex items-center rounded-full bg-black/[0.04] px-2 py-0.5 text-[10px] font-semibold text-black/50">
+          <Badge
+            colorClass="bg-black/[0.04] text-black/50"
+            className="px-2 py-0.5 text-[10px]"
+          >
             {options.length} menu
-          </span>
+          </Badge>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {options.map((menu) => (
@@ -958,9 +962,10 @@ export default function MeeFood() {
                           </p>
                         </div>
 
-                        <span className="shrink-0 rounded-full bg-light-purple px-3 py-1 text-[11px] font-semibold leading-none text-white sm:px-4 sm:py-1.5 sm:text-[12px]">
-                          {ticket.status}
-                        </span>
+                        <StatusBadge
+                          status={ticket.status}
+                          className="px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-[12px]"
+                        />
                       </div>
 
                       <p className="mt-5 text-right text-[11px] font-medium leading-[1.4] text-black/40 sm:mt-8 sm:text-[12px]">

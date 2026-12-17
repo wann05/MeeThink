@@ -8,6 +8,10 @@ import {
   usePopupTransition,
   useRetainedValue,
 } from "../../utils/usePopupTransition.js";
+import {
+  JenisBadge,
+  StatusBadge as BaseStatusBadge,
+} from "../../components/Badges.jsx";
 
 const PER_PAGE = 10;
 
@@ -18,17 +22,6 @@ const STATUS_OPTIONS = [
   "Berhasil",
   "Kadaluwarsa",
 ];
-
-const STATUS_BADGE_STYLES = {
-  "Menunggu Pembayaran": "bg-amber-50 text-amber-700",
-  Berhasil: "bg-emerald-50 text-emerald-700",
-  Kadaluwarsa: "bg-red-50 text-red-600",
-};
-
-const JENIS_BADGE_STYLES = {
-  "Booking Ruangan": "bg-primary/10 text-primary",
-  "Mee Food": "bg-navy/10 text-navy",
-};
 
 const fieldClass =
   "w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm font-medium text-black placeholder:font-normal placeholder:text-black/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
@@ -87,28 +80,8 @@ function mapTransaction(row) {
   };
 }
 
-function JenisBadge({ jenis }) {
-  return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-        JENIS_BADGE_STYLES[jenis] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {jenis}
-    </span>
-  );
-}
-
 function StatusBadge({ status }) {
-  return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-        STATUS_BADGE_STYLES[status] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {status}
-    </span>
-  );
+  return <BaseStatusBadge status={status} variant="transaksi" />;
 }
 
 function StatCard({ label, value, icon }) {

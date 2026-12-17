@@ -12,6 +12,7 @@ import {
   tdClass,
   thClass,
 } from "../../../components/admin/meeFood/ui.jsx";
+import { StatusBadge } from "../../../components/Badges.jsx";
 
 const MONTH_NAMES_ID = [
   "Januari",
@@ -38,16 +39,6 @@ const STATUS_HISTORY_OPTIONS = [
   "Gagal",
   "Dibatalkan",
 ];
-
-const BADGE_STYLES = {
-  "Belum check-in": "bg-light-purple text-white",
-  "Check-in": "bg-light-purple text-white",
-  Pending: "bg-amber-50 text-amber-700",
-  Selesai: "bg-black/5 text-black/40",
-  Kadaluwarsa: "bg-red-50 text-red-600",
-  Gagal: "bg-red-50 text-red-600",
-  Dibatalkan: "bg-black/5 text-black/60",
-};
 
 function formatTanggal(value) {
   if (!value) return "-";
@@ -167,18 +158,6 @@ function QrCode({ value, available = true }) {
       aria-hidden="true"
       className="h-full w-full text-black"
     />
-  );
-}
-
-function StatusBadge({ status }) {
-  return (
-    <span
-      className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold leading-none sm:px-4 sm:py-1.5 sm:text-[12px] ${
-        BADGE_STYLES[status] ?? "bg-black/5 text-black/60"
-      }`}
-    >
-      {status}
-    </span>
   );
 }
 
@@ -322,7 +301,10 @@ export default function TiketSaya() {
                             </p>
                           </div>
 
-                          <StatusBadge status={ticket.status} />
+                          <StatusBadge
+                            status={ticket.status}
+                            className="px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-[12px]"
+                          />
                         </div>
 
                         <p className="mt-5 text-right text-[11px] font-medium leading-[1.4] text-black/40 sm:mt-8 sm:text-[12px]">
@@ -452,7 +434,10 @@ export default function TiketSaya() {
                         <td className={tdClass}>{ticket.date}</td>
                         <td className={tdClass}>{formatRupiah(ticket.amount)}</td>
                         <td className={tdClass}>
-                          <StatusBadge status={ticket.status} />
+                          <StatusBadge
+                            status={ticket.status}
+                            className="px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-[12px]"
+                          />
                         </td>
                         <td className={`${tdClass} text-black/70`}>{ticket.desk}</td>
                         <td className={`${tdClass} text-right`}>
