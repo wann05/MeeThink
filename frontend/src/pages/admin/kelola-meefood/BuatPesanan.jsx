@@ -228,15 +228,18 @@ export default function BuatPesanan() {
   return (
     <section className="w-full font-sans text-black">
       <div className="mb-6">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/admin/kelola-mee-food")}
             aria-label="Kembali ke Kelola Mee Food"
             title="Kembali"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+            className="group inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-black transition-all hover:bg-black/5 active:scale-95 active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
           >
-            <Icon icon="lucide:arrow-left" className="h-4 w-4" />
+            <Icon
+              icon="famicons:chevron-back"
+              className="h-6 w-6 transition-transform group-hover:-translate-x-0.5"
+            />
           </button>
           <h2 className="m-0 text-2xl font-bold leading-[1.2] tracking-tight text-black">
             Buat Pesanan

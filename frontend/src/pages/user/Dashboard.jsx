@@ -180,10 +180,10 @@ function SectionHeader({ title, to }) {
   );
 }
 
-function StatusBadge({ status }) {
+function StatusBadge({ status, className = "px-2.5 py-1 text-[11px]" }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-semibold leading-none ${className} ${
         BADGE_STYLES[status] ?? "bg-black/5 text-black/60"
       }`}
     >
@@ -319,9 +319,9 @@ function ActiveTicketCard({ booking, onShowQr }) {
           handleNavigate();
         }
       }}
-      className="flex min-h-23 w-full cursor-pointer items-stretch rounded-xl border border-black/10 px-5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+      className="flex w-full cursor-pointer items-stretch gap-3 rounded-xl border border-black/10 bg-white px-3.5 py-3 text-left transition-colors hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:gap-4 sm:px-5 sm:py-4"
     >
-      <div className="flex w-20 shrink-0 items-center justify-center">
+      <div className="flex w-14 shrink-0 items-center justify-center sm:w-16">
         <button
           type="button"
           onClick={(event) => {
@@ -329,10 +329,14 @@ function ActiveTicketCard({ booking, onShowQr }) {
             onShowQr(booking);
           }}
           aria-label={`Tampilkan QR Code ${booking.id}`}
-          className="h-15 w-15 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="h-12 w-12 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-[60px] sm:w-[60px]"
         >
           {booking.qrToken ? (
-            <QRCode value={booking.qrToken} size={60} />
+            <QRCode
+              value={booking.qrToken}
+              size={60}
+              style={{ width: "100%", height: "100%" }}
+            />
           ) : (
             <Icon
               icon="carbon:qr-code"
@@ -343,21 +347,24 @@ function ActiveTicketCard({ booking, onShowQr }) {
         </button>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-center border-black/10">
-        <div className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <div className="flex items-start justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
-            <h3 className="m-0 text-[20px] font-semibold leading-[1.3] text-black">
+            <h3 className="m-0 text-[14px] font-semibold leading-[1.3] text-black sm:text-[15px] xl:text-[17px]">
               {booking.ruangan}
             </h3>
-            <p className="mt-1 text-[16px] font-medium leading-[1.4] text-black/40">
+            <p className="mt-0.5 text-[12px] font-medium leading-[1.4] text-black/40 sm:mt-1 sm:text-[13px] xl:text-[14px]">
               {booking.kursi}
             </p>
           </div>
 
-          <StatusBadge status={booking.status} />
+          <StatusBadge
+            status={booking.status}
+            className="px-3 py-1 text-[11px] sm:px-4 sm:py-1.5 sm:text-[12px]"
+          />
         </div>
 
-        <p className="mt-10 text-right font-medium text-[13px] leading-[1.4] text-black/40">
+        <p className="mt-5 text-right text-[11px] font-medium leading-[1.4] text-black/40 sm:mt-8 sm:text-[12px]">
           {formatTanggal(booking.tanggalPenggunaan)}
         </p>
       </div>
@@ -491,7 +498,7 @@ export default function Dashboard() {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
                   {activeBookings.map((booking) => (
                     <ActiveTicketCard
                       key={booking.bookingId || booking.id}

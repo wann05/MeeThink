@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Transisi masuk/keluar popup berbasis state `present` (boolean).
@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
  */
 export function usePopupTransition(present, duration = 200) {
   const [phase, setPhase] = useState(present ? "entering" : "exited");
+  const hasMountedPresentRef = useRef(present);
 
   useEffect(() => {
     let raf1;
@@ -18,12 +19,18 @@ export function usePopupTransition(present, duration = 200) {
     let timer;
 
     if (present) {
+      hasMountedPresentRef.current = true;
       raf1 = requestAnimationFrame(() => {
+        setPhase((current) => (current === "entered" ? "entered" : "entering"));
         raf2 = requestAnimationFrame(() => setPhase("entered"));
       });
-    } else {
+    } else if (hasMountedPresentRef.current) {
       raf1 = requestAnimationFrame(() => setPhase("exiting"));
-      timer = setTimeout(() => setPhase("exited"), duration);
+      timer = setTimeout(() => {
+        cancelAnimationFrame(raf1);
+        hasMountedPresentRef.current = false;
+        setPhase("exited");
+      }, duration);
     }
 
     return () => {

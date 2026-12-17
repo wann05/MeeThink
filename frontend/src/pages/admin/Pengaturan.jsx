@@ -66,7 +66,7 @@ function Modal({ title, description, open = true, onClose, children }) {
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
         visible ? "opacity-100" : "opacity-0"
-      }`}
+      } ${open ? "" : "pointer-events-none"}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -294,7 +294,7 @@ function SettingRow({ icon, title, description, onClick, danger = false }) {
   );
 }
 
-function PasswordModal({ open = true, onClose, authFetch }) {
+function PasswordModalForm({ onClose, authFetch }) {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -357,13 +357,7 @@ function PasswordModal({ open = true, onClose, authFetch }) {
   };
 
   return (
-    <Modal
-      open={open}
-      title="Ubah Password"
-      description="Ganti password akun untuk menjaga keamanan akunmu."
-      onClose={onClose}
-    >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <PasswordField
           id="old-password"
           label="Password Lama"
@@ -428,6 +422,18 @@ function PasswordModal({ open = true, onClose, authFetch }) {
           </button>
         </div>
       </form>
+  );
+}
+
+function PasswordModal({ open = true, session = 0, onClose, authFetch }) {
+  return (
+    <Modal
+      open={open}
+      title="Ubah Password"
+      description="Ganti password akun untuk menjaga keamanan akunmu."
+      onClose={onClose}
+    >
+      <PasswordModalForm key={session} onClose={onClose} authFetch={authFetch} />
     </Modal>
   );
 }
@@ -471,7 +477,7 @@ function ConfirmationModal({
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
         visible ? "opacity-100" : "opacity-0"
-      }`}
+      } ${open ? "" : "pointer-events-none"}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -1013,7 +1019,7 @@ export default function Pengaturan() {
       </div>
 
       <PasswordModal
-        key={modalSession}
+        session={modalSession}
         open={activeModal === "password"}
         onClose={closeModal}
         authFetch={authFetch}

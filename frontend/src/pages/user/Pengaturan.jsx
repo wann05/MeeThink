@@ -34,7 +34,7 @@ function Modal({ title, description, open = true, onClose, children }) {
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
         visible ? "opacity-100" : "opacity-0"
-      }`}
+      } ${open ? "" : "pointer-events-none"}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -209,7 +209,7 @@ function PasswordField({
   );
 }
 
-function PasswordModal({ open = true, onClose, authFetch, onForgotPassword }) {
+function PasswordModalForm({ onClose, authFetch, onForgotPassword }) {
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -271,13 +271,7 @@ function PasswordModal({ open = true, onClose, authFetch, onForgotPassword }) {
   };
 
   return (
-    <Modal
-      open={open}
-      title="Ubah Password"
-      description="Ganti password akun untuk menjaga keamanan akunmu."
-      onClose={onClose}
-    >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <PasswordField
           id="old-password"
           label="Password Lama"
@@ -350,11 +344,34 @@ function PasswordModal({ open = true, onClose, authFetch, onForgotPassword }) {
           </button>
         </div>
       </form>
+  );
+}
+
+function PasswordModal({
+  open = true,
+  session = 0,
+  onClose,
+  authFetch,
+  onForgotPassword,
+}) {
+  return (
+    <Modal
+      open={open}
+      title="Ubah Password"
+      description="Ganti password akun untuk menjaga keamanan akunmu."
+      onClose={onClose}
+    >
+      <PasswordModalForm
+        key={session}
+        onClose={onClose}
+        authFetch={authFetch}
+        onForgotPassword={onForgotPassword}
+      />
     </Modal>
   );
 }
 
-function EmailModal({ open = true, onClose, currentEmail, authFetch, onEmailChanged }) {
+function EmailModalForm({ onClose, currentEmail, authFetch, onEmailChanged }) {
   const [step, setStep] = useState("request");
   const [newEmail, setNewEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -438,12 +455,7 @@ function EmailModal({ open = true, onClose, currentEmail, authFetch, onEmailChan
   };
 
   return (
-    <Modal
-      open={open}
-      title="Ubah Email"
-      description="Perbarui alamat email yang terhubung dengan akunmu."
-      onClose={onClose}
-    >
+    <>
       <div className="mb-4">
         <p className="text-sm font-medium leading-[1.5] text-black/50">
           Email Saat Ini
@@ -533,6 +545,32 @@ function EmailModal({ open = true, onClose, currentEmail, authFetch, onEmailChan
           </div>
         </form>
       )}
+    </>
+  );
+}
+
+function EmailModal({
+  open = true,
+  session = 0,
+  onClose,
+  currentEmail,
+  authFetch,
+  onEmailChanged,
+}) {
+  return (
+    <Modal
+      open={open}
+      title="Ubah Email"
+      description="Perbarui alamat email yang terhubung dengan akunmu."
+      onClose={onClose}
+    >
+      <EmailModalForm
+        key={session}
+        onClose={onClose}
+        currentEmail={currentEmail}
+        authFetch={authFetch}
+        onEmailChanged={onEmailChanged}
+      />
     </Modal>
   );
 }
@@ -631,7 +669,7 @@ function ConfirmationModal({
     <div
       className={`fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 transition-opacity duration-200 ${
         visible ? "opacity-100" : "opacity-0"
-      }`}
+      } ${open ? "" : "pointer-events-none"}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -914,14 +952,14 @@ export default function Pengaturan() {
       </div>
 
       <PasswordModal
-        key={modalSession}
+        session={modalSession}
         open={activeModal === "password"}
         onClose={closeModal}
         authFetch={authFetch}
         onForgotPassword={handleForgotPassword}
       />
       <EmailModal
-        key={modalSession}
+        session={modalSession}
         open={activeModal === "email"}
         onClose={closeModal}
         currentEmail={currentEmail}

@@ -134,7 +134,13 @@ function formatBatasBayar(value) {
 
 function QrCode({ value, available = true }) {
   if (available && value) {
-    return <QRCode value={value} size={60} />;
+    return (
+      <QRCode
+        value={value}
+        size={60}
+        style={{ width: "100%", height: "100%" }}
+      />
+    );
   }
 
   // QR check-in baru tersedia setelah pembayaran berhasil.
@@ -146,7 +152,11 @@ function QrCode({ value, available = true }) {
         title="QR belum tersedia"
         className="flex h-full w-full items-center justify-center"
       >
-        <Icon icon="lucide:x" aria-hidden="true" className="h-8 w-8 text-red-500" />
+        <Icon
+          icon="lucide:x"
+          aria-hidden="true"
+          className="h-6 w-6 text-red-500 sm:h-8 sm:w-8"
+        />
       </span>
     );
   }
@@ -163,7 +173,7 @@ function QrCode({ value, available = true }) {
 function StatusBadge({ status }) {
   return (
     <span
-      className={`shrink-0 rounded-full px-4 py-1.5 text-[12px] font-semibold leading-none ${
+      className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold leading-none sm:px-4 sm:py-1.5 sm:text-[12px] ${
         BADGE_STYLES[status] ?? "bg-black/5 text-black/60"
       }`}
     >
@@ -277,7 +287,7 @@ export default function TiketSaya() {
               </p>
             </div>
           ) : (
-            <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
               {activeTickets.map((ticket) => {
                 const isPending = ticket.status === "Pending";
                 const qrAvailable = ticket.paymentStatus === "berhasil";
@@ -288,26 +298,26 @@ export default function TiketSaya() {
                 return (
                   <div
                     key={ticket.id}
-                    className="flex w-full flex-col overflow-hidden rounded-xl border border-black/10 bg-white"
+                    className="flex flex-col overflow-hidden rounded-xl border border-black/10 bg-white transition-colors hover:border-primary/30"
                   >
                     <button
                       type="button"
                       onClick={() => navigate(`/user/tiket-saya/${ticket.id}`)}
-                      className="flex min-h-23 w-full cursor-pointer items-stretch px-5 py-2 text-left"
+                      className="flex w-full flex-1 cursor-pointer items-stretch gap-3 px-3.5 py-3 text-left sm:gap-4 sm:px-5 sm:py-4"
                     >
-                      <div className="flex w-20 shrink-0 items-center justify-center">
-                        <div className="h-15 w-auto">
+                      <div className="flex w-14 shrink-0 items-center justify-center sm:w-16">
+                        <div className="h-12 w-12 sm:h-[60px] sm:w-[60px]">
                           <QrCode value={ticket.qrToken} available={qrAvailable} />
                         </div>
                       </div>
 
-                      <div className="flex min-w-0 flex-1 flex-col justify-center border-black/10">
-                        <div className="flex items-start justify-between gap-4">
+                      <div className="flex min-w-0 flex-1 flex-col justify-between">
+                        <div className="flex items-start justify-between gap-2 sm:gap-3">
                           <div className="min-w-0">
-                            <h3 className="m-0 text-[20px] font-semibold leading-[1.3] text-black">
+                            <h3 className="m-0 text-[14px] font-semibold leading-[1.3] text-black sm:text-[15px] xl:text-[17px]">
                               {ticket.room}
                             </h3>
-                            <p className="mt-1 text-[16px] font-medium leading-[1.4] text-black/40">
+                            <p className="mt-0.5 text-[12px] font-medium leading-[1.4] text-black/40 sm:mt-1 sm:text-[13px] xl:text-[14px]">
                               {ticket.desk}
                             </p>
                           </div>
@@ -315,15 +325,15 @@ export default function TiketSaya() {
                           <StatusBadge status={ticket.status} />
                         </div>
 
-                        <p className="mt-10 text-right text-[13px] font-medium leading-[1.4] text-black/40">
+                        <p className="mt-5 text-right text-[11px] font-medium leading-[1.4] text-black/40 sm:mt-8 sm:text-[12px]">
                           {ticket.date}
                         </p>
                       </div>
                     </button>
 
                     {isPending && (
-                      <div className="flex items-center justify-between gap-3 border-t border-black/10 px-5 py-3">
-                        <span className="min-w-0 text-[12px] font-medium leading-[1.4] text-black/50">
+                      <div className="flex flex-col gap-2.5 border-t border-black/10 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-3">
+                        <span className="text-[11px] font-medium leading-[1.4] text-black/50 sm:text-[12px]">
                           {batasBayar ||
                             "Selesaikan pembayaran agar QR check-in tersedia."}
                         </span>
@@ -333,9 +343,9 @@ export default function TiketSaya() {
                             navigate(`/metode-pembayaran?bookingId=${ticket.id}`)
                           }
                           aria-label={`Bayar tiket ${ticket.room} ${ticket.desk}`}
-                          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-deep-purple"
+                          className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-deep-purple sm:w-auto sm:px-4"
                         >
-                          <Icon icon="lucide:wallet" className="h-4 w-4" />
+                          <Icon icon="lucide:wallet" className="h-3.5 w-3.5" />
                           Bayar Sekarang
                         </button>
                       </div>
