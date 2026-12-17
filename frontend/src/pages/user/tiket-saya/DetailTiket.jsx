@@ -199,10 +199,14 @@ export default function DetailTiket() {
           <button
             type="button"
             aria-label="Kembali"
+            title="Kembali"
             onClick={() => navigate(-1)}
-            className="shrink-0 cursor-pointer text-black"
+            className="group inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-black transition-all hover:bg-black/5 active:scale-95 active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
           >
-            <Icon icon="bx:left-arrow-alt" className="h-6 w-6" />
+            <Icon
+              icon="famicons:chevron-back"
+              className="h-6 w-6 transition-transform group-hover:-translate-x-0.5"
+            />
           </button>
           <h2 className="m-0 text-2xl font-bold leading-[1.2] tracking-tight text-black">
             Detail Tiket

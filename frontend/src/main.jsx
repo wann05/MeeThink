@@ -2,6 +2,7 @@ import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./index.css";
+
 import PublicLayout from "./layouts/PublicLayout.jsx";
 import UserLayout from "./layouts/UserLayout.jsx";
 import AdminLayout from "./layouts/AdminLayout.jsx";
@@ -83,6 +84,40 @@ export function GuestRoute({ children }) {
   return <Navigate to="/" replace />;
 }
 
+// Pengelolaan posisi scroll per halaman
+//
+// - Setiap kali pengguna berpindah halaman (push navigation),
+//   posisi scroll otomatis dikembalikan ke (0, 0).
+// - Ketika kembali ke halaman sebelumnya (pop navigation,
+//   browser Back), posisi scroll terakhir disimpan dan dipulihkan.
+//
+// Posisi disimpan di localStorage dengan kunci pathname halaman.
+function useScrollRestorationPerHalaman() {
+  const { pathname } = useLocation()
+
+  // Simpan posisi scroll saat komponen unmount (user pergi dari halaman)
+  useEffect(() => {
+    return () => {
+      if (typeof window === "undefined") return
+      const position = { x: window.scrollX, y: window.scrollY }
+      localStorage.setItem(`scroll-pos-${pathname}`, JSON.stringify(position))
+    }
+  }, [pathname])
+
+  // Pulihkan posisi scroll saat komponen mount
+  useEffect(() => {
+    if (typeof window === "undefined") return
+
+    const storedPos = localStorage.getItem(`scroll-pos-${pathname}`)
+    if (storedPos) {
+      const { x, y } = JSON.parse(storedPos)
+      window.scrollTo(x, y)
+    } else {
+      window.scrollTo(0, 0)
+    }
+  }, [pathname])
+}
+
 // Judul tab browser mengikuti halaman aktif. Urutan penting: pola yang
 // lebih spesifik (mis. /ruangan/:id/pesan) harus dicek sebelum pola umumnya.
 const JUDUL_RUTE = [
@@ -120,6 +155,9 @@ const JUDUL_RUTE = [
 function JudulHalaman() {
   const { pathname } = useLocation();
 
+  // Implementasi scroll restoration per halaman
+  useScrollRestorationPerHalaman();
+
   useEffect(() => {
     const judul =
       JUDUL_RUTE.find(([pola]) => pola.test(pathname))?.[1] ?? "meeThink";
@@ -131,7 +169,7 @@ function JudulHalaman() {
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter scrollRestoration="manual">
       <JudulHalaman />
       <AuthProvider>
         <Routes>

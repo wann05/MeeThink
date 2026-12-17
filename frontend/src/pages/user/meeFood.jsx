@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import QRCode from "react-qr-code";
 import { useAuth } from "../../context/authContext.js";
@@ -156,7 +156,13 @@ function mapOrder(row) {
 
 function QrCode({ value }) {
   if (value) {
-    return <QRCode value={value} size={60} />;
+    return (
+      <QRCode
+        value={value}
+        size={60}
+        style={{ width: "100%", height: "100%" }}
+      />
+    );
   }
 
   return (
@@ -184,19 +190,19 @@ function MenuOptionCard({ menu, jumlah, onSelect, onDecrease, onIncrease }) {
       onClick={onSelect}
       onKeyDown={handleKeyDown}
       aria-label={`Pilih ${menu.nama}`}
-      className={`cursor-pointer rounded-xl border bg-white p-3 transition-colors ${
+     className={`cursor-pointer rounded-xl border bg-white p-2.5 transition-colors ${
         jumlah > 0
           ? "border-primary/40 bg-primary/[0.02]"
           : "border-black/10 hover:border-primary/30"
       }`}
     >
-      <MenuImage menu={menu} className="h-28 w-full rounded-lg" />
-      <div className="mt-3 flex items-start justify-between gap-2">
+      <MenuImage menu={menu}className="h-24 w-full rounded-lg" />
+      <div className="mt-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="m-0 truncate text-[13px] font-semibold text-black">
+          <p className="m-0 truncate text-[12px] font-semibold text-black">
             {menu.nama}
           </p>
-          <p className="m-0 mt-1 text-[12px] font-semibold text-primary">
+          <p className="m-0 mt-0.5 text-[10px] font-semibold text-primary">
             {formatRupiah(menu.harga)}
           </p>
         </div>
@@ -209,11 +215,11 @@ function MenuOptionCard({ menu, jumlah, onSelect, onDecrease, onIncrease }) {
                 onDecrease();
               }}
               aria-label={`Kurangi ${menu.nama}`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-black/15 text-black/60 transition-colors hover:border-primary hover:text-primary"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-black/15 text-black/60 transition-colors hover:border-primary hover:text-primary"
             >
               <Icon icon="lucide:minus" className="h-3.5 w-3.5" />
             </button>
-            <span className="w-5 text-center text-[13px] font-bold text-black">
+            <span className="w-5 text-center text-[12px] font-bold text-black">
               {jumlah}
             </span>
             <button
@@ -223,7 +229,7 @@ function MenuOptionCard({ menu, jumlah, onSelect, onDecrease, onIncrease }) {
                 onIncrease();
               }}
               aria-label={`Tambah ${menu.nama}`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-black/15 text-black/60 transition-colors hover:border-primary hover:text-primary"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-black/15 text-black/60 transition-colors hover:border-primary hover:text-primary"
             >
               <Icon icon="lucide:plus" className="h-3.5 w-3.5" />
             </button>
@@ -231,7 +237,7 @@ function MenuOptionCard({ menu, jumlah, onSelect, onDecrease, onIncrease }) {
         )}
       </div>
       {jumlah === 0 && (
-        <p className="m-0 mt-2 text-[11px] font-medium text-black/40">
+        <p className="m-0 mt-1 text-[10px] font-medium text-black/40">
           Tekan untuk memilih
         </p>
       )}
@@ -403,13 +409,13 @@ function PaymentModal({ order: orderInput, open = true, onClose, onFinish }) {
             <Icon icon="lucide:banknote" className="h-16 w-16 text-black/30" />
           )}
         </div>
-        <p className="m-0 mt-4 text-center text-[13px] font-semibold text-black">
+        <p className="m-0 mt-4 text-center text-[12px] font-semibold text-black">
           {order.id}
         </p>
-        <p className="m-0 mt-1 text-center text-[13px] font-medium text-black/50">
+        <p className="m-0 mt-1 text-center text-[12px] font-medium text-black/50">
           {order.namaPemesan} • {formatRupiah(order.total)}
         </p>
-        <p className="m-0 mt-2 text-center text-[11px] font-medium text-black/40">
+        <p className="m-0 mt-2 text-center text-[10px] font-medium text-black/40">
           {paid
             ? "Pembayaran sudah berhasil."
             : kedaluwarsa
@@ -873,7 +879,7 @@ export default function MeeFood() {
       <section className="mt-6">
         <div className="mb-3 flex items-center gap-2">
           <h3 className="m-0 text-base font-bold text-black">{title}</h3>
-          <span className="inline-flex items-center rounded-full bg-black/[0.04] px-2 py-0.5 text-[11px] font-semibold text-black/50">
+          <span className="inline-flex items-center rounded-full bg-black/[0.04] px-2 py-0.5 text-[10px] font-semibold text-black/50">
             {options.length} menu
           </span>
         </div>
@@ -927,37 +933,37 @@ export default function MeeFood() {
                 </p>
               </div>
             ) : (
-              <div className="mt-[30px] grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-[30px] sm:gap-5 md:grid-cols-2">
                 {tickets.map((ticket) => (
                   <button
                     key={ticket.id}
                     type="button"
                     onClick={() => handleSelectTicket(ticket)}
-                    className="flex min-h-23 w-full cursor-pointer items-stretch rounded-xl border border-black/10 px-5 py-2 text-left"
+                    className="flex w-full cursor-pointer items-stretch gap-3 rounded-xl border border-black/10 bg-white px-3.5 py-3 text-left transition-colors hover:border-primary/30 sm:gap-4 sm:px-5 sm:py-4"
                   >
-                    <div className="flex w-20 shrink-0 items-center justify-center">
-                      <div className="h-15 w-auto">
+                    <div className="flex w-14 shrink-0 items-center justify-center sm:w-16">
+                      <div className="h-12 w-12 sm:h-[60px] sm:w-[60px]">
                         <QrCode value={ticket.qrToken} />
                       </div>
                     </div>
 
-                    <div className="flex min-w-0 flex-1 flex-col justify-center border-black/10">
-                      <div className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
+                      <div className="flex items-start justify-between gap-2 sm:gap-3">
                         <div className="min-w-0">
-                          <h3 className="m-0 text-[20px] font-semibold leading-[1.3] text-black">
+                          <h3 className="m-0 text-[14px] font-semibold leading-[1.3] text-black sm:text-[15px] xl:text-[17px]">
                             {ticket.room}
                           </h3>
-                          <p className="mt-1 text-[16px] font-medium leading-[1.4] text-black/40">
+                          <p className="mt-0.5 text-[12px] font-medium leading-[1.4] text-black/40 sm:mt-1 sm:text-[13px] xl:text-[14px]">
                             {ticket.desk}
                           </p>
                         </div>
 
-                        <span className="shrink-0 rounded-full bg-light-purple px-4 py-1.5 text-[12px] font-semibold leading-none text-white">
+                        <span className="shrink-0 rounded-full bg-light-purple px-3 py-1 text-[11px] font-semibold leading-none text-white sm:px-4 sm:py-1.5 sm:text-[12px]">
                           {ticket.status}
                         </span>
                       </div>
 
-                      <p className="mt-10 text-right text-[13px] font-medium leading-[1.4] text-black/40">
+                      <p className="mt-5 text-right text-[11px] font-medium leading-[1.4] text-black/40 sm:mt-8 sm:text-[12px]">
                         {ticket.date}
                       </p>
                     </div>
@@ -970,7 +976,7 @@ export default function MeeFood() {
               <h2 className="text-[20px] font-semibold leading-[28px] text-[#18181B]">
                 Pesanan Mee Food
               </h2>
-              <p className="mt-1 text-[13px] font-medium text-black/50">
+              <p className="mt-1 text-[12px] font-medium text-black/50">
                 Daftar pesanan Mee Food milikmu di meeThink
               </p>
 
@@ -1024,7 +1030,7 @@ export default function MeeFood() {
                   <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
                     <Icon
                       icon="lucide:loader-circle"
-                      className="h-7 w-7 animate-spin text-primary"
+                      className="h-6 w-6 animate-spin text-primary"
                     />
                     <p className="mt-4 text-lg font-semibold text-gray-900">
                       Memuat pesanan...
@@ -1038,13 +1044,13 @@ export default function MeeFood() {
                     <p className="mt-4 text-[15px] font-semibold text-black">
                       Gagal memuat pesanan
                     </p>
-                    <p className="mt-1 text-[13px] font-medium text-black/50">
+                    <p className="mt-1 text-[12px] font-medium text-black/50">
                       {ordersError}
                     </p>
                     <button
                       type="button"
                       onClick={loadOrders}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[13px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-black/15 px-3.5 py-2 text-[12px] font-semibold text-black/70 transition-colors hover:border-primary hover:text-primary"
                     >
                       <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
                       Coba Lagi
@@ -1158,15 +1164,18 @@ export default function MeeFood() {
         ) : (
           <section className="w-full font-sans text-black">
             <div className="mb-6">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setPage("tiket")}
                   aria-label="Kembali ke tiket aktif"
                   title="Kembali"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-black/50 transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+                  className="group inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-black transition-all hover:bg-black/5 active:scale-95 active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20"
                 >
-                  <Icon icon="lucide:arrow-left" className="h-4 w-4" />
+                  <Icon
+                    icon="famicons:chevron-back"
+                    className="h-6 w-6 transition-transform group-hover:-translate-x-0.5"
+                  />
                 </button>
                 <h2 className="m-0 text-2xl font-bold leading-[1.2] tracking-tight text-black">
                   Pilih Menu
@@ -1189,7 +1198,7 @@ export default function MeeFood() {
                       Ringkasan Pesanan
                     </h3>
                     {selectedItems.length === 0 ? (
-                      <p className="mt-4 text-[13px] font-medium text-black/40">
+                      <p className="mt-4 text-[12px] font-medium text-black/40">
                         Belum ada menu dipilih.
                       </p>
                     ) : (
@@ -1200,14 +1209,14 @@ export default function MeeFood() {
                             className="flex items-start justify-between gap-3 border-b border-black/10 pb-3 last:border-0 last:pb-0"
                           >
                             <div>
-                              <p className="m-0 text-[13px] font-semibold text-black">
+                              <p className="m-0 text-[12px] font-semibold text-black">
                                 {item.nama}
                               </p>
                               <p className="m-0 mt-0.5 text-[12px] font-medium text-black/50">
                                 {item.jumlah} x {formatRupiah(item.harga)}
                               </p>
                             </div>
-                            <p className="m-0 whitespace-nowrap text-[13px] font-semibold text-black">
+                            <p className="m-0 whitespace-nowrap text-[12px] font-semibold text-black">
                               {formatRupiah(item.harga * item.jumlah)}
                             </p>
                           </div>
@@ -1223,7 +1232,7 @@ export default function MeeFood() {
 
                   <div className="border-t border-black/10 px-5 py-4 sm:px-6">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[13px] font-semibold text-black/60">
+                      <span className="text-[12px] font-semibold text-black/60">
                         Subtotal
                       </span>
                       <span className="text-[17px] font-bold text-primary">
@@ -1240,7 +1249,6 @@ export default function MeeFood() {
                       disabled={submitting}
                       className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-deep-purple disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <Icon icon="lucide:shopping-bag" className="h-4 w-4" />
                       {submitting ? "Memproses..." : "Pesan Sekarang"}
                     </button>
                   </div>
@@ -1279,10 +1287,10 @@ export default function MeeFood() {
                             <Icon icon={method.icon} className="h-5 w-5" />
                           </span>
                           <span className="min-w-0">
-                            <span className="block text-[13px] font-bold">
+                            <span className="block text-[12px] font-bold">
                               {method.label}
                             </span>
-                            <span className="mt-0.5 block text-[11px] font-medium leading-[1.5] text-black/50">
+                            <span className="mt-0.5 block text-[10px] font-medium leading-[1.5] text-black/50">
                               {method.description}
                             </span>
                           </span>
